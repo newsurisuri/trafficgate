@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.TargetGuardMapper">
+    <resultMap id="targetGuardRow" type="per.surisuri.trafficgate.external.repository.TargetGuardRow">
+        <constructor>
+            <arg column="tenant_id" javaType="java.lang.String"/>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="capacity" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findForUpdate" resultMap="targetGuardRow">
+        SELECT g.tenant_id AS tenant_id,
+        g.target_id AS target_id,
+        g.state AS state,
+        g.epoch AS epoch,
+        g.capacity AS capacity
+        FROM target_guard g
+        WHERE g.tenant_id = #{tenantId}
+        AND g.target_id = #{targetId}
+        FOR UPDATE
+    </select>
+</mapper>

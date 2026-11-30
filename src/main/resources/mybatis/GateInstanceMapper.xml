@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.GateInstanceMapper">
+    <resultMap id="instance" type="per.surisuri.trafficgate.external.repository.GateInstanceRow">
+        <constructor>
+            <arg column="instance_id" javaType="java.lang.String"/>
+            <arg column="application_version" javaType="java.lang.String"/>
+            <arg column="recovery_protocol" javaType="java.lang.String"/>
+            <arg column="preserve_enabled" javaType="_boolean"/>
+            <arg column="worker_configured" javaType="_boolean"/>
+            <arg column="worker_started_at" javaType="java.sql.Timestamp"/>
+            <arg column="worker_finished_at" javaType="java.sql.Timestamp"/>
+            <arg column="first_seen_at" javaType="java.sql.Timestamp"/>
+            <arg column="last_seen_at" javaType="java.sql.Timestamp"/>
+            <arg column="recent" javaType="_boolean"/>
+            <arg column="deployment_slot" javaType="java.lang.String"/>
+            <arg column="waiting_leases_enabled" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+    <insert id="publish">
+        INSERT INTO gate_instance_report
+        (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,worker_started_at,worker_finished_at,deployment_slot,waiting_leases_enabled)
+        VALUES (#{tenant},CAST(#{instance} AS
+        uuid),#{report.applicationVersion},#{report.recoveryProtocol},#{report.preserveEnabled},#{report.workerConfigured},
+        #{report.workerStartedAt,jdbcType=TIMESTAMP},#{report.workerFinishedAt,jdbcType=TIMESTAMP},#{report.deploymentSlot,jdbcType=VARCHAR},#{report.waitingLeasesEnabled,jdbcType=BOOLEAN})
+        ON CONFLICT (tenant_id,instance_id) DO UPDATE SET application_version=excluded.application_version,
+        recovery_protocol=excluded.recovery_protocol,preserve_enabled=excluded.preserve_enabled,worker_configured=excluded.worker_configured,
+        worker_started_at=excluded.worker_started_at,worker_finished_at=excluded.worker_finished_at,deployment_slot=excluded.deployment_slot,
+        waiting_leases_enabled=excluded.waiting_leases_enabled,last_seen_at=clock_timestamp()
+    </insert>
+    <delete id="cleanup">
+        WITH expired AS MATERIALIZED (
+        SELECT instance_id FROM gate_instance_report WHERE tenant_id=#{tenant} AND last_seen_at &lt; clock_timestamp() -
+        interval '24 hours'
+        ORDER BY last_seen_at,instance_id LIMIT 100 FOR UPDATE SKIP LOCKED)
+        DELETE FROM gate_instance_report r USING expired e WHERE r.tenant_id=#{tenant} AND r.instance_id=e.instance_id
+    </delete>
+    <select id="list" resultMap="instance">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        SELECT r.instance_id::text AS
+        instance_id,r.application_version,r.recovery_protocol,r.preserve_enabled,r.worker_configured,
+        r.worker_started_at,r.worker_finished_at,r.first_seen_at,r.last_seen_at,r.deployment_slot,r.waiting_leases_enabled,
+        (r.last_seen_at BETWEEN t.now - interval '30 seconds' AND t.now + interval '1 second') AS recent
+        FROM gate_instance_report r CROSS JOIN t WHERE r.tenant_id=#{tenant}
+        ORDER BY r.last_seen_at DESC,r.instance_id DESC LIMIT 51
+    </select>
+</mapper>

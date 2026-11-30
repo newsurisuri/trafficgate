@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.AdmissionMapper">
+    <resultMap id="admission" type="per.surisuri.trafficgate.external.repository.AdmissionRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.String"/>
+            <arg column="visitor_id" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="claim_until" javaType="java.sql.Timestamp"/>
+            <arg column="claimed_at" javaType="java.sql.Timestamp"/>
+            <arg column="exchange_until" javaType="java.sql.Timestamp"/>
+            <arg column="active_until" javaType="java.sql.Timestamp"/>
+            <arg column="code_ciphertext" javaType="java.lang.String"/>
+            <arg column="claim_key_hash" javaType="java.lang.String"/>
+            <arg column="exchange_key_hash" javaType="java.lang.String"/>
+            <arg column="exchange_service_id" javaType="java.lang.String"/>
+            <arg column="exchange_result_until" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <sql id="columns">e.id::text AS id, e.visitor_id AS visitor_id, e.status AS status, e.claim_until AS claim_until,
+        e.claimed_at AS claimed_at,
+        e.exchange_until AS exchange_until, e.active_until AS active_until, e.code_ciphertext AS code_ciphertext,
+        e.claim_key_hash AS claim_key_hash,
+        e.exchange_key_hash AS exchange_key_hash, e.exchange_service_id AS exchange_service_id, e.exchange_result_until
+        AS exchange_result_until
+    </sql>
+    <select id="find" resultMap="admission">SELECT
+        <include refid="columns"/>
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.id = CAST(#{id} AS uuid) AND
+        e.epoch = #{epoch}
+    </select>
+    <select id="findForUpdate" resultMap="admission">SELECT
+        <include refid="columns"/>
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.id = CAST(#{id} AS uuid) AND
+        e.epoch = #{epoch} FOR UPDATE
+    </select>
+    <select id="findByCode" resultMap="admission">SELECT
+        <include refid="columns"/>
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.code_hash = #{codeHash} AND
+        e.epoch = #{epoch} FOR UPDATE
+    </select>
+    <select id="serviceSecretHash" resultType="string">SELECT k.secret_hash FROM target_service_key k WHERE k.tenant_id
+        = #{tenant} AND k.target_id = #{target} AND k.service_id = #{serviceId} AND k.key_id = #{keyId} AND k.active =
+        true FOR SHARE
+    </select>
+    <update id="claim">UPDATE queue_entry SET claimed_at = clock_timestamp(), exchange_until = clock_timestamp() +
+        #{exchangeSeconds} * interval '1 second', code_hash = #{codeHash}, code_ciphertext = #{ciphertext},
+        claim_key_hash = #{claimKeyHash}
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND id = CAST(#{id} AS uuid) AND visitor_id = #{visitor}
+        AND epoch = #{epoch} AND status = 'RESERVED' AND claimed_at IS NULL AND claim_until &gt; clock_timestamp()
+    </update>
+    <!-- 로그인 여부와 관계없이 최초 코드 교환 시점부터 대상의 절대 이용 기한을 계산한다. -->
+    <update id="exchange">UPDATE queue_entry e SET status = 'ACTIVE', active_until = clock_timestamp() + g.use_seconds *
+        interval '1 second', code_ciphertext = NULL,
+        presence_grace_seconds = CASE WHEN g.presence_disconnect_enabled THEN g.presence_grace_seconds ELSE NULL END,
+        presence_seen_at = CASE WHEN g.presence_disconnect_enabled THEN clock_timestamp() ELSE NULL END,
+        exchange_service_id = #{serviceId}, exchange_key_hash = #{exchangeKeyHash}, exchange_result_until =
+        clock_timestamp() + interval '5 minutes'
+        FROM target_guard g WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.id = CAST(#{id} AS uuid) AND
+        e.epoch = #{epoch}
+        AND g.tenant_id = e.tenant_id AND g.target_id = e.target_id AND g.epoch = e.epoch AND e.status = 'RESERVED' AND
+        e.claimed_at IS NOT NULL AND e.exchange_until &gt; clock_timestamp()
+    </update>
+    <sql id="presenceAllowed">(e.presence_grace_seconds IS NULL
+        OR e.presence_seen_at + e.presence_grace_seconds * interval '1 second' &gt; clock_timestamp()
+        OR EXISTS (SELECT 1 FROM presence_connection p WHERE p.tenant_id = e.tenant_id AND p.target_id = e.target_id
+        AND p.entry_id = e.id AND p.epoch = e.epoch
+        AND p.lease_until + e.presence_grace_seconds * interval '1 second' &gt; clock_timestamp()))
+    </sql>
+    <sql id="presenceAllowedAtTime">(e.presence_grace_seconds IS NULL
+        OR e.presence_seen_at + e.presence_grace_seconds * interval '1 second' &gt; t.now
+        OR EXISTS (SELECT 1 FROM presence_connection p WHERE p.tenant_id = e.tenant_id AND p.target_id = e.target_id
+        AND p.entry_id = e.id AND p.epoch = e.epoch
+        AND p.lease_until + e.presence_grace_seconds * interval '1 second' &gt; t.now))
+    </sql>
+    <sql id="admissionDueAtTime">((e.status = 'RESERVED' AND ((e.claimed_at IS NULL AND e.claim_until &lt;= t.now)
+        OR (e.claimed_at IS NOT NULL AND e.exchange_until &lt;= t.now)))
+        OR (e.status = 'ACTIVE' AND (e.active_until &lt;= t.now OR NOT<include
+                refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.presenceAllowedAtTime"/>)))
+    </sql>
+    <sql id="presenceCleanupAtTime">(e.status != 'ACTIVE' OR e.epoch != p.epoch
+        OR (p.lease_until &lt;= t.now AND (e.presence_grace_seconds IS NULL
+        OR p.lease_until + e.presence_grace_seconds * interval '1 second' &lt;= t.now)))
+    </sql>
+    <select id="eligible" resultType="boolean">SELECT COALESCE((SELECT CASE #{eligibility}
+        WHEN 'CLAIM' THEN e.status = 'RESERVED' AND e.claimed_at IS NOT NULL AND e.exchange_until &gt; clock_timestamp()
+        WHEN 'ACTIVE' THEN e.status = 'ACTIVE' AND e.active_until &gt; clock_timestamp() AND
+        <include refid="presenceAllowed"/>
+        WHEN 'RETRY' THEN e.status = 'ACTIVE' AND e.active_until &gt; clock_timestamp() AND e.exchange_result_until &gt;
+        clock_timestamp() AND
+        <include refid="presenceAllowed"/>
+        ELSE false END FROM queue_entry e JOIN target_guard g ON g.tenant_id = e.tenant_id AND g.target_id = e.target_id
+        WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.id = CAST(#{id} AS uuid) AND e.epoch = #{epoch}
+        AND g.epoch = e.epoch AND g.state = 'RUNNING' AND g.health_valid_until &gt; clock_timestamp()
+        AND clock_timestamp() BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15
+        seconds'
+        AND g.next_operation_sequence = g.applied_sequence), false)
+    </select>
+    <update id="expireDue">WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        UPDATE queue_entry e SET status = 'EXPIRED', code_ciphertext = NULL FROM target_guard g, t
+        WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.epoch = #{epoch}
+        AND g.tenant_id = e.tenant_id AND g.target_id = e.target_id AND g.epoch = e.epoch AND g.state = 'RUNNING'
+        AND g.health_valid_until &gt; t.now AND t.now BETWEEN g.clock_checked_at - interval '1 second' AND
+        g.clock_checked_at + interval '15 seconds'
+        AND
+        <include refid="admissionDueAtTime"/>
+    </update>
+    <delete id="cleanupPresence">WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        DELETE FROM presence_connection p USING queue_entry e, target_guard g, t
+        WHERE p.tenant_id = #{tenant} AND p.target_id = #{target} AND e.tenant_id = p.tenant_id
+        AND e.target_id = p.target_id AND e.id = p.entry_id AND g.tenant_id = p.tenant_id AND g.target_id = p.target_id
+        AND g.state = 'RUNNING' AND g.health_valid_until &gt; t.now
+        AND t.now BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15 seconds'
+        AND
+        <include refid="presenceCleanupAtTime"/>
+    </delete>
+    <update id="release">UPDATE queue_entry SET status = 'RELEASED', code_ciphertext = NULL WHERE tenant_id = #{tenant}
+        AND target_id = #{target} AND id = CAST(#{id} AS uuid) AND epoch = #{epoch} AND status = 'ACTIVE'
+    </update>
+</mapper>

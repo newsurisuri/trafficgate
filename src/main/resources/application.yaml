@@ -1,0 +1,103 @@
+server:
+  forward-headers-strategy: none
+
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 4
+  datasource:
+    url: ${TRAFFICGATE_POSTGRES_URL:jdbc:postgresql://127.0.0.1:5432/trafficgate}
+    username: ${TRAFFICGATE_POSTGRES_USER:trafficgate}
+    password: ${TRAFFICGATE_POSTGRES_PASSWORD}
+    hikari:
+      # 클라이언트 프로세스가 종료돼도 PostgreSQL이 잠금 대기를 끝내도록 한다.
+      connection-init-sql: "SET lock_timeout = '4s'"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  data:
+    redis:
+      # Sentinel은 Spring 표준 MASTER/NODES 및 선택적 USERNAME/PASSWORD 환경 변수로 설정한다.
+      # Sentinel 장애 조치 중 검증 결과가 불확실하면 입장 경로는 차단된다. Cluster는 지원하지 않는다.
+      host: ${TRAFFICGATE_REDIS_HOST:127.0.0.1}
+      port: ${TRAFFICGATE_REDIS_PORT:6379}
+      timeout: 1s
+
+mybatis:
+  mapper-locations: classpath*:mybatis/**/*.xml
+
+springdoc:
+  default-produces-media-type: application/json
+  api-docs:
+    enabled: ${TRAFFICGATE_OPENAPI_ENABLED:false}
+    path: /api/v1/admin/openapi
+  cache:
+    disabled: true
+
+trafficgate:
+  admin:
+    enabled: ${TRAFFICGATE_ADMIN_ENABLED:false}
+    tenant: ${TRAFFICGATE_ADMIN_TENANT:}
+    token-hash: ${TRAFFICGATE_ADMIN_TOKEN_HASH:}
+  target:
+    require-https: ${TRAFFICGATE_TARGET_REQUIRE_HTTPS:true}
+    rate-limit-per-tenant: ${TRAFFICGATE_TARGET_RATE_LIMIT_PER_TENANT:60000}
+    rate-limit-per-client: ${TRAFFICGATE_TARGET_RATE_LIMIT_PER_CLIENT:6000}
+  websocket:
+    waiting-leases-enabled: ${TRAFFICGATE_WAITING_LEASES_ENABLED:false}
+    waiting-lease-renew-ms: ${TRAFFICGATE_WAITING_LEASE_RENEW_MS:10000}
+    update-ms: ${TRAFFICGATE_WEBSOCKET_UPDATE_MS:1000}
+    max-sessions: ${TRAFFICGATE_WEBSOCKET_MAX_SESSIONS:1000}
+    ping-seconds: ${TRAFFICGATE_WEBSOCKET_PING_SECONDS:10}
+    pong-timeout-seconds: ${TRAFFICGATE_WEBSOCKET_PONG_TIMEOUT_SECONDS:30}
+  waiting-cleanup:
+    enabled: ${TRAFFICGATE_WAITING_CLEANUP_ENABLED:false}
+    delay-ms: ${TRAFFICGATE_WAITING_CLEANUP_DELAY_MS:60000}
+    targets-per-pass: ${TRAFFICGATE_WAITING_CLEANUP_TARGETS_PER_PASS:16}
+    records-per-target: ${TRAFFICGATE_WAITING_CLEANUP_RECORDS_PER_TARGET:100}
+  waiting-ingress:
+    enabled: ${TRAFFICGATE_WAITING_INGRESS_ENABLED:false}
+    token-hash: ${TRAFFICGATE_WAITING_INGRESS_TOKEN_HASH:}
+    alternate-token-hash: ${TRAFFICGATE_WAITING_INGRESS_ALTERNATE_TOKEN_HASH:}
+  presence:
+    max-sessions: ${TRAFFICGATE_PRESENCE_MAX_SESSIONS:1000}
+    auth-seconds: ${TRAFFICGATE_PRESENCE_AUTH_SECONDS:5}
+    ping-seconds: ${TRAFFICGATE_PRESENCE_PING_SECONDS:10}
+    pong-timeout-seconds: ${TRAFFICGATE_PRESENCE_PONG_TIMEOUT_SECONDS:30}
+    verify-seconds: ${TRAFFICGATE_PRESENCE_VERIFY_SECONDS:5}
+    check-ms: ${TRAFFICGATE_PRESENCE_CHECK_MS:1000}
+  public:
+    origin: ${TRAFFICGATE_PUBLIC_ORIGIN:}
+    allow-local-destination: ${TRAFFICGATE_ALLOW_LOCAL_DESTINATION:false}
+    route-key-id: ${TRAFFICGATE_ROUTE_KEY_ID:}
+    route-signing-key: ${TRAFFICGATE_ROUTE_SIGNING_KEY:}
+    previous-route-key-id: ${TRAFFICGATE_PREVIOUS_ROUTE_KEY_ID:}
+    previous-route-signing-key: ${TRAFFICGATE_PREVIOUS_ROUTE_SIGNING_KEY:}
+    visitor-hmac-key: ${TRAFFICGATE_VISITOR_HMAC_KEY:}
+    rate-limit-per-tenant: ${TRAFFICGATE_RATE_LIMIT_PER_TENANT:1000}
+    rate-limit-per-client: ${TRAFFICGATE_RATE_LIMIT_PER_CLIENT:100}
+    registration-max-attempts: ${TRAFFICGATE_REGISTRATION_MAX_ATTEMPTS:6}
+    registration-serialization-enabled: ${TRAFFICGATE_REGISTRATION_SERIALIZATION_ENABLED:true}
+    registration-serialization-wait-ms: ${TRAFFICGATE_REGISTRATION_SERIALIZATION_WAIT_MS:4000}
+  security:
+    code-encryption-key: ${TRAFFICGATE_CODE_ENCRYPTION_KEY:}
+    presence-signing-key: ${TRAFFICGATE_PRESENCE_SIGNING_KEY:}
+  admission:
+    exchange-seconds: ${TRAFFICGATE_EXCHANGE_SECONDS:30}
+  health-monitor:
+    enabled: ${TRAFFICGATE_HEALTH_MONITOR_ENABLED:true}
+    parallelism: ${TRAFFICGATE_HEALTH_MONITOR_PARALLELISM:4}
+    max-pending: ${TRAFFICGATE_HEALTH_MONITOR_MAX_PENDING:128}
+    batch-size: ${TRAFFICGATE_HEALTH_MONITOR_BATCH_SIZE:64}
+    lead-ms: ${TRAFFICGATE_HEALTH_MONITOR_LEAD_MS:2000}
+    delay-ms: ${TRAFFICGATE_HEALTH_MONITOR_DELAY_MS:200}
+  worker:
+    # Compatibility setting; transport or uncertain projection failures always preserve the epoch.
+    preserve-on-redis-unavailable: ${TRAFFICGATE_PRESERVE_ON_REDIS_UNAVAILABLE:false}
+    tenants: ${TRAFFICGATE_WORKER_TENANTS:}
+    delay-ms: ${TRAFFICGATE_WORKER_DELAY_MS:2000}
+    parallelism: ${TRAFFICGATE_WORKER_PARALLELISM:2}
+    health-validity-seconds: ${TRAFFICGATE_HEALTH_VALIDITY_SECONDS:5}
+    auto-promote: ${TRAFFICGATE_AUTO_PROMOTE:true}

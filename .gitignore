@@ -1,0 +1,13 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.DS_Store
+.env
+.env.*
+/docs/
+# 개인 원본 자료와 환경별 호스팅 설정은 공개 예시에 포함하지 않는다.
+/integrations/freetour-local/.private/
+/integrations/freetour-local/extract_example.py
+/integrations/freetour-local/.openai/hosting.json

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.GateInventoryMapper">
+    <resultMap id="observation" type="per.surisuri.trafficgate.external.repository.GateInventoryRow">
+        <constructor>
+            <arg column="slot" javaType="java.lang.String"/>
+            <arg column="total_reports" javaType="_long"/>
+            <arg column="recent_reports" javaType="_long"/>
+            <arg column="recent_preserve_disabled" javaType="_long"/>
+            <arg column="recent_worker_configured" javaType="_long"/>
+            <arg column="last_seen_at" javaType="java.sql.Timestamp"/>
+            <arg column="unexpected_recent_reports" javaType="_long"/>
+            <arg column="recent_waiting_leases_disabled" javaType="_long"/>
+            <arg column="recent_waiting_leases_unknown" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <sql id="recent">r.last_seen_at BETWEEN t.now - interval '30 seconds' AND t.now + interval '1 second'</sql>
+    <select id="compare" resultMap="observation">
+        WITH expected(slot) AS MATERIALIZED (VALUES
+        <foreach collection="slots" item="slot" separator=",">(CAST(#{slot} AS varchar(64)) COLLATE "C")</foreach>
+        ), t AS MATERIALIZED (SELECT clock_timestamp() AS now), unexpected AS MATERIALIZED (
+        SELECT count(*) AS n FROM gate_instance_report r CROSS JOIN t
+        WHERE r.tenant_id=#{tenant} AND
+        <include refid="recent"/>
+        AND (r.deployment_slot IS NULL OR NOT EXISTS (SELECT 1 FROM expected x WHERE x.slot=r.deployment_slot))
+        )
+        SELECT e.slot, count(r.instance_id) AS total_reports,
+        count(r.instance_id) FILTER (WHERE<include refid="recent"/>) AS recent_reports,
+        count(r.instance_id) FILTER (WHERE
+        <include refid="recent"/>
+        AND NOT r.preserve_enabled) AS recent_preserve_disabled,
+        count(r.instance_id) FILTER (WHERE
+        <include refid="recent"/>
+        AND r.worker_configured) AS recent_worker_configured,
+        max(r.last_seen_at) AS last_seen_at, u.n AS unexpected_recent_reports,
+        count(r.instance_id) FILTER (WHERE
+        <include refid="recent"/>
+        AND r.waiting_leases_enabled IS FALSE) AS recent_waiting_leases_disabled,
+        count(r.instance_id) FILTER (WHERE
+        <include refid="recent"/>
+        AND r.waiting_leases_enabled IS NULL) AS recent_waiting_leases_unknown
+        FROM expected e CROSS JOIN t CROSS JOIN unexpected u
+        LEFT JOIN gate_instance_report r ON r.tenant_id=#{tenant} AND r.deployment_slot=e.slot
+        GROUP BY e.slot,u.n ORDER BY e.slot COLLATE "C"
+    </select>
+</mapper>

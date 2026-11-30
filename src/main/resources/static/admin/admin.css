@@ -1,0 +1,189 @@
+:root {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #18372d;
+    background: #f3f6f4;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+main {
+    max-width: 880px;
+    margin: auto;
+    padding: 36px 22px;
+}
+
+header {
+    margin-bottom: 34px;
+}
+
+header p:first-child {
+    color: #428367;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .12em;
+}
+
+h1 {
+    font-size: 34px;
+    letter-spacing: -.04em;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0 0 20px;
+}
+
+p {
+    color: #657c6e;
+    line-height: 1.6;
+}
+
+section {
+    padding: 28px;
+    margin-bottom: 18px;
+    background: #fff;
+    border: 1px solid #dfe9e1;
+    border-radius: 16px;
+}
+
+form {
+    display: grid;
+    gap: 16px;
+}
+
+.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wide {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: grid;
+    gap: 8px;
+    color: #466357;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbdad0;
+    border-radius: 8px;
+    font: inherit;
+    color: #18372d;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.check input {
+    width: auto;
+    padding: 0;
+}
+
+input:disabled {
+    background: #eef2ef;
+    color: #7d8d84;
+}
+
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 16px;
+    color: white;
+    background: #2f725a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button.quiet {
+    color: #2f725a;
+    background: #ebf4ee;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.target {
+    border-top: 1px solid #e3ece5;
+    padding: 20px 0;
+}
+
+.target h3 {
+    margin: 0 0 8px;
+}
+
+.target p {
+    font-size: 13px;
+}
+
+.target a {
+    overflow-wrap: anywhere;
+    color: #276747;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 14px;
+    background: #f5f9f6;
+    border-radius: 8px;
+}
+
+.gate-config-actions {
+    justify-content: flex-start;
+    align-items: center;
+}
+
+#target-search-submit {
+    align-self: end;
+}
+
+.service-key-issue {
+    align-self: end;
+}
+
+.service-key-audit {
+    margin-top: 12px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 560px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .wide {
+        grid-column: auto;
+    }
+
+    section {
+        padding: 22px;
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.TenantRecoveryPolicyMapper">
+    <resultMap id="policy" type="per.surisuri.trafficgate.external.repository.TenantRecoveryPolicyRow">
+        <constructor>
+            <arg column="activated_at" javaType="java.sql.Timestamp"/>
+            <arg column="event_id" javaType="java.lang.String"/>
+            <arg column="occurred_at" javaType="java.sql.Timestamp"/>
+            <arg column="actor" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="find" resultMap="policy">
+        SELECT p.activated_at, a.id::text AS event_id, a.occurred_at, a.actor
+        FROM tenant_recovery_policy p LEFT JOIN LATERAL (
+        SELECT id, occurred_at, actor FROM tenant_recovery_policy_audit
+        WHERE tenant_id=p.tenant_id ORDER BY occurred_at DESC, id DESC LIMIT 1
+        ) a ON true WHERE p.tenant_id=#{tenant}
+    </select>
+    <select id="activate" resultType="java.lang.String" flushCache="true">
+        SELECT activate_tenant_recovery_policy(#{tenant}, CAST(#{eventId} AS uuid))
+    </select>
+</mapper>

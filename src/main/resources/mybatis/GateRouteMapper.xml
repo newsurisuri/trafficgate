@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.GateRouteMapper">
+    <select id="active" resultType="boolean">SELECT EXISTS(SELECT 1 FROM public_gate_route r JOIN target_guard g ON
+        g.tenant_id = r.tenant_id AND g.target_id = r.target_id WHERE r.tenant_id = #{tenant} AND r.target_id =
+        #{target} AND r.route_id = CAST(#{routeId} AS uuid) AND r.active = true)
+    </select>
+    <select id="landingUrl" resultType="string">SELECT landing_url FROM public_gate_route WHERE tenant_id = #{tenant}
+        AND target_id = #{target} AND route_id = CAST(#{routeId} AS uuid) AND active = true
+    </select>
+    <select id="publicAliases" resultType="map">
+        SELECT tenant_id AS "tenantId", target_id AS "targetId", route_id::text AS "routeId",
+        (extract(epoch FROM expires_at) * 1000)::bigint AS "expiresAtMillis"
+        FROM public_gate_route
+        WHERE target_id = #{target} AND active = true AND expires_at > clock_timestamp()
+        ORDER BY tenant_id, route_id
+        LIMIT 2
+    </select>
+</mapper>

@@ -1,0 +1,119 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'per.surisuri.trafficgate'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.named('javadoc') {
+    options.author = true
+    options.version = true
+}
+
+tasks.register('mainJavadocAudit', Javadoc) {
+    source = sourceSets.main.allJava
+    classpath = sourceSets.main.compileClasspath
+    destinationDir = layout.buildDirectory.dir('docs/main-javadoc-audit').get().asFile
+    options.memberLevel = org.gradle.external.javadoc.JavadocMemberLevel.PRIVATE
+    options.addStringOption('Xmaxwarns', '10000')
+    options.addBooleanOption('Werror', true)
+}
+
+tasks.register('testJavadocAudit', Javadoc) {
+    source = sourceSets.test.allJava
+    classpath = sourceSets.test.compileClasspath + sourceSets.main.output
+    destinationDir = layout.buildDirectory.dir('docs/test-javadoc-audit').get().asFile
+    options.memberLevel = org.gradle.external.javadoc.JavadocMemberLevel.PRIVATE
+    options.addStringOption('Xmaxwarns', '10000')
+    options.addBooleanOption('Werror', true)
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('mainJavadocAudit'), tasks.named('testJavadocAudit')
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.0'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Cached Spring test contexts should not each eagerly retain ten idle connections.
+    systemProperty 'spring.datasource.hikari.minimum-idle', '0'
+    inputs.property('trafficgateIntegrationTests', providers.environmentVariable('TRAFFICGATE_INTEGRATION_TESTS').orElse('false'))
+    inputs.property('trafficgateTlsTests', providers.environmentVariable('TRAFFICGATE_TLS_TESTS').orElse('false'))
+    inputs.property('trafficgateBrowserTests', providers.environmentVariable('TRAFFICGATE_BROWSER_TESTS').orElse('false'))
+    inputs.property('trafficgateFreetourTests', providers.environmentVariable('TRAFFICGATE_FREETOUR_TESTS').orElse('false'))
+    inputs.property('trafficgateLoadTests', providers.environmentVariable('TRAFFICGATE_LOAD_TESTS').orElse('false'))
+    inputs.property('trafficgateAdminQueueLoadTests', providers.environmentVariable('TRAFFICGATE_ADMIN_QUEUE_LOAD_TESTS').orElse('false'))
+    inputs.property('trafficgateAdminRegistrationLoadTests', providers.environmentVariable('TRAFFICGATE_ADMIN_REGISTRATION_LOAD_TESTS').orElse('false'))
+    inputs.property('trafficgateAdminMultiprocessTests', providers.environmentVariable('TRAFFICGATE_ADMIN_MULTIPROCESS_TESTS').orElse('false'))
+    inputs.property('trafficgateLoadRegistrationAttempts', providers.environmentVariable('TRAFFICGATE_LOAD_REGISTRATION_ATTEMPTS').orElse('6'))
+    inputs.property('trafficgateLoadRegistrationSerializationEnabled', providers.environmentVariable('TRAFFICGATE_LOAD_REGISTRATION_SERIALIZATION_ENABLED').orElse('true'))
+    inputs.property('trafficgateClockLoadTargets', providers.environmentVariable('TRAFFICGATE_CLOCK_LOAD_TARGETS').orElse('100'))
+    inputs.property('trafficgateClockLoadActivePercent', providers.environmentVariable('TRAFFICGATE_CLOCK_LOAD_ACTIVE_PERCENT').orElse('0'))
+    inputs.property('trafficgateClockLoadWaiting', providers.environmentVariable('TRAFFICGATE_CLOCK_LOAD_WAITING').orElse('false'))
+    inputs.property('trafficgatePresenceLoadConnections', providers.environmentVariable('TRAFFICGATE_PRESENCE_LOAD_CONNECTIONS').orElse('100'))
+    inputs.property('trafficgatePresenceLoadMode', providers.environmentVariable('TRAFFICGATE_PRESENCE_LOAD_MODE').orElse('sequential'))
+    inputs.property('trafficgatePresenceLoadSeconds', providers.environmentVariable('TRAFFICGATE_PRESENCE_LOAD_SECONDS').orElse('25'))
+    inputs.property('trafficgateSustainedLoadTests', providers.environmentVariable('TRAFFICGATE_SUSTAINED_LOAD_TESTS').orElse('false'))
+    inputs.property('trafficgateMultiprocessTests', providers.environmentVariable('TRAFFICGATE_MULTIPROCESS_TESTS').orElse('false'))
+    inputs.property('trafficgateCleanupLoadTargets', providers.environmentVariable('TRAFFICGATE_CLEANUP_LOAD_TARGETS').orElse('40'))
+    inputs.property('trafficgateCleanupLoadSockets', providers.environmentVariable('TRAFFICGATE_CLEANUP_LOAD_SOCKETS').orElse('10'))
+    inputs.property('trafficgateCleanupOutageSeconds', providers.environmentVariable('TRAFFICGATE_CLEANUP_OUTAGE_SECONDS').orElse('10'))
+    inputs.property('trafficgatePreserveRedisUnavailable', providers.environmentVariable('TRAFFICGATE_PRESERVE_ON_REDIS_UNAVAILABLE').orElse('false'))
+    inputs.property('trafficgateLegacyGateJar', providers.environmentVariable('TRAFFICGATE_LEGACY_GATE_JAR').orElse(''))
+    inputs.property('trafficgateMultiLoadTargets', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_TARGETS').orElse('100'))
+    inputs.property('trafficgateMultiLoadConnections', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_CONNECTIONS').orElse('100'))
+    inputs.property('trafficgateMultiLoadSeconds', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_SECONDS').orElse('30'))
+    inputs.property('trafficgateMultiLoadSchedulerThreads', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_SCHEDULER_THREADS').orElse('4'))
+    inputs.property('trafficgateMultiLoadHealthMonitor', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_HEALTH_MONITOR').orElse('true'))
+    inputs.property('trafficgateMultiLoadFillTargets', providers.environmentVariable('TRAFFICGATE_MULTI_LOAD_FILL_TARGETS').orElse('false'))
+    inputs.property('trafficgateMultiTenantLoadTests', providers.environmentVariable('TRAFFICGATE_MULTITENANT_LOAD_TESTS').orElse('false'))
+    inputs.property('trafficgateMultiTenantLoadTenants', providers.environmentVariable('TRAFFICGATE_MULTITENANT_LOAD_TENANTS').orElse('8'))
+    inputs.property('trafficgateMultiTenantLoadTargets', providers.environmentVariable('TRAFFICGATE_MULTITENANT_LOAD_TARGETS').orElse('200'))
+    inputs.property('trafficgateMultiTenantLoadConnections', providers.environmentVariable('TRAFFICGATE_MULTITENANT_LOAD_CONNECTIONS').orElse('100'))
+    inputs.property('trafficgateMultiTenantLoadSeconds', providers.environmentVariable('TRAFFICGATE_MULTITENANT_LOAD_SECONDS').orElse('30'))
+    // Integration tests depend on live databases, Redis, browsers and external processes, not only Gradle inputs.
+    if (System.getenv('TRAFFICGATE_INTEGRATION_TESTS') == 'true') {
+        outputs.upToDateWhen { false }
+    }
+    if (System.getenv('TRAFFICGATE_MULTIPROCESS_TESTS') == 'true') {
+        dependsOn tasks.named('bootJar')
+    }
+    if (System.getenv('TRAFFICGATE_BROWSER_TESTS') == 'true' || System.getenv('TRAFFICGATE_FREETOUR_TESTS') == 'true') {
+        inputs.files(fileTree('integrations/freetour-local/dist'))
+    }
+}
+
+tasks.named('processResources') {
+    from('clients/queue-client') {
+        include 'waiting-socket.mjs', 'auto-claim.mjs'
+        into 'static/waiting'
+    }
+}

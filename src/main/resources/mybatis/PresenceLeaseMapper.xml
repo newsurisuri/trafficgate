@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.PresenceLeaseMapper">
+    <!-- 같은 대상 잠금 아래, 변경 시점에도 기존 연결·유예가 유효해야 한다. -->
+    <sql id="activeAdmission">e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.id = CAST(#{admission} AS uuid)
+        AND e.epoch = #{epoch} AND e.status = 'ACTIVE' AND e.active_until &gt; clock_timestamp()
+        AND EXISTS (SELECT 1 FROM target_guard g WHERE g.tenant_id = e.tenant_id AND g.target_id = e.target_id AND
+        g.epoch = e.epoch
+        AND g.state = 'RUNNING' AND g.health_valid_until &gt; clock_timestamp()
+        AND clock_timestamp() BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15
+        seconds')
+        AND
+        <include refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.presenceAllowed"/>
+    </sql>
+    <insert id="open">INSERT INTO presence_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until)
+        SELECT #{tenant},#{target},CAST(#{admission} AS uuid),#{epoch},CAST(#{connection} AS uuid),clock_timestamp() +
+        #{seconds} * interval '1 second'
+        FROM queue_entry e WHERE
+        <include refid="activeAdmission"/>
+        ON CONFLICT DO NOTHING
+    </insert>
+    <update id="renew">UPDATE presence_connection p SET lease_until = clock_timestamp() + #{seconds} * interval '1
+        second'
+        FROM queue_entry e WHERE
+        <include refid="activeAdmission"/>
+        AND p.tenant_id = #{tenant} AND p.target_id = #{target} AND p.entry_id = CAST(#{admission} AS uuid)
+        AND p.epoch = #{epoch} AND p.connection_id = CAST(#{connection} AS uuid)
+    </update>
+    <delete id="close">DELETE FROM presence_connection WHERE tenant_id = #{tenant} AND target_id = #{target}
+        AND entry_id = CAST(#{admission} AS uuid) AND epoch = #{epoch} AND connection_id = CAST(#{connection} AS uuid)
+        AND lease_until &gt; clock_timestamp()
+    </delete>
+    <update id="touch">UPDATE queue_entry SET presence_seen_at = clock_timestamp()
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND id = CAST(#{admission} AS uuid)
+        AND epoch = #{epoch} AND status = 'ACTIVE' AND presence_grace_seconds IS NOT NULL
+    </update>
+</mapper>

@@ -1,0 +1,183 @@
+{
+  "title": "가상의 미국 서부 3일 여행 예시",
+  "referenceYear": 2030,
+  "travelers": 2,
+  "days": [
+    {
+      "id": "day-1",
+      "date": "2030-06-01",
+      "label": "1일차",
+      "items": [
+        {
+          "id": "sample-1",
+          "start": "09:00",
+          "end": "",
+          "title": "가상 항공편 도착",
+          "type": "flight",
+          "note": "가상의 항공편이며 실제 예약 정보가 아닙니다.",
+          "reservation": true,
+          "flight": {
+            "number": "SAMPLE101",
+            "departureAirport": "ICN",
+            "departureDate": "2030-06-01",
+            "departureTime": "12:00",
+            "departureZone": "Asia/Seoul",
+            "arrivalAirport": "LAX",
+            "arrivalDate": "2030-06-01",
+            "arrivalTime": "09:00",
+            "arrivalZone": "America/Los_Angeles"
+          }
+        },
+        {
+          "id": "sample-2",
+          "start": "11:00",
+          "end": "12:00",
+          "title": "숙소 이동",
+          "type": "transport",
+          "note": "이동 시간은 확인 전인 가상의 값입니다.",
+          "reservation": false
+        },
+        {
+          "id": "sample-3",
+          "start": "13:00",
+          "end": "14:00",
+          "title": "점심 식사",
+          "type": "meal",
+          "note": "가상의 일정입니다.",
+          "reservation": false
+        }
+      ]
+    },
+    {
+      "id": "day-2",
+      "date": "2030-06-02",
+      "label": "2일차",
+      "items": [
+        {
+          "id": "sample-4",
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Grand Canyon 방문 예시",
+          "type": "activity",
+          "note": "운영시간과 예약은 공식 정보로 확인하세요.",
+          "reservation": false
+        },
+        {
+          "id": "sample-5",
+          "start": "12:00",
+          "end": "13:00",
+          "title": "점심 식사",
+          "type": "meal",
+          "note": "가상의 일정입니다.",
+          "reservation": false
+        },
+        {
+          "id": "sample-6",
+          "start": "15:00",
+          "end": "16:00",
+          "title": "숙소 체크인",
+          "type": "stay",
+          "note": "가상의 숙소입니다.",
+          "reservation": false
+        }
+      ]
+    },
+    {
+      "id": "day-3",
+      "date": "2030-06-03",
+      "label": "3일차",
+      "items": [
+        {
+          "id": "sample-7",
+          "start": "09:00",
+          "end": "10:00",
+          "title": "숙소 체크아웃",
+          "type": "stay",
+          "note": "가상의 일정입니다.",
+          "reservation": false
+        },
+        {
+          "id": "sample-8",
+          "start": "11:00",
+          "end": "12:00",
+          "title": "공항 이동",
+          "type": "transport",
+          "note": "실제 교통편과 여유 시간을 확인하세요.",
+          "reservation": false
+        }
+      ]
+    }
+  ],
+  "costs": {
+    "flight": 1200000,
+    "stay": 600000,
+    "fuel": 120000,
+    "tickets": 180000,
+    "car": 300000,
+    "foodOther": 240000
+  },
+  "expenses": [
+    {
+      "id": "expense-1",
+      "date": "2030-06-01",
+      "category": "flight",
+      "title": "가상 항공권",
+      "krw": 1200000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    },
+    {
+      "id": "expense-2",
+      "date": "2030-06-01",
+      "category": "stay",
+      "title": "가상 숙박비",
+      "krw": 600000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    },
+    {
+      "id": "expense-3",
+      "date": "2030-06-02",
+      "category": "fuel",
+      "title": "가상 교통비",
+      "krw": 120000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    },
+    {
+      "id": "expense-4",
+      "date": "2030-06-02",
+      "category": "tickets",
+      "title": "가상 입장료",
+      "krw": 180000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    },
+    {
+      "id": "expense-5",
+      "date": "2030-06-01",
+      "category": "car",
+      "title": "가상 렌터카",
+      "krw": 300000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    },
+    {
+      "id": "expense-6",
+      "date": "2030-06-03",
+      "category": "foodOther",
+      "title": "가상 식비",
+      "krw": 240000,
+      "foreignAmount": "",
+      "currency": "",
+      "note": "합성 예시"
+    }
+  ],
+  "note": "인물과 실제 일정·지출을 포함하지 않는 가상 예시입니다.",
+  "sampleKind": "synthetic-v1"
+}

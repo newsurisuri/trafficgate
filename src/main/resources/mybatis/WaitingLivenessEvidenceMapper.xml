@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.WaitingLivenessEvidenceMapper">
+    <resultMap id="evidence" type="per.surisuri.trafficgate.external.repository.WaitingLivenessEvidenceRow">
+        <constructor>
+            <arg column="entry_id" javaType="java.lang.String"/>
+            <arg column="observed_at" javaType="java.sql.Timestamp"/>
+            <arg column="initial_anchor_at" javaType="java.sql.Timestamp"/>
+            <arg column="live_connections" javaType="_long"/>
+            <arg column="latest_live_until" javaType="java.sql.Timestamp"/>
+            <arg column="last_ended_at" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <select id="inspect" resultMap="evidence">
+        WITH observation AS MATERIALIZED (SELECT clock_timestamp() AS observed_at),
+        selected AS MATERIALIZED (
+        SELECT e.id,e.tenant_id,e.target_id,e.epoch,e.waiting_liveness_anchor_at FROM queue_entry e
+        WHERE e.tenant_id=#{tenant} AND e.target_id=#{target} AND e.epoch=#{epoch} AND e.status='WAITING'
+        AND e.id IN
+        <foreach collection="entries" item="entry" open="(" separator="," close=")">CAST(#{entry} AS uuid)</foreach>
+        ), connections AS (
+        SELECT c.entry_id,
+        COUNT(*) FILTER (WHERE c.closed_at IS NULL AND c.lease_until &gt; observation.observed_at) AS live_connections,
+        MAX(c.lease_until) FILTER (WHERE c.closed_at IS NULL AND c.lease_until &gt; observation.observed_at) AS
+        latest_live_until,
+        MAX(c.lease_until) FILTER (WHERE c.closed_at IS NOT NULL OR c.lease_until &lt;= observation.observed_at) AS
+        last_ended_at
+        FROM waiting_connection c JOIN selected e ON e.tenant_id=c.tenant_id AND e.target_id=c.target_id AND
+        e.id=c.entry_id AND e.epoch=c.epoch
+        CROSS JOIN observation
+        WHERE c.tenant_id=#{tenant} AND c.target_id=#{target} AND c.epoch=#{epoch}
+        GROUP BY c.entry_id
+        )
+        SELECT e.id::text AS entry_id,observation.observed_at,e.waiting_liveness_anchor_at AS initial_anchor_at,
+        COALESCE(c.live_connections,0) AS live_connections,c.latest_live_until,
+        GREATEST(c.last_ended_at,p.last_ended_at) AS last_ended_at
+        FROM selected e CROSS JOIN observation
+        LEFT JOIN connections c ON c.entry_id=e.id
+        LEFT JOIN waiting_connection_checkpoint p ON p.tenant_id=e.tenant_id AND p.target_id=e.target_id AND
+        p.entry_id=e.id AND p.epoch=e.epoch
+    </select>
+</mapper>

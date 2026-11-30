@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.QueueMapper">
+    <resultMap id="guard" type="per.surisuri.trafficgate.external.repository.QueueGuardRow">
+        <constructor>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="capacity" javaType="_int"/>
+            <arg column="max_waiting" javaType="_int"/>
+            <arg column="waiting_limit_enabled" javaType="_boolean"/>
+            <arg column="next_queue_sequence" javaType="_long"/>
+            <arg column="next_operation_sequence" javaType="_long"/>
+            <arg column="applied_sequence" javaType="_long"/>
+            <arg column="healthy" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="item" type="per.surisuri.trafficgate.external.repository.QueueItemRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.String"/>
+            <arg column="queue_sequence" javaType="_long"/>
+            <arg column="status" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="operation" type="per.surisuri.trafficgate.external.repository.QueueOperationRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.String"/>
+            <arg column="entry_id" javaType="java.lang.String"/>
+            <arg column="queue_sequence" javaType="_long"/>
+            <arg column="operation_sequence" javaType="_long"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="operation" javaType="java.lang.String"/>
+            <arg column="payload_digest" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="visitorStatus" type="per.surisuri.trafficgate.external.repository.QueueVisitorStatusRow">
+        <constructor>
+            <arg column="visitor_id" javaType="java.lang.String"/>
+            <arg column="entry_id" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="position" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="healthSnapshot" type="per.surisuri.trafficgate.external.repository.QueueHealthSnapshotRow">
+        <constructor>
+            <arg column="waiting_head" javaType="java.lang.String"/>
+            <arg column="has_due_work" javaType="_boolean"/>
+            <arg column="has_capacity" javaType="_boolean"/>
+            <arg column="observed_at" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <select id="lock" resultMap="guard">
+        SELECT g.state AS state, g.epoch AS epoch, g.capacity AS capacity, g.max_waiting AS max_waiting,
+        g.waiting_limit_enabled AS waiting_limit_enabled,
+        g.next_queue_sequence AS next_queue_sequence, g.next_operation_sequence AS next_operation_sequence,
+        g.applied_sequence AS applied_sequence,
+        COALESCE(g.health_valid_until &gt; clock_timestamp() AND clock_timestamp() BETWEEN g.clock_checked_at - interval
+        '1 second' AND g.clock_checked_at + interval '15 seconds', false) AS healthy
+        FROM target_guard g WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} FOR UPDATE
+    </select>
+    <select id="share" resultMap="guard">
+        SELECT g.state AS state, g.epoch AS epoch, g.capacity AS capacity, g.max_waiting AS max_waiting,
+        g.waiting_limit_enabled AS waiting_limit_enabled,
+        g.next_queue_sequence AS next_queue_sequence, g.next_operation_sequence AS next_operation_sequence,
+        g.applied_sequence AS applied_sequence,
+        COALESCE(g.health_valid_until &gt; clock_timestamp() AND clock_timestamp() BETWEEN g.clock_checked_at - interval
+        '1 second' AND g.clock_checked_at + interval '15 seconds', false) AS healthy
+        FROM target_guard g WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} FOR SHARE
+    </select>
+    <select id="healthy" resultType="boolean">
+        SELECT COALESCE((SELECT g.state = 'RUNNING' AND g.epoch = #{epoch}
+        AND g.health_valid_until &gt; clock_timestamp()
+        AND clock_timestamp() BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15
+        seconds'
+        FROM target_guard g WHERE g.tenant_id = #{tenant} AND g.target_id = #{target}), false)
+    </select>
+    <select id="live" resultMap="item">
+        SELECT e.id::text AS id, e.queue_sequence AS queue_sequence, e.status AS status
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.visitor_id = #{visitor} AND e.epoch = #{epoch} AND e.status IN ('WAITING', 'RESERVED', 'ACTIVE')
+    </select>
+    <select id="head" resultMap="item">
+        SELECT e.id::text AS id, e.queue_sequence AS queue_sequence, e.status AS status
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status = 'WAITING' ORDER BY e.queue_sequence LIMIT 1
+    </select>
+    <select id="waitingPage" resultMap="item">
+        SELECT e.id::text AS id, e.queue_sequence AS queue_sequence, e.status AS status
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status = 'WAITING' AND e.queue_sequence &gt; #{afterSequence}
+        ORDER BY e.queue_sequence LIMIT #{limit}
+    </select>
+    <select id="healthSnapshot" resultMap="healthSnapshot">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now),
+        head AS MATERIALIZED (SELECT e.id::text AS id FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id =
+        #{target}
+        AND e.epoch = #{epoch} AND e.status = 'WAITING' ORDER BY e.queue_sequence LIMIT 1)
+        SELECT (SELECT id FROM head) AS waiting_head, t.now AS observed_at,
+        (EXISTS (SELECT 1 FROM queue_entry e CROSS JOIN t WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND<include
+            refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.admissionDueAtTime"/>)
+        OR EXISTS (SELECT 1 FROM presence_connection p JOIN queue_entry e ON e.tenant_id = p.tenant_id
+        AND e.target_id = p.target_id AND e.id = p.entry_id CROSS JOIN t
+        WHERE p.tenant_id = #{tenant} AND p.target_id = #{target}
+        AND<include refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.presenceCleanupAtTime"/>)) AS
+        has_due_work,
+        CASE WHEN EXISTS (SELECT 1 FROM head) THEN NOT EXISTS
+        (SELECT 1 FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.epoch = #{epoch}
+        AND e.status IN ('RESERVED','ACTIVE') LIMIT 1 OFFSET (#{capacity} - 1)) ELSE false END AS has_capacity
+        FROM t
+    </select>
+    <select id="occupied" resultType="long">
+        SELECT count(*) FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status IN ('RESERVED', 'ACTIVE')
+    </select>
+    <select id="waitingAhead" resultType="long">
+        SELECT count(*) FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status = 'WAITING' AND e.queue_sequence &lt; #{sequence}
+    </select>
+    <select id="waitingCount" resultType="long">
+        SELECT count(*) FROM queue_entry WHERE tenant_id = #{tenant} AND target_id = #{target}
+        AND epoch = #{epoch} AND status = 'WAITING'
+    </select>
+    <select id="visitorStatuses" resultMap="visitorStatus">
+        WITH waiting_positions AS (
+        SELECT e.id AS id, row_number() OVER (ORDER BY e.queue_sequence) AS position
+        FROM queue_entry e WHERE e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status = 'WAITING'
+        )
+        SELECT e.visitor_id AS visitor_id, e.id::text AS entry_id, e.status AS status, w.position AS position
+        FROM queue_entry e LEFT JOIN waiting_positions w ON w.id = e.id
+        WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.epoch = #{epoch}
+        AND e.status IN ('WAITING', 'RESERVED', 'ACTIVE') AND e.visitor_id IN
+        <foreach collection="visitors" item="visitor" open="(" separator="," close=")">#{visitor}</foreach>
+    </select>
+    <select id="recentPromotionAges" resultType="long">
+        SELECT FLOOR(EXTRACT(EPOCH FROM (statement_timestamp() - reserved_at)) * 1000)::bigint
+        FROM queue_entry WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch}
+        AND reserved_at IS NOT NULL AND reserved_at &gt;= statement_timestamp() - interval '15 minutes'
+        ORDER BY reserved_at DESC LIMIT 32
+    </select>
+    <resultMap id="etaSnapshot" type="per.surisuri.trafficgate.external.repository.QueueEtaSnapshotRow">
+        <constructor>
+            <arg column="capacity" javaType="_int"/>
+            <arg column="reserved_count" javaType="_long"/>
+            <arg column="active_count" javaType="_long"/>
+            <arg column="active_until" javaType="java.sql.Timestamp"/>
+            <arg column="observed_at" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <select id="etaSnapshot" resultMap="etaSnapshot">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now),
+        counts AS (SELECT g.capacity,
+        count(e.id) FILTER (WHERE e.status = 'RESERVED') AS reserved_count,
+        count(e.id) FILTER (WHERE e.status = 'ACTIVE') AS active_count
+        FROM target_guard g LEFT JOIN queue_entry e ON e.tenant_id = g.tenant_id AND e.target_id = g.target_id
+        AND e.epoch = #{epoch} AND e.status IN ('RESERVED','ACTIVE')
+        WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND g.epoch = #{epoch}
+        GROUP BY g.capacity)
+        SELECT c.capacity, c.reserved_count, c.active_count, e.active_until, t.now AS observed_at
+        FROM counts c CROSS JOIN t LEFT JOIN queue_entry e ON e.tenant_id = #{tenant} AND e.target_id = #{target}
+        AND e.epoch = #{epoch} AND e.status = 'ACTIVE'
+        ORDER BY e.active_until NULLS LAST LIMIT 100000
+    </select>
+    <update id="advance">
+        UPDATE target_guard SET next_queue_sequence = next_queue_sequence + #{queueIncrement},
+        next_operation_sequence = next_operation_sequence + 1
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch} AND state = 'RUNNING'
+    </update>
+    <insert id="insertEntry">
+        INSERT INTO queue_entry (id, tenant_id, target_id, visitor_id, status, queue_sequence, epoch,
+        waiting_liveness_anchor_at)
+        VALUES (CAST(#{id} AS uuid), #{tenant}, #{target}, #{visitor}, 'WAITING', #{sequence}, #{epoch},
+        clock_timestamp())
+    </insert>
+    <update id="reserve">
+        UPDATE queue_entry SET status = 'RESERVED', reserved_at = clock_timestamp(), claim_until = clock_timestamp() +
+        interval '15 seconds'
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch}
+        AND id = CAST(#{id} AS uuid) AND status = 'WAITING'
+    </update>
+    <!-- 상태 변경과 outbox 기록이 한 SQL 문 안에서 함께 성공해야 한다. -->
+    <insert id="expireWaiting">
+        WITH locked_guard AS MATERIALIZED (
+        SELECT g.tenant_id, g.target_id FROM target_guard g
+        WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND g.epoch = #{epoch} AND g.state = 'RUNNING'
+        AND g.next_operation_sequence = #{previousOperationSequence} AND g.applied_sequence = g.next_operation_sequence
+        AND g.health_valid_until &gt; clock_timestamp()
+        AND clock_timestamp() BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15
+        seconds'
+        FOR UPDATE
+        ), expired AS (
+        UPDATE queue_entry e SET status = 'EXPIRED'
+        WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.epoch = #{epoch}
+        AND e.id = CAST(#{id} AS uuid) AND e.queue_sequence = #{queueSequence} AND e.status = 'WAITING'
+        AND EXISTS (SELECT 1 FROM locked_guard)
+        RETURNING e.id
+        ), advanced AS (
+        UPDATE target_guard g SET next_operation_sequence = g.next_operation_sequence + 1
+        WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND g.epoch = #{epoch}
+        AND g.next_operation_sequence = #{previousOperationSequence} AND EXISTS (SELECT 1 FROM expired)
+        RETURNING g.next_operation_sequence
+        )
+        INSERT INTO queue_outbox (id, tenant_id, target_id, epoch, operation_sequence, entry_id, operation,
+        payload_digest)
+        SELECT CAST(#{operationId} AS uuid), #{tenant}, #{target}, #{epoch}, advanced.next_operation_sequence,
+        expired.id, 'EXPIRE', #{digest} FROM expired CROSS JOIN advanced
+    </insert>
+    <insert id="insertOperation">
+        INSERT INTO queue_outbox (id, tenant_id, target_id, epoch, operation_sequence, entry_id, operation,
+        payload_digest)
+        VALUES (CAST(#{id} AS uuid), #{tenant}, #{target}, #{epoch}, #{sequence}, CAST(#{entryId} AS uuid),
+        #{operation}, #{digest})
+    </insert>
+    <select id="pending" resultMap="operation">
+        SELECT o.id::text AS id, o.entry_id::text AS entry_id, e.queue_sequence AS queue_sequence,
+        o.operation_sequence AS operation_sequence, o.epoch AS epoch, o.operation AS operation,
+        o.payload_digest AS payload_digest
+        FROM queue_outbox o JOIN queue_entry e ON e.tenant_id = o.tenant_id AND e.target_id = o.target_id AND e.id =
+        o.entry_id
+        WHERE o.tenant_id = #{tenant} AND o.target_id = #{target} AND o.epoch = #{epoch} AND o.state = 'PENDING'
+        ORDER BY o.operation_sequence LIMIT 1
+    </select>
+    <update id="complete">
+        UPDATE queue_outbox SET state = 'COMPLETED', completed_at = clock_timestamp()
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch}
+        AND id = CAST(#{id} AS uuid) AND operation_sequence = #{sequence} AND state = 'PENDING'
+    </update>
+    <update id="updateWatermark">
+        UPDATE target_guard SET applied_sequence = #{sequence}
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch}
+        AND (state IN ('RUNNING','REDIS_BLOCKED') OR (state = 'TIME_BLOCKED' AND clock_previous_state = 'RUNNING'))
+        AND applied_sequence = #{sequence} - 1
+    </update>
+</mapper>

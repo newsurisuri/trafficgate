@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.AdminTargetMapper">
+    <resultMap id="target" type="per.surisuri.trafficgate.external.repository.AdminTargetRow">
+        <constructor>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="capacity" javaType="_int"/>
+            <arg column="max_waiting" javaType="_int"/>
+            <arg column="waiting_limit_enabled" javaType="_boolean"/>
+            <arg column="use_seconds" javaType="_int"/>
+            <arg column="config_version" javaType="_long"/>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="healthy" javaType="_boolean"/>
+            <arg column="landing_url" javaType="java.lang.String"/>
+            <arg column="route_id" javaType="java.lang.String"/>
+            <arg column="expires_at" javaType="java.sql.Timestamp"/>
+            <arg column="presence_disconnect_enabled" javaType="_boolean"/>
+            <arg column="presence_grace_seconds" javaType="_int"/>
+            <arg column="connected_admissions" javaType="_long"/>
+            <arg column="connected_connections" javaType="_long"/>
+            <arg column="clock_incident_id" javaType="java.lang.String"/>
+            <arg column="clock_checked_at" javaType="java.sql.Timestamp"/>
+            <arg column="clock_blocked_at" javaType="java.sql.Timestamp"/>
+            <arg column="clock_check_age_millis" javaType="_long"/>
+            <arg column="recovery_requires_recheck" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+    <sql id="columns">g.target_id, g.capacity, g.max_waiting, g.waiting_limit_enabled, g.use_seconds, g.config_version,
+        g.state,
+        COALESCE(g.state = 'RUNNING' AND g.health_valid_until &gt; clock_timestamp() AND clock_timestamp() BETWEEN
+        g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval '15 seconds', false) AS healthy,
+        r.landing_url, r.route_id::text AS route_id, r.expires_at, g.presence_disconnect_enabled,
+        g.presence_grace_seconds,
+        COALESCE(p.connected_admissions, 0) AS connected_admissions, COALESCE(p.connected_connections, 0) AS
+        connected_connections,
+        g.clock_incident_id::text AS clock_incident_id, g.clock_checked_at AS clock_checked_at, g.clock_blocked_at AS
+        clock_blocked_at,
+        CAST(EXTRACT(EPOCH FROM (clock_timestamp() - g.clock_checked_at)) * 1000 AS bigint) AS clock_check_age_millis,
+        g.recovery_requires_recheck AS recovery_requires_recheck
+    </sql>
+    <sql id="presenceCounts">WITH presence_counts AS (
+        SELECT c.tenant_id, c.target_id, count(DISTINCT c.entry_id) AS connected_admissions, count(*) AS
+        connected_connections
+        FROM presence_connection c JOIN queue_entry e ON e.tenant_id = c.tenant_id AND e.target_id = c.target_id
+        AND e.id = c.entry_id AND e.epoch = c.epoch
+        JOIN target_guard current_guard ON current_guard.tenant_id = c.tenant_id AND current_guard.target_id =
+        c.target_id
+        AND current_guard.epoch = c.epoch AND current_guard.state = 'RUNNING'
+        WHERE c.tenant_id = #{tenant} AND c.lease_until &gt; clock_timestamp() AND e.status = 'ACTIVE' AND
+        e.active_until &gt; clock_timestamp()
+        GROUP BY c.tenant_id, c.target_id)
+    </sql>
+    <select id="list" resultMap="target">
+        <include refid="presenceCounts"/>
+        SELECT
+        <include refid="columns"/>
+        FROM target_guard g
+        JOIN public_gate_route r ON r.tenant_id = g.tenant_id AND r.target_id = g.target_id
+        LEFT JOIN presence_counts p ON p.tenant_id = g.tenant_id AND p.target_id = g.target_id
+        WHERE g.tenant_id = #{tenant} AND r.active = true ORDER BY g.target_id, r.route_id LIMIT #{limit}
+    </select>
+    <select id="listPage" resultMap="target">
+        WITH page AS MATERIALIZED (
+        SELECT r.tenant_id,r.target_id,r.route_id FROM public_gate_route r
+        WHERE r.tenant_id=#{tenant} AND r.active=true
+        <if test="prefixPattern != null">AND r.target_id LIKE #{prefixPattern} ESCAPE '!'</if>
+        <if test="afterTarget != null">AND (r.target_id,r.route_id) &gt; (#{afterTarget},CAST(#{afterRoute} AS uuid))
+        </if>
+        ORDER BY r.target_id,r.route_id LIMIT 21
+        ), presence_counts AS (
+        SELECT c.tenant_id,c.target_id,count(DISTINCT c.entry_id) AS connected_admissions,count(*) AS
+        connected_connections
+        FROM presence_connection c JOIN queue_entry e ON e.tenant_id=c.tenant_id AND e.target_id=c.target_id
+        AND e.id=c.entry_id AND e.epoch=c.epoch
+        JOIN target_guard current_guard ON current_guard.tenant_id=c.tenant_id AND current_guard.target_id=c.target_id
+        AND current_guard.epoch=c.epoch AND current_guard.state='RUNNING'
+        JOIN (SELECT DISTINCT target_id FROM page) selected ON selected.target_id=c.target_id
+        WHERE c.tenant_id=#{tenant} AND c.lease_until &gt; clock_timestamp() AND e.status='ACTIVE' AND e.active_until
+        &gt; clock_timestamp()
+        GROUP BY c.tenant_id,c.target_id
+        )
+        SELECT
+        <include refid="columns"/>
+        FROM page q
+        JOIN target_guard g ON g.tenant_id=q.tenant_id AND g.target_id=q.target_id
+        JOIN public_gate_route r ON r.tenant_id=q.tenant_id AND r.target_id=q.target_id AND r.route_id=q.route_id
+        LEFT JOIN presence_counts p ON p.tenant_id=g.tenant_id AND p.target_id=g.target_id
+        ORDER BY g.target_id,r.route_id
+    </select>
+    <resultMap id="clockStatus" type="per.surisuri.trafficgate.external.repository.AdminClockStatusRow">
+        <constructor>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="healthy" javaType="_boolean"/>
+            <arg column="clock_check_age_millis" javaType="_long"/>
+            <arg column="clock_incident_id" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="listClockStatuses" resultMap="clockStatus">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        SELECT g.target_id, g.state,
+        COALESCE(g.state='RUNNING' AND g.health_valid_until &gt; t.now AND t.now BETWEEN g.clock_checked_at - interval
+        '1 second' AND g.clock_checked_at + interval '15 seconds', false) AS healthy,
+        CAST(EXTRACT(EPOCH FROM (t.now-g.clock_checked_at))*1000 AS bigint) AS clock_check_age_millis,
+        g.clock_incident_id::text AS clock_incident_id
+        FROM target_guard g CROSS JOIN t
+        WHERE g.tenant_id=#{tenant} AND EXISTS (SELECT 1 FROM public_gate_route r WHERE r.tenant_id=g.tenant_id AND
+        r.target_id=g.target_id AND r.active=true)
+        ORDER BY g.target_id LIMIT 1000
+    </select>
+    <select id="listClockStatusesFor" resultMap="clockStatus">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        SELECT g.target_id,g.state,
+        COALESCE(g.state='RUNNING' AND g.health_valid_until &gt; t.now AND t.now BETWEEN g.clock_checked_at-interval '1
+        second' AND g.clock_checked_at+interval '15 seconds',false) AS healthy,
+        CAST(EXTRACT(EPOCH FROM (t.now-g.clock_checked_at))*1000 AS bigint) AS clock_check_age_millis,
+        g.clock_incident_id::text AS clock_incident_id
+        FROM target_guard g CROSS JOIN t
+        WHERE g.tenant_id=#{tenant} AND g.target_id IN
+        <foreach collection="targetIds" item="target" open="(" separator="," close=")">#{target}</foreach>
+        AND EXISTS (SELECT 1 FROM public_gate_route r WHERE r.tenant_id=g.tenant_id AND r.target_id=g.target_id AND
+        r.active=true)
+        ORDER BY g.target_id
+    </select>
+    <resultMap id="queueStatus" type="per.surisuri.trafficgate.domain.queue.AdminQueueStatus">
+        <constructor>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="waiting" javaType="_long"/>
+            <arg column="reserved" javaType="_long"/>
+            <arg column="active" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="listQueueStatusesFor" resultMap="queueStatus">
+        WITH selected AS MATERIALIZED (
+        SELECT g.tenant_id,g.target_id,g.epoch FROM target_guard g
+        WHERE g.tenant_id=#{tenant} AND g.target_id IN
+        <foreach collection="targetIds" item="target" open="(" separator="," close=")">#{target}</foreach>
+        AND EXISTS (SELECT 1 FROM public_gate_route r WHERE r.tenant_id=g.tenant_id AND r.target_id=g.target_id AND
+        r.active=true)
+        )
+        SELECT g.target_id,c.waiting,c.reserved,c.active FROM selected g
+        CROSS JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE e.status='WAITING') AS waiting,
+        count(*) FILTER (WHERE e.status='RESERVED') AS reserved,count(*) FILTER (WHERE e.status='ACTIVE') AS active
+        FROM queue_entry e WHERE e.tenant_id=g.tenant_id AND e.target_id=g.target_id AND e.epoch=g.epoch
+        AND e.status IN ('WAITING','RESERVED','ACTIVE')
+        ) c ORDER BY g.target_id
+    </select>
+    <resultMap id="sessionDeadlines" type="per.surisuri.trafficgate.external.repository.AdminSessionDeadlineRow">
+        <constructor>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="observed_at" javaType="java.sql.Timestamp"/>
+            <arg column="current_epoch" javaType="_long"/>
+            <arg column="current_sequence" javaType="_long"/>
+            <arg column="baseline_ready" javaType="_boolean"/>
+            <arg column="active_count" javaType="_long"/>
+            <arg column="missing_deadline_count" javaType="_long"/>
+            <arg column="latest_active_until" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <sql id="sessionBaselineFilter">
+        <choose>
+            <when test="baselineSequence != null">e.queue_sequence &lt;= #{baselineSequence}</when>
+            <otherwise>true</otherwise>
+        </choose>
+    </sql>
+    <select id="getSessionDeadlines" resultMap="sessionDeadlines">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS observed_at)
+        SELECT g.target_id,t.observed_at,g.epoch AS current_epoch,g.next_queue_sequence AS current_sequence,
+        COALESCE(g.state='RUNNING' AND g.health_valid_until &gt; t.observed_at
+        AND t.observed_at BETWEEN g.clock_checked_at-interval '1 second' AND g.clock_checked_at+interval '15 seconds'
+        AND g.next_operation_sequence=g.applied_sequence AND c.inconsistent_sequence_count=0, false) AS baseline_ready,
+        c.active_count,c.missing_deadline_count,c.latest_active_until
+        FROM target_guard g CROSS JOIN t CROSS JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE<include refid="sessionBaselineFilter"/>) AS active_count,
+        count(*) FILTER (WHERE e.active_until IS NULL AND<include refid="sessionBaselineFilter"/>) AS
+        missing_deadline_count,
+        max(e.active_until) FILTER (WHERE<include refid="sessionBaselineFilter"/>) AS latest_active_until,
+        count(*) FILTER (WHERE e.queue_sequence &gt; g.next_queue_sequence) AS inconsistent_sequence_count
+        FROM queue_entry e WHERE e.tenant_id=g.tenant_id AND e.target_id=g.target_id AND e.epoch=g.epoch AND
+        e.status='ACTIVE'
+        ) c
+        WHERE g.tenant_id=#{tenant} AND g.target_id=#{target}
+        AND EXISTS (SELECT 1 FROM public_gate_route r WHERE r.tenant_id=g.tenant_id AND r.target_id=g.target_id AND
+        r.active=true
+        <if test="route != null">AND r.route_id=CAST(#{route} AS uuid)</if>)
+    </select>
+    <select id="findLocked" resultMap="target">
+        <include refid="presenceCounts"/>
+        SELECT
+        <include refid="columns"/>
+        FROM target_guard g
+        JOIN public_gate_route r ON r.tenant_id = g.tenant_id AND r.target_id = g.target_id
+        LEFT JOIN presence_counts p ON p.tenant_id = g.tenant_id AND p.target_id = g.target_id
+        WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND r.route_id = CAST(#{route} AS uuid) AND r.active =
+        true FOR UPDATE OF g, r
+    </select>
+    <update id="setInitialLimits">UPDATE target_guard SET use_seconds = #{seconds}, max_waiting = #{maxWaiting},
+        waiting_limit_enabled = #{waitingLimitEnabled},
+        presence_disconnect_enabled = #{presenceEnabled}, presence_grace_seconds = #{presenceGrace} WHERE tenant_id =
+        #{tenant} AND target_id = #{target}
+    </update>
+    <insert id="route">INSERT INTO public_gate_route (tenant_id,target_id,route_id,expires_at,landing_url)
+        VALUES (#{tenant},#{target},CAST(#{route} AS uuid),#{expires},#{landing})
+    </insert>
+    <insert id="serviceKey">INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash)
+        VALUES (#{tenant},#{target},#{service},#{key},#{hash})
+    </insert>
+    <resultMap id="serviceKeyView" type="per.surisuri.trafficgate.domain.queue.AdminServiceKey">
+        <constructor>
+            <arg column="service_id" javaType="java.lang.String"/>
+            <arg column="key_id" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="listActiveServiceKeys" resultMap="serviceKeyView">SELECT k.service_id, k.key_id FROM target_service_key
+        k
+        WHERE k.tenant_id = #{tenant} AND k.target_id = #{target} AND k.active = true AND k.key_id &gt; #{after}
+        ORDER BY k.key_id LIMIT #{limit}
+    </select>
+    <resultMap id="serviceKeyAuditRow" type="per.surisuri.trafficgate.external.repository.AdminServiceKeyAuditRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.sql.Timestamp"/>
+            <arg column="action" javaType="java.lang.String"/>
+            <arg column="service_id" javaType="java.lang.String"/>
+            <arg column="key_id" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="listServiceKeyAudit" resultMap="serviceKeyAuditRow">
+        SELECT a.id::text AS id, a.created_at, a.action, a.service_id, a.key_id FROM admin_config_audit a
+        WHERE a.tenant_id = #{tenant} AND a.target_id = #{target} AND a.action IN ('CREATE','KEY_ISSUE','KEY_REVOKE')
+        <if test="before != null">AND (a.created_at, a.id) &lt; (SELECT b.created_at, b.id FROM admin_config_audit b
+            WHERE b.tenant_id = #{tenant} AND b.target_id = #{target} AND b.id = CAST(#{before} AS uuid)
+            AND b.action IN ('CREATE','KEY_ISSUE','KEY_REVOKE'))
+        </if>
+        ORDER BY a.created_at DESC, a.id DESC LIMIT #{limit}
+    </select>
+    <update id="revokeServiceKey">UPDATE target_service_key SET active = false
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND service_id = #{service} AND key_id = #{key} AND active
+        = true
+    </update>
+    <insert id="auditKeyRevocation">INSERT INTO admin_config_audit (id, tenant_id, target_id, action, config_version,
+        capacity, max_waiting,
+        waiting_limit_enabled, use_seconds, landing_url, presence_disconnect_enabled, presence_grace_seconds,
+        service_id, key_id)
+        SELECT CAST(#{id} AS uuid), g.tenant_id, g.target_id, 'KEY_REVOKE', g.config_version, g.capacity, g.max_waiting,
+        g.waiting_limit_enabled, g.use_seconds, r.landing_url, g.presence_disconnect_enabled, g.presence_grace_seconds,
+        #{service}, #{key}
+        FROM target_guard g JOIN public_gate_route r ON r.tenant_id = g.tenant_id AND r.target_id = g.target_id AND
+        r.active = true
+        WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND r.route_id = CAST(#{route} AS uuid)
+    </insert>
+    <update id="updateGuard">UPDATE target_guard SET capacity = #{capacity}, max_waiting = #{maxWaiting},
+        waiting_limit_enabled = #{waitingLimitEnabled}, use_seconds = #{seconds},
+        presence_disconnect_enabled = #{presenceEnabled}, presence_grace_seconds = #{presenceGrace}, config_version =
+        config_version + 1
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND config_version = #{version}
+    </update>
+    <update id="updateRoute">UPDATE public_gate_route SET landing_url = #{landing}
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND route_id = CAST(#{route} AS uuid) AND active = true
+    </update>
+    <update id="extendRouteExpiry">UPDATE public_gate_route SET expires_at = #{expires}
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND route_id = CAST(#{route} AS uuid) AND active = true
+        AND (expires_at IS NULL OR expires_at &lt; #{expires})
+    </update>
+</mapper>

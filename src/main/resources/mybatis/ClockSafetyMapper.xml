@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.ClockSafetyMapper">
+    <resultMap id="incident" type="per.surisuri.trafficgate.external.repository.ClockIncidentRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.String"/>
+            <arg column="previous_state" javaType="java.lang.String"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="checked_at" javaType="java.sql.Timestamp"/>
+            <arg column="blocked_at" javaType="java.sql.Timestamp"/>
+        </constructor>
+    </resultMap>
+    <select id="lock" resultMap="incident">SELECT clock_incident_id::text AS id, clock_previous_state AS previous_state,
+        epoch,
+        clock_checked_at AS checked_at, clock_blocked_at AS blocked_at FROM target_guard
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND state = 'TIME_BLOCKED' FOR UPDATE
+    </select>
+    <select id="databaseTime" resultType="java.sql.Timestamp">SELECT clock_timestamp()</select>
+    <update id="shiftEntries">UPDATE queue_entry e SET
+        claim_until = CASE WHEN e.claim_until &gt; #{checked} THEN e.claim_until + #{millis} * interval '1 millisecond'
+        ELSE e.claim_until END,
+        exchange_until = CASE WHEN e.exchange_until &gt; #{checked} THEN e.exchange_until + #{millis} * interval '1
+        millisecond' ELSE e.exchange_until END,
+        exchange_result_until = CASE WHEN e.exchange_result_until &gt; #{checked} THEN e.exchange_result_until +
+        #{millis} * interval '1 millisecond' ELSE e.exchange_result_until END,
+        presence_seen_at = CASE WHEN e.presence_seen_at + e.presence_grace_seconds * interval '1 second' &gt; #{checked}
+        THEN e.presence_seen_at + #{millis} * interval '1 millisecond' ELSE e.presence_seen_at END
+        WHERE e.tenant_id = #{tenant} AND e.target_id = #{target} AND e.epoch = #{epoch} AND e.status IN ('RESERVED',
+        'ACTIVE')
+    </update>
+    <update id="shiftConnections">UPDATE presence_connection p SET lease_until = p.lease_until + #{millis} * interval '1
+        millisecond'
+        FROM queue_entry e WHERE p.tenant_id = #{tenant} AND p.target_id = #{target} AND p.epoch = #{epoch}
+        AND e.tenant_id = p.tenant_id AND e.target_id = p.target_id AND e.id = p.entry_id AND e.epoch = p.epoch AND
+        e.status = 'ACTIVE'
+        AND p.lease_until + COALESCE(e.presence_grace_seconds, 0) * interval '1 second' &gt; #{checked}
+    </update>
+    <!-- 유예 시간이 아직 정해지지 않았으므로 만료된 리스도 보정해 차단 전 경과 시간을 유지한다. -->
+    <update id="shiftWaitingConnections">UPDATE waiting_connection c SET lease_until = c.lease_until + #{millis} *
+        interval '1 millisecond'
+        FROM queue_entry e WHERE c.tenant_id = #{tenant} AND c.target_id = #{target} AND c.epoch = #{epoch}
+        AND e.tenant_id = c.tenant_id AND e.target_id = c.target_id AND e.id = c.entry_id AND e.epoch = c.epoch AND
+        e.status = 'WAITING'
+    </update>
+    <update id="shiftWaitingCheckpoints">UPDATE waiting_connection_checkpoint p SET last_ended_at = p.last_ended_at +
+        #{millis} * interval '1 millisecond'
+        FROM queue_entry e WHERE p.tenant_id = #{tenant} AND p.target_id = #{target} AND p.epoch = #{epoch}
+        AND e.tenant_id = p.tenant_id AND e.target_id = p.target_id AND e.id = p.entry_id AND e.epoch = p.epoch AND
+        e.status = 'WAITING'
+    </update>
+    <update id="shiftWaitingAnchors">UPDATE queue_entry SET waiting_liveness_anchor_at = waiting_liveness_anchor_at +
+        #{millis} * interval '1 millisecond'
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch} AND status = 'WAITING'
+        AND waiting_liveness_anchor_at IS NOT NULL
+    </update>
+    <insert id="audit">INSERT INTO clock_recovery_event (id, tenant_id, target_id, incident_id, checked_at, blocked_at,
+        resumed_at, previous_state, shifted_millis)
+        VALUES (CAST(#{id} AS uuid), #{tenant}, #{target}, CAST(#{incident} AS uuid), #{checked}, #{blocked},
+        #{resumed}, #{previous}, #{millis})
+    </insert>
+    <update id="resume">UPDATE target_guard SET state = clock_previous_state, clock_previous_state = NULL,
+        clock_blocked_at = NULL,
+        clock_incident_id = NULL, clock_checked_at = #{resumed}, health_valid_until = NULL
+        WHERE tenant_id = #{tenant} AND target_id = #{target} AND state = 'TIME_BLOCKED' AND clock_incident_id =
+        CAST(#{incident} AS uuid)
+        AND clock_timestamp() BETWEEN CAST(#{resumed} AS timestamptz) - interval '1 second' AND CAST(#{resumed} AS
+        timestamptz) + interval '15 seconds'
+    </update>
+</mapper>

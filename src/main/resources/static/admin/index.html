@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>로컬 관리자 | Traffic Gate</title>
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script type="module" src="/admin/admin.mjs"></script>
+</head>
+<body>
+<main>
+    <header><p>TRAFFIC GATE · LOCAL</p>
+        <h1>대상 관리</h1>
+        <p>로컬 실험용 설정입니다. 관리자 키는 이 화면을 닫으면 지워집니다.</p></header>
+    <section id="login"><h2>관리자 인증</h2>
+        <form id="login-form"><label>관리자 키<input id="admin-token" type="password" autocomplete="off" required></label>
+            <button>연결</button>
+        </form>
+    </section>
+    <div id="workspace" hidden>
+        <section><h2>건강 확인 작업자</h2>
+            <p id="health-monitor-status" role="status">정보를 불러오는 중입니다.</p>
+            <p>표시 값은 현재 Gate 프로세스의 누적값이며 재시작하면 초기화됩니다.</p></section>
+        <section aria-labelledby="gate-instances-title">
+            <div class="heading"><h2 id="gate-instances-title">Gate 보고 현황</h2>
+                <button id="gate-instances-refresh" class="quiet" type="button">상태 확인</button>
+            </div>
+            <p>보고를 켜고 이 테넌트를 지정한 Gate만 표시합니다. 등록되지 않은 Gate와 전체 배포 경로는 확인할 수 없습니다.</p>
+            <p>대기 연결 리스는 각 Gate가 보고한 설정입니다. 켜져 있어도 실제 연결 추적의 완전성이나 자동 만료 가능 여부는 확인할 수 없습니다.</p>
+            <h3>현재 Gate의 진입 키 사용</h3>
+            <p id="waiting-ingress-status" role="status">상태를 확인해 주세요.</p>
+            <p>현재 Gate와 관리자 테넌트의 누적값입니다. Gate 재시작 시 초기화되며, 이 숫자만으로 모든 프록시의 전환이나 이전 키 제거를 판단할 수 없습니다.</p>
+            <h3>예상 식별자와 비교</h3>
+            <p>현재 테넌트의 기준 목록과 자체 보고를 비교합니다. 목록의 완전성이나 실제 진입 경로를 확인하지 않습니다.</p>
+            <p id="gate-inventory-status" role="status">비교 정보를 확인해 주세요.</p>
+            <ul id="gate-inventory"></ul>
+            <form id="gate-config-form"><label>예상 Gate 식별자 (한 줄에 하나 또는 쉼표로 구분, 최대 50개)<textarea id="gate-config-slots"
+                                                                                                rows="4"
+                                                                                                maxlength="3300"
+                                                                                                spellcheck="false"></textarea></label>
+                <p>빈 목록을 저장하면 비교를 중지합니다. 설정 변경은 방문자 입장이나 복구 보호를 자동으로 변경하지 않습니다.</p>
+                <p id="gate-config-status" role="status">설정을 확인해 주세요.</p>
+                <div class="heading gate-config-actions">
+                    <button id="gate-config-save" type="submit" disabled>예상 목록 저장</button>
+                    <button id="gate-config-reset" class="quiet" type="button" disabled>입력 되돌리기</button>
+                    <button id="gate-config-reload" class="quiet" type="button">서버 기준 다시 확인</button>
+                    <button id="gate-config-audit-button" class="quiet" type="button">목록 변경 이력 보기</button>
+                </div>
+            </form>
+            <p>이전 목록은 편집란에만 불러옵니다. 미저장 입력이 있으면 먼저 저장하거나 되돌려 주세요.</p>
+            <p id="gate-config-audit-status" role="status"></p>
+            <ol id="gate-config-audit"></ol>
+            <div class="heading">
+                <button id="gate-audit-newer" class="quiet" type="button" disabled>최근 이력 쪽으로</button>
+                <button id="gate-audit-older" class="quiet" type="button" disabled>더 오래된 이력</button>
+            </div>
+            <p id="gate-instances-status" role="status">상태를 확인해 주세요.</p>
+            <div id="gate-instances"></div>
+        </section>
+        <section aria-labelledby="recovery-policy-title">
+            <div class="heading"><h2 id="recovery-policy-title">Redis 복구 보호</h2>
+                <button id="recovery-policy-refresh" class="quiet" type="button">상태 확인</button>
+            </div>
+            <p id="recovery-policy-status" role="status">상태를 확인해 주세요.</p>
+            <p id="recovery-policy-gate"></p>
+            <p id="recovery-policy-audit"></p>
+            <p>적용하면 이 테넌트의 모든 대상에서 직접 복구가 제한됩니다. 관리자 화면에서 해제할 수 없으며, 호환 작업자가 없으면 실제 유실 복구가 지연될 수 있습니다.</p>
+            <label class="check"><input id="recovery-policy-ack" type="checkbox" disabled>호환 작업자와 복구 절차를 확인했습니다.</label>
+            <button id="recovery-policy-activate" type="button" disabled>복구 보호 적용</button>
+        </section>
+        <section>
+            <div class="heading"><h2>대상 등록</h2>
+                <button id="logout" class="quiet" type="button">연결 해제</button>
+            </div>
+            <form id="create-form" class="grid">
+                <label>대상 ID<input name="targetId" pattern="[A-Za-z0-9._~-]{1,128}" required
+                                   placeholder="freetour"></label>
+                <label>서비스 ID<input name="serviceId" pattern="[A-Za-z0-9._~-]{1,128}" required value="freetour"></label>
+                <label class="wide">대상 landing URL<input name="landingUrl" type="url" required
+                                                         placeholder="http://127.0.0.1:8787/trafficgate/landing"></label>
+                <label>동시 입장 정원 (명)<input name="capacity" type="number" min="1" max="100000" value="10"
+                                          required></label>
+                <label class="check"><input name="waitingLimitEnabled" type="checkbox">대기 인원 상한 사용</label>
+                <label>최대 대기 인원 (제한 사용 시)<input name="maxWaiting" type="number" min="1" max="100000" value="100"
+                                                disabled required></label>
+                <label>이용 시간 (초)<input name="useSeconds" type="number" min="1" max="86400" value="1800"
+                                       required></label>
+                <label class="check"><input name="presenceDisconnectEnabled" type="checkbox">연결 중단 후 자동 종료</label>
+                <label>연결 중단 유예 시간 (초)<input name="presenceGraceSeconds" type="number" min="5" max="3600" value="30"
+                                             disabled required></label>
+                <p class="wide">자동 종료는 새 입장부터 적용됩니다. 대상 페이지의 WebSocket 연결을 먼저 활성화해 주세요.</p>
+                <button class="wide">대상 등록</button>
+            </form>
+        </section>
+        <section id="secret-section" hidden><h2>대상 서버 인증 정보</h2>
+            <p>서비스 키는 지금 한 번만 표시됩니다. 대상 서버의 안전한 설정에 저장하세요.</p>
+            <pre id="secret-output"></pre>
+            <button id="clear-secret" type="button" class="quiet">화면에서 지우기</button>
+        </section>
+        <section>
+            <div class="heading"><h2>등록된 대상</h2>
+                <button id="refresh" class="quiet" type="button">새로고침</button>
+            </div>
+            <form id="target-search-form" class="grid"><label>대상 ID 접두어 (대소문자 구분)<input id="target-prefix" type="text"
+                                                                                        maxlength="128"
+                                                                                        autocomplete="off"
+                                                                                        placeholder="예: shop 또는 shop_"></label>
+                <button id="target-search-submit" type="submit">검색</button>
+                <button id="target-search-clear" class="quiet" type="button">검색 초기화</button>
+            </form>
+            <p id="target-scope" role="status"></p>
+            <div class="heading">
+                <button id="target-first" class="quiet" type="button" disabled>처음 페이지</button>
+                <button id="target-previous" class="quiet" type="button" disabled>이전 페이지</button>
+                <button id="target-next" class="quiet" type="button" disabled>다음 페이지</button>
+            </div>
+            <label class="check"><input id="clock-auto-refresh" type="checkbox">열린 탭에서 시각 상태 자동 확인 (5초 간격)</label>
+            <p id="clock-auto-status" role="status">자동 확인이 꺼져 있습니다.</p>
+            <div id="targets"></div>
+        </section>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p></main>
+</body>
+</html>

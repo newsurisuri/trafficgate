@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.WaitingConnectionLeaseMapper">
+    <insert id="open">
+        INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until)
+        SELECT #{tenant},#{target},e.id,#{epoch},CAST(#{connectionId} AS uuid),clock_timestamp() + #{seconds} * interval
+        '1 second'
+        FROM queue_entry e WHERE e.tenant_id=#{tenant} AND e.target_id=#{target} AND e.id=CAST(#{entryId} AS uuid)
+        AND e.epoch=#{epoch} AND e.status='WAITING'
+        ON CONFLICT DO NOTHING
+    </insert>
+    <select id="renew" resultType="java.lang.String" affectData="true" flushCache="true">
+        UPDATE waiting_connection c SET lease_until=GREATEST(c.lease_until, clock_timestamp() + #{seconds} * interval '1
+        second')
+        FROM queue_entry e, (VALUES
+        <foreach collection="connections" item="connection" separator=",">
+            (CAST(#{connection.entryId} AS uuid), CAST(#{connection.connectionId} AS uuid))
+        </foreach>
+        ) AS requested(entry_id,connection_id)
+        WHERE c.tenant_id=#{tenant} AND c.target_id=#{target} AND c.epoch=#{epoch}
+        AND c.entry_id=requested.entry_id AND c.connection_id=requested.connection_id
+        AND c.closed_at IS NULL AND c.lease_until &gt; clock_timestamp()
+        AND e.tenant_id=c.tenant_id AND e.target_id=c.target_id AND e.id=c.entry_id AND e.epoch=c.epoch AND
+        e.status='WAITING'
+        RETURNING c.connection_id::text
+    </select>
+    <update id="close">
+        UPDATE waiting_connection SET lease_until=LEAST(lease_until,clock_timestamp()), closed_at=clock_timestamp()
+        WHERE tenant_id=#{tenant} AND target_id=#{target} AND entry_id=CAST(#{entryId} AS uuid)
+        AND epoch=#{epoch} AND connection_id=CAST(#{connectionId} AS uuid) AND closed_at IS NULL
+    </update>
+    <!-- 현재 세대의 WAITING 항목은 닫히거나 기한이 지난 기록도 이탈 판단 전까지 보존한다. -->
+    <delete id="pruneInactive">
+        WITH candidates AS (
+        SELECT c.entry_id,c.connection_id FROM waiting_connection c
+        JOIN queue_entry e ON e.tenant_id=c.tenant_id AND e.target_id=c.target_id AND e.id=c.entry_id
+        WHERE c.tenant_id=#{tenant} AND c.target_id=#{target} AND c.lease_until &lt;= clock_timestamp()
+        AND (e.status &lt;&gt; 'WAITING' OR e.epoch &lt;&gt; #{epoch} OR c.epoch &lt;&gt; #{epoch})
+        ORDER BY c.lease_until,c.entry_id,c.connection_id LIMIT #{limit}
+        )
+        DELETE FROM waiting_connection c USING candidates selected
+        WHERE c.tenant_id=#{tenant} AND c.target_id=#{target} AND c.entry_id=selected.entry_id AND
+        c.connection_id=selected.connection_id
+    </delete>
+    <!-- 종료된 리스의 최대 기한을 기록한 뒤 같은 SQL 문에서 해당 행을 삭제한다. -->
+    <delete id="compactWaiting">
+        WITH candidates AS MATERIALIZED (
+        SELECT c.tenant_id,c.target_id,c.entry_id,c.epoch,c.connection_id,c.lease_until
+        FROM waiting_connection c
+        JOIN queue_entry e ON e.tenant_id=c.tenant_id AND e.target_id=c.target_id AND e.id=c.entry_id AND
+        e.epoch=c.epoch
+        WHERE c.tenant_id=#{tenant} AND c.target_id=#{target} AND c.epoch=#{epoch} AND e.status='WAITING'
+        AND c.lease_until &lt;= clock_timestamp()
+        ORDER BY c.lease_until,c.entry_id,c.connection_id LIMIT #{limit} FOR UPDATE OF c
+        ), saved AS (
+        INSERT INTO waiting_connection_checkpoint (tenant_id,target_id,entry_id,epoch,last_ended_at)
+        SELECT tenant_id,target_id,entry_id,epoch,MAX(lease_until) FROM candidates GROUP BY
+        tenant_id,target_id,entry_id,epoch
+        ON CONFLICT (tenant_id,target_id,entry_id,epoch) DO UPDATE
+        SET last_ended_at=GREATEST(waiting_connection_checkpoint.last_ended_at,EXCLUDED.last_ended_at)
+        RETURNING tenant_id,target_id,entry_id,epoch
+        )
+        DELETE FROM waiting_connection c USING candidates selected, saved
+        WHERE c.tenant_id=selected.tenant_id AND c.target_id=selected.target_id AND c.entry_id=selected.entry_id
+        AND c.epoch=selected.epoch AND c.connection_id=selected.connection_id
+        AND saved.tenant_id=selected.tenant_id AND saved.target_id=selected.target_id
+        AND saved.entry_id=selected.entry_id AND saved.epoch=selected.epoch
+    </delete>
+    <delete id="pruneInactiveCheckpoints">
+        WITH candidates AS (
+        SELECT p.entry_id,p.epoch FROM waiting_connection_checkpoint p
+        JOIN queue_entry e ON e.tenant_id=p.tenant_id AND e.target_id=p.target_id AND e.id=p.entry_id
+        WHERE p.tenant_id=#{tenant} AND p.target_id=#{target}
+        AND (e.status &lt;&gt; 'WAITING' OR e.epoch &lt;&gt; #{epoch} OR p.epoch &lt;&gt; #{epoch})
+        ORDER BY p.last_ended_at,p.entry_id,p.epoch LIMIT #{limit}
+        )
+        DELETE FROM waiting_connection_checkpoint p USING candidates selected
+        WHERE p.tenant_id=#{tenant} AND p.target_id=#{target} AND p.entry_id=selected.entry_id AND
+        p.epoch=selected.epoch
+    </delete>
+</mapper>

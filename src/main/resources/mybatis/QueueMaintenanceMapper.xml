@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="per.surisuri.trafficgate.external.repository.QueueMaintenanceMapper">
+    <resultMap id="recovery" type="per.surisuri.trafficgate.external.repository.RecoveryRow">
+        <constructor>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="recovery_id" javaType="java.lang.String"/>
+            <arg column="initialization_started" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="workerSnapshot" type="per.surisuri.trafficgate.external.repository.QueueWorkerSnapshotRow">
+        <constructor>
+            <arg column="target_id" javaType="java.lang.String"/>
+            <arg column="state" javaType="java.lang.String"/>
+            <arg column="epoch" javaType="_long"/>
+            <arg column="recovery_id" javaType="java.lang.String"/>
+            <arg column="initialization_started" javaType="_boolean"/>
+            <arg column="outbox_pending" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+    <select id="targets" resultType="string">SELECT target_id FROM target_guard WHERE tenant_id = #{tenant} ORDER BY
+        target_id
+    </select>
+    <select id="targetPage" resultType="string">
+        SELECT target_id FROM target_guard WHERE tenant_id=#{tenant} AND state IN
+        ('RUNNING','RECOVERING','REDIS_BLOCKED')
+        AND target_id &gt; #{afterTarget}
+        ORDER BY target_id LIMIT #{limit}
+    </select>
+    <insert id="insertIntegrityScanCursor">
+        INSERT INTO queue_integrity_scan_cursor (tenant_id) VALUES (#{tenant}) ON CONFLICT (tenant_id) DO NOTHING
+    </insert>
+    <select id="claimIntegrityScanCursor" resultType="string" affectData="true" flushCache="true">
+        UPDATE queue_integrity_scan_cursor SET lease_owner=CAST(#{ownerId} AS uuid),
+        lease_until=clock_timestamp() + #{leaseMillis} * interval '1 millisecond', updated_at=clock_timestamp()
+        WHERE tenant_id=#{tenant} AND (lease_owner IS NULL OR lease_until &lt;= clock_timestamp())
+        RETURNING after_target
+    </select>
+    <update id="completeIntegrityScanCursor">
+        UPDATE queue_integrity_scan_cursor SET after_target=#{afterTarget}, lease_owner=NULL, lease_until=NULL,
+        updated_at=clock_timestamp() WHERE tenant_id=#{tenant} AND lease_owner=CAST(#{ownerId} AS uuid)
+        AND lease_until &gt; clock_timestamp()
+    </update>
+    <update id="releaseIntegrityScanCursor">
+        UPDATE queue_integrity_scan_cursor SET lease_owner=NULL, lease_until=NULL, updated_at=clock_timestamp()
+        WHERE tenant_id=#{tenant} AND lease_owner=CAST(#{ownerId} AS uuid)
+    </update>
+    <select id="healthCandidates" resultType="string">
+        SELECT target_id FROM target_guard WHERE tenant_id = #{tenant} AND target_id &gt; #{afterTarget}
+        AND state IN ('RUNNING', 'RECOVERING', 'REDIS_BLOCKED')
+        AND (health_valid_until IS NULL OR health_valid_until &lt;= clock_timestamp() + #{leadMillis} * interval '1
+        millisecond'
+        OR clock_checked_at &lt; clock_timestamp() - interval '12 seconds'
+        OR clock_checked_at &gt; clock_timestamp() + interval '1 second')
+        ORDER BY target_id LIMIT #{limit}
+    </select>
+    <select id="workerCandidates" resultType="string">
+        WITH t AS MATERIALIZED (SELECT clock_timestamp() AS now)
+        SELECT g.target_id FROM target_guard g CROSS JOIN t
+        WHERE g.tenant_id = #{tenant} AND g.target_id &gt; #{afterTarget}
+        AND g.state IN ('RUNNING', 'RECOVERING', 'REDIS_BLOCKED')
+        AND (
+        g.health_valid_until IS NULL OR g.health_valid_until &lt;= t.now + #{leadMillis} * interval '1 millisecond'
+        OR g.clock_checked_at &lt; t.now - interval '12 seconds'
+        OR g.clock_checked_at &gt; t.now + interval '1 second'
+        OR EXISTS (SELECT 1 FROM queue_entry e WHERE e.tenant_id=g.tenant_id AND e.target_id=g.target_id
+        AND e.epoch=g.epoch AND<include
+            refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.admissionDueAtTime"/>)
+        OR EXISTS (SELECT 1 FROM presence_connection p JOIN queue_entry e ON e.tenant_id=p.tenant_id
+        AND e.target_id=p.target_id AND e.id=p.entry_id CROSS JOIN t
+        WHERE p.tenant_id=g.tenant_id AND p.target_id=g.target_id
+        AND<include refid="per.surisuri.trafficgate.external.repository.AdmissionMapper.presenceCleanupAtTime"/>)
+        OR EXISTS (SELECT 1 FROM queue_outbox o WHERE o.tenant_id=g.tenant_id AND o.target_id=g.target_id
+        AND o.epoch=g.epoch AND o.state='PENDING')
+        OR (#{autoPromote} AND EXISTS (SELECT 1 FROM queue_entry w WHERE w.tenant_id=g.tenant_id
+        AND w.target_id=g.target_id AND w.epoch=g.epoch AND w.status='WAITING')
+        AND (SELECT count(*) FROM queue_entry o WHERE o.tenant_id=g.tenant_id AND o.target_id=g.target_id
+        AND o.epoch=g.epoch AND o.status IN ('RESERVED','ACTIVE')) &lt; g.capacity)
+        )
+        ORDER BY g.target_id LIMIT #{limit}
+    </select>
+    <select id="lock" resultMap="recovery">SELECT state, epoch, recovery_id::text AS recovery_id, initialization_started
+        FROM target_guard WHERE tenant_id = #{tenant} AND target_id = #{target} FOR UPDATE
+    </select>
+    <select id="checkClock" resultMap="recovery" affectData="true" flushCache="true">
+        WITH locked AS MATERIALIZED (SELECT tenant_id FROM target_guard WHERE tenant_id = #{tenant} AND target_id =
+        #{target} FOR UPDATE SKIP LOCKED),
+        t AS MATERIALIZED (SELECT clock_timestamp() AS now FROM locked), updated AS (
+        UPDATE target_guard g SET
+        recovery_requires_recheck = g.recovery_requires_recheck OR #{protectRecovery},
+        state = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval
+        '15 seconds' THEN 'TIME_BLOCKED' ELSE g.state END,
+        clock_previous_state = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND
+        g.clock_checked_at + interval '15 seconds' THEN g.state ELSE NULL END,
+        clock_blocked_at = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at +
+        interval '15 seconds' THEN t.now ELSE NULL END,
+        clock_incident_id = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at
+        + interval '15 seconds' THEN CAST(#{incidentId} AS uuid) ELSE NULL END,
+        health_valid_until = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at
+        + interval '15 seconds' THEN NULL ELSE g.health_valid_until END,
+        clock_checked_at = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at +
+        interval '15 seconds' THEN g.clock_checked_at ELSE t.now END
+        FROM t WHERE g.tenant_id = #{tenant} AND g.target_id = #{target} AND g.state IN ('RUNNING', 'RECOVERING',
+        'REDIS_BLOCKED')
+        RETURNING g.state, g.epoch, g.recovery_id::text AS recovery_id, g.initialization_started)
+        SELECT state, epoch, recovery_id, initialization_started FROM updated
+    </select>
+    <select id="checkClockSnapshots" resultMap="workerSnapshot" affectData="true" flushCache="true">
+        WITH requested(target_id, incident_id) AS (VALUES
+        <foreach collection="targets" item="target" separator=",">
+            (#{target.targetId}, CAST(#{target.incidentId} AS uuid))
+        </foreach>
+        ), locked AS MATERIALIZED (
+        SELECT g.tenant_id, g.target_id, r.incident_id FROM target_guard g
+        JOIN requested r ON r.target_id=g.target_id
+        WHERE g.tenant_id=#{tenant} AND g.state IN ('RUNNING','RECOVERING','REDIS_BLOCKED')
+        ORDER BY g.target_id FOR UPDATE OF g SKIP LOCKED
+        ), t AS MATERIALIZED (SELECT clock_timestamp() AS now), updated AS (
+        UPDATE target_guard g SET
+        recovery_requires_recheck = g.recovery_requires_recheck OR #{protectRecovery},
+        state = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at + interval
+        '15 seconds' THEN 'TIME_BLOCKED' ELSE g.state END,
+        clock_previous_state = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND
+        g.clock_checked_at + interval '15 seconds' THEN g.state ELSE NULL END,
+        clock_blocked_at = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at +
+        interval '15 seconds' THEN t.now ELSE NULL END,
+        clock_incident_id = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at
+        + interval '15 seconds' THEN l.incident_id ELSE NULL END,
+        health_valid_until = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at
+        + interval '15 seconds' THEN NULL ELSE g.health_valid_until END,
+        clock_checked_at = CASE WHEN t.now NOT BETWEEN g.clock_checked_at - interval '1 second' AND g.clock_checked_at +
+        interval '15 seconds' THEN g.clock_checked_at ELSE t.now END
+        FROM locked l CROSS JOIN t
+        WHERE g.tenant_id=l.tenant_id AND g.target_id=l.target_id
+        RETURNING g.target_id, g.state, g.epoch, g.recovery_id::text AS recovery_id, g.initialization_started,
+        g.next_operation_sequence, g.applied_sequence
+        )
+        SELECT u.target_id, u.state, u.epoch, u.recovery_id, u.initialization_started,
+        (u.next_operation_sequence &lt;&gt; u.applied_sequence OR EXISTS (
+        SELECT 1 FROM queue_outbox o WHERE o.tenant_id=#{tenant} AND o.target_id=u.target_id
+        AND o.epoch=u.epoch AND o.state='PENDING')) AS outbox_pending
+        FROM updated u ORDER BY u.target_id
+    </select>
+    <update id="blockRedis">UPDATE target_guard SET state='REDIS_BLOCKED', health_valid_until=NULL WHERE
+        tenant_id=#{tenant} AND target_id=#{target} AND state='RUNNING' AND epoch=#{epoch} AND clock_timestamp() BETWEEN
+        clock_checked_at - interval '1 second' AND clock_checked_at + interval '15 seconds'
+    </update>
+    <update id="resumeRedis">UPDATE target_guard SET state='RUNNING',health_valid_until=CAST(#{started} AS timestamptz)
+        + #{validitySeconds} * interval '1 second' WHERE tenant_id=#{tenant} AND target_id=#{target} AND
+        state='REDIS_BLOCKED' AND epoch=#{epoch} AND applied_sequence=#{sequence} AND
+        next_operation_sequence=#{sequence} AND clock_timestamp() &lt; CAST(#{started} AS timestamptz) +
+        #{validitySeconds} * interval '1 second' AND clock_timestamp() BETWEEN clock_checked_at - interval '1 second'
+        AND clock_checked_at + interval '15 seconds'
+    </update>
+    <update id="start">UPDATE target_guard SET state = 'RECOVERING', epoch = epoch + 1, recovery_id = CAST(#{recoveryId}
+        AS uuid), initialization_started = false, health_valid_until = NULL, next_queue_sequence = 0,
+        next_operation_sequence = 0, applied_sequence = 0 WHERE tenant_id = #{tenant} AND target_id = #{target} AND
+        state IN ('RUNNING','REDIS_BLOCKED') AND epoch = #{epoch} AND clock_timestamp() BETWEEN clock_checked_at -
+        interval '1 second' AND clock_checked_at + interval '15 seconds'
+    </update>
+    <insert id="event">INSERT INTO queue_recovery_event (tenant_id, target_id, observed_epoch, event_id) VALUES
+        (#{tenant}, #{target}, #{epoch}, CAST(#{eventId} AS uuid))
+    </insert>
+    <update id="expire">UPDATE queue_entry SET status = 'EXPIRED', code_ciphertext = NULL WHERE tenant_id = #{tenant}
+        AND target_id = #{target} AND status IN ('WAITING', 'RESERVED', 'ACTIVE')
+    </update>
+    <update id="discard">UPDATE queue_outbox SET state = 'DISCARDED' WHERE tenant_id = #{tenant} AND target_id =
+        #{target} AND state = 'PENDING'
+    </update>
+    <update id="prepare">UPDATE target_guard SET initialization_started = true WHERE tenant_id = #{tenant} AND target_id
+        = #{target} AND epoch = #{epoch} AND state = 'RECOVERING' AND recovery_id = CAST(#{recoveryId} AS uuid) AND
+        initialization_started = false
+    </update>
+    <update id="nextEpoch">UPDATE target_guard SET epoch = epoch + 1, recovery_id = CAST(#{recoveryId} AS uuid),
+        initialization_started = false WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch = #{epoch} AND
+        state = 'RECOVERING' AND initialization_started = true
+    </update>
+    <update id="finish">UPDATE target_guard SET state = 'RUNNING', health_valid_until = CAST(#{started} AS timestamptz)
+        + #{validitySeconds} * interval '1 second' WHERE tenant_id = #{tenant} AND target_id = #{target} AND epoch =
+        #{epoch} AND state = 'RECOVERING' AND initialization_started = true AND recovery_id = CAST(#{recoveryId} AS
+        uuid)
+    </update>
+    <select id="databaseTime" resultType="java.sql.Timestamp">SELECT clock_timestamp()</select>
+    <update id="refresh">UPDATE target_guard SET health_valid_until = CAST(#{started} AS timestamptz) +
+        #{validitySeconds} * interval '1 second' WHERE tenant_id = #{tenant} AND target_id = #{target} AND state =
+        'RUNNING' AND epoch = #{epoch} AND applied_sequence = #{sequence} AND next_operation_sequence = #{sequence} AND
+        clock_timestamp() BETWEEN clock_checked_at - interval '1 second' AND clock_checked_at + interval '15 seconds'
+    </update>
+</mapper>
