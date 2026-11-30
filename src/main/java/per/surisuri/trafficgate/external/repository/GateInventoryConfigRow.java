@@ -46,7 +46,7 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-08
  */
 public record GateInventoryConfigRow(long version,
-                                     String slots,
-                                     Timestamp updatedAt)
+									 String slots,
+									 Timestamp updatedAt)
 {
 }

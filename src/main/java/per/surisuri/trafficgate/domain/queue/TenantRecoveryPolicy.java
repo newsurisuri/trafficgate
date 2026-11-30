@@ -44,7 +44,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 public record TenantRecoveryPolicy(Instant activatedAt,
-                                   Audit audit)
+								   Audit audit)
 {
 	/**
 	 * 테넌트 복구 정책 활성화 감사 기록.
@@ -56,8 +56,8 @@ public record TenantRecoveryPolicy(Instant activatedAt,
 	 * @version 1.0 2026-11-08
 	 */
 	public record Audit(UUID eventId,
-	                    Instant occurredAt,
-	                    ETenantRecoveryAuditActor actor)
+						Instant occurredAt,
+						ETenantRecoveryAuditActor actor)
 	{
 	}
 }

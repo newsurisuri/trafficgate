@@ -43,16 +43,16 @@ import java.time.Instant;
  * @version 1.0 2026-11-03
  */
 public record AdmissionRecord(String id,
-                              String visitorId,
-                              EQueueStatus status,
-                              Instant claimUntil,
-                              Instant claimedAt,
+							  String visitorId,
+							  EQueueStatus status,
+							  Instant claimUntil,
+							  Instant claimedAt,
 							  Instant exchangeUntil,
-                              Instant activeUntil,
-                              String codeCiphertext,
-                              String claimKeyHash,
+							  Instant activeUntil,
+							  String codeCiphertext,
+							  String claimKeyHash,
 							  String exchangeKeyHash,
-                              String exchangeServiceId,
-                              Instant exchangeResultUntil)
+							  String exchangeServiceId,
+							  Instant exchangeResultUntil)
 {
 }

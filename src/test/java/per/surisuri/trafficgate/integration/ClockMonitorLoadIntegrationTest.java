@@ -174,7 +174,7 @@ class ClockMonitorLoadIntegrationTest
 			java.nio.file.Files.createDirectories(output.getParent());
 			java.nio.file.Files.writeString(output, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
 			java.nio.file.Files.writeString(output.resolveSibling("run-" + TARGETS + "-" + UUID.randomUUID()
-					                                                      + ".json"), json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
+																		  + ".json"), json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
 			System.out.println("CLOCK_LOAD " + json.writeValueAsString(report));
 		}
 		finally
@@ -223,7 +223,7 @@ class ClockMonitorLoadIntegrationTest
 			runScenario();
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			report.put("failure_type", failure.getClass().getSimpleName());
 			throw failure;
@@ -285,8 +285,8 @@ class ClockMonitorLoadIntegrationTest
 			String target = targets.get(i);
 			QueueRedisKeys keys = QueueRedisKeys.of(TENANT, target, 1);
 			redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence",
-			                                                  i > 0 && i <= activeCount ? (WAITING ? "3" : "2")
-			                                                                            : "0", "recovery_id", UUID.randomUUID().toString()));
+															  i > 0 && i <= activeCount ? (WAITING ? "3" : "2")
+																						: "0", "recovery_id", UUID.randomUUID().toString()));
 			if(waitingIds.containsKey(target))
 			{
 				redis.opsForZSet().add(keys.waiting(), waitingIds.get(target).toString(), 2);
@@ -298,9 +298,9 @@ class ClockMonitorLoadIntegrationTest
 		List<String> workerErrors = Collections.synchronizedList(new ArrayList<>());
 		var executor = Executors.newFixedThreadPool(2);
 		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.tenants=",
-		                                                                                                                                        "--trafficgate.worker.auto-promote="
-				                                                                                                                                        + WAITING, "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=5");
-		    Connection lock = dataSource.getConnection())
+																																				"--trafficgate.worker.auto-promote="
+																																						+ WAITING, "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=5");
+			Connection lock = dataSource.getConnection())
 		{
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?", TENANT);
 			lock.setAutoCommit(false);
@@ -337,12 +337,12 @@ class ClockMonitorLoadIntegrationTest
 					incidentInjected = true;
 				}
 				Map<String, Object> sample = jdbc.queryForMap("SELECT clock_timestamp() AS db_now, "
-						                                              + "count(*) FILTER (WHERE state='TIME_BLOCKED' AND target_id != ?) AS other_blocked, "
-						                                              + "count(*) FILTER (WHERE state != 'RUNNING' AND target_id != ?) AS other_not_running, "
-						                                              + "count(*) FILTER (WHERE epoch != 1 AND target_id != ?) AS other_epoch_changed, "
-						                                              + "count(*) FILTER (WHERE state='RUNNING' AND target_id != ? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp() OR clock_timestamp() NOT BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds')) AS unhealthy, "
-						                                              + "COALESCE(max(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000) FILTER (WHERE state='RUNNING' AND target_id != ?),0)::bigint AS max_gap "
-						                                              + "FROM target_guard WHERE tenant_id=?", FIRST, FIRST, FIRST, FIRST, FIRST, TENANT);
+																	  + "count(*) FILTER (WHERE state='TIME_BLOCKED' AND target_id != ?) AS other_blocked, "
+																	  + "count(*) FILTER (WHERE state != 'RUNNING' AND target_id != ?) AS other_not_running, "
+																	  + "count(*) FILTER (WHERE epoch != 1 AND target_id != ?) AS other_epoch_changed, "
+																	  + "count(*) FILTER (WHERE state='RUNNING' AND target_id != ? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp() OR clock_timestamp() NOT BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds')) AS unhealthy, "
+																	  + "COALESCE(max(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000) FILTER (WHERE state='RUNNING' AND target_id != ?),0)::bigint AS max_gap "
+																	  + "FROM target_guard WHERE tenant_id=?", FIRST, FIRST, FIRST, FIRST, FIRST, TENANT);
 				Instant dbTime = ((Timestamp) sample.get("db_now")).toInstant(), hostTime = Instant.now();
 				long currentElapsed = elapsed(started);
 				if(previousDb != null)

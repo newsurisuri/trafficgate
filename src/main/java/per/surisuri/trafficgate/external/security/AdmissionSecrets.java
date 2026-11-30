@@ -177,7 +177,7 @@ public class AdmissionSecrets
 			return new String(cipher(Cipher.DECRYPT_MODE, nonce, tenant, target, epoch, entryId).doFinal(encrypted), StandardCharsets.UTF_8);
 		}
 		catch(GeneralSecurityException |
-		      IllegalArgumentException exception)
+			  IllegalArgumentException exception)
 		{
 			throw new IllegalStateException("code decryption failed", exception);
 		}

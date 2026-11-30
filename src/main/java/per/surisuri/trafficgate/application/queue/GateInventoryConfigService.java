@@ -105,9 +105,9 @@ public class GateInventoryConfigService
 	 * @version 1.0 2026-11-08
 	 */
 	public record View(EGateInventoryConfigSource source,
-	                   long version,
-	                   List<String> slots,
-	                   Instant updatedAt)
+					   long version,
+					   List<String> slots,
+					   Instant updatedAt)
 	{
 	}
 
@@ -121,8 +121,8 @@ public class GateInventoryConfigService
 	 * @version 1.0 2026-11-08
 	 */
 	public record AuditPage(List<GateInventoryConfigAudit> events,
-	                        boolean truncated,
-	                        Long nextBeforeVersion)
+							boolean truncated,
+							Long nextBeforeVersion)
 	{
 	}
 
@@ -139,7 +139,7 @@ public class GateInventoryConfigService
 			return new View(EGateInventoryConfigSource.DATABASE, value.version(), value.slots(), value.updatedAt());
 		}
 		return new View(environmentSlots.isEmpty() ? EGateInventoryConfigSource.NONE
-		                                           : EGateInventoryConfigSource.ENVIRONMENT, 0, environmentSlots, null);
+												   : EGateInventoryConfigSource.ENVIRONMENT, 0, environmentSlots, null);
 	}
 
 	/**

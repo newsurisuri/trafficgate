@@ -211,7 +211,7 @@ class AdmissionIntegrationTest
 	void eligibilityModesKeepTheirSeparateDeadlineAndStatusRules()
 	{
 		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '1 minute' "
-				            + "WHERE tenant_id = ? AND target_id = ?", tenant, target);
+							+ "WHERE tenant_id = ? AND target_id = ?", tenant, target);
 		assertThat(eligible(EAdmissionEligibility.CLAIM)).isFalse();
 		assertThat(eligible(EAdmissionEligibility.ACTIVE)).isFalse();
 		assertThat(eligible(EAdmissionEligibility.RETRY)).isFalse();
@@ -227,11 +227,11 @@ class AdmissionIntegrationTest
 		assertThat(eligible(EAdmissionEligibility.RETRY)).isTrue();
 
 		jdbc.update("UPDATE queue_entry SET exchange_result_until = clock_timestamp() - interval '1 second' "
-				            + "WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+							+ "WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
 		assertThat(eligible(EAdmissionEligibility.ACTIVE)).isTrue();
 		assertThat(eligible(EAdmissionEligibility.RETRY)).isFalse();
 		jdbc.update("UPDATE queue_entry SET active_until = clock_timestamp() - interval '1 second' "
-				            + "WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+							+ "WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
 		assertThat(eligible(EAdmissionEligibility.ACTIVE)).isFalse();
 		assertThat(eligible(EAdmissionEligibility.RETRY)).isFalse();
 	}
@@ -323,14 +323,14 @@ class AdmissionIntegrationTest
 		var exchanged = admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
 
 		assertThat(jdbc.queryForObject("SELECT active_until > clock_timestamp() AND "
-				                               + "active_until <= clock_timestamp() + interval '3 seconds' FROM queue_entry "
-				                               + "WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)).isTrue();
+											   + "active_until <= clock_timestamp() + interval '3 seconds' FROM queue_entry "
+											   + "WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)).isTrue();
 		assertThat(admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isEqualTo(exchanged);
 		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isEqualTo(exchanged);
 
 		await().atMost(8, TimeUnit.SECONDS).until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT active_until <= clock_timestamp() FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)));
 		assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard "
-				                               + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
+											   + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
 		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
 		assertThat(admissions.expireDue(target)).isEqualTo(1);
 	}
@@ -566,14 +566,14 @@ class AdmissionIntegrationTest
 																									 throw new IllegalStateException("test timed out");
 																								 }
 																							 }
-						                                                                     catch(InterruptedException exception)
+																							 catch(InterruptedException exception)
 																							 {
 																								 Thread.currentThread().interrupt();
 																								 throw new IllegalStateException(exception);
 																							 }
 																						 });
 												   }
-				                                   finally
+												   finally
 												   {
 													   TenantContext.clear();
 												   }
@@ -586,7 +586,7 @@ class AdmissionIntegrationTest
 												 {
 													 return recovery.beginRecovery(target, epoch, UUID.randomUUID());
 												 }
-				                                 finally
+												 finally
 												 {
 													 TenantContext.clear();
 												 }
@@ -653,7 +653,7 @@ class AdmissionIntegrationTest
 												  start.await();
 												  return admissions.expireDue(target);
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }

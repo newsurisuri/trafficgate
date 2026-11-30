@@ -292,27 +292,27 @@ class QueueLoadIntegrationTest
 	void measureBurstWebSocketsAndTargetVerificationAcrossTwoGates() throws Exception
 	{
 		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-		                                                                                                                                           "--spring.datasource.url="
-				                                                                                                                                           + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-		                                                                                                                                           "--spring.data.redis.port="
-				                                                                                                                                           + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-		                                                                                                                                           "--spring.datasource.hikari.data-source-properties.ApplicationName="
-				                                                                                                                                           + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false",
-		                                                                                                                                           "--trafficgate.websocket.waiting-leases-enabled="
-				                                                                                                                                           + waitingLeasesEnabled(),
-		                                                                                                                                           "--trafficgate.waiting-cleanup.enabled="
-				                                                                                                                                           + waitingCleanupEnabled(),
-		                                                                                                                                           "--trafficgate.waiting-cleanup.delay-ms="
-				                                                                                                                                           + (
-				                                                                                                                                           waitingCleanupEnabled()
-				                                                                                                                                           ? 1000
-				                                                                                                                                           : 60000),
-		                                                                                                                                           "--trafficgate.public.registration-max-attempts="
-				                                                                                                                                           + loadAttempts(),
-		                                                                                                                                           "--trafficgate.public.registration-serialization-enabled="
-				                                                                                                                                           + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-		                                                                                                                                           "--trafficgate.worker.tenants="
-				                                                                                                                                           + TENANT))
+																																				   "--spring.datasource.url="
+																																						   + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
+																																				   "--spring.data.redis.port="
+																																						   + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+																																				   "--spring.datasource.hikari.data-source-properties.ApplicationName="
+																																						   + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false",
+																																				   "--trafficgate.websocket.waiting-leases-enabled="
+																																						   + waitingLeasesEnabled(),
+																																				   "--trafficgate.waiting-cleanup.enabled="
+																																						   + waitingCleanupEnabled(),
+																																				   "--trafficgate.waiting-cleanup.delay-ms="
+																																						   + (
+																																						   waitingCleanupEnabled()
+																																						   ? 1000
+																																						   : 60000),
+																																				   "--trafficgate.public.registration-max-attempts="
+																																						   + loadAttempts(),
+																																				   "--trafficgate.public.registration-serialization-enabled="
+																																						   + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
+																																				   "--trafficgate.worker.tenants="
+																																						   + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var visitors = new ArrayList<Visitor>();
@@ -503,11 +503,11 @@ class QueueLoadIntegrationTest
 				report.put("conditions", Map.of("instances", 2, "visitor_count", VISITORS, "capacity", CAPACITY, "public_rate_per_ip_per_minute", 20000, "public_rate_per_tenant_per_minute", 20000, "worker_delay_ms", 2000, "websocket_update_ms", 1000, "network", "loopback", "tls", false, "registration_max_attempts", loadAttempts()));
 				report.put("burst_registration", Map.of("responses", burstStatuses, "p50_ms", percentile(burst, 0.50), "p95_ms", percentile(burst, 0.95), "p99_ms", percentile(burst, 0.99), "elapsed_ms", burstMillis, "logged_failure_types", burstFailureTypes));
 				report.put("burst_resources", Map.of("samples", burstResources.samples.get(), "sample_failures", burstResources.failures.get(), "max_hikari_active", burstResources.maxActive.get(), "max_hikari_waiting_threads", burstResources.maxPoolWaiting.get(), "max_db_lock_waiters", burstResources.maxLockWaiting.get(), "max_db_connections_observed", burstResources.maxObservedDbConnections.get(), "database_commits_delta_global",
-				                                     burstResources.commitsAfter
-						                                     - burstResources.commitsBefore, "database_rollbacks_delta_global",
-				                                     burstResources.rollbacksAfter
-						                                     - burstResources.rollbacksBefore, "redis_commands_delta_global",
-				                                     redisCommandsAfter - redisCommandsBefore));
+													 burstResources.commitsAfter
+															 - burstResources.commitsBefore, "database_rollbacks_delta_global",
+													 burstResources.rollbacksAfter
+															 - burstResources.rollbacksBefore, "redis_commands_delta_global",
+													 redisCommandsAfter - redisCommandsBefore));
 				report.put("registration_retries", Map.of("waves", retryStatuses, "eventually_registered", totalRegistered, "unresolved", pending.size(), "elapsed_ms", retryMillis, "retry_spacing_ms", 1000));
 				report.put("websocket", Map.of("connected", sockets.size(), "first_status_p50_ms", percentileLong(firstEventMs, .50), "first_status_p95_ms", percentileLong(firstEventMs, .95), "reservation_broadcast_ms", promotionMillis));
 				report.put("waiting_lease_tracking", tracking);
@@ -539,18 +539,18 @@ class QueueLoadIntegrationTest
 	{
 		final int requests = 300, intervalMs = 50, maxInFlight = 20;
 		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-		                                                                                                                                           "--spring.datasource.url="
-				                                                                                                                                           + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-		                                                                                                                                           "--spring.data.redis.port="
-				                                                                                                                                           + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-		                                                                                                                                           "--spring.datasource.hikari.data-source-properties.ApplicationName="
-				                                                                                                                                           + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false",
-		                                                                                                                                           "--trafficgate.public.registration-max-attempts="
-				                                                                                                                                           + loadAttempts(),
-		                                                                                                                                           "--trafficgate.public.registration-serialization-enabled="
-				                                                                                                                                           + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-		                                                                                                                                           "--trafficgate.worker.tenants="
-				                                                                                                                                           + TENANT))
+																																				   "--spring.datasource.url="
+																																						   + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
+																																				   "--spring.data.redis.port="
+																																						   + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+																																				   "--spring.datasource.hikari.data-source-properties.ApplicationName="
+																																						   + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false",
+																																				   "--trafficgate.public.registration-max-attempts="
+																																						   + loadAttempts(),
+																																				   "--trafficgate.public.registration-serialization-enabled="
+																																						   + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
+																																				   "--trafficgate.worker.tenants="
+																																						   + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var users = new ArrayList<Visitor>();
@@ -783,13 +783,13 @@ class QueueLoadIntegrationTest
 															try
 															{
 																responses.add(register(index % 2 == 0 ? port
-							                                                                          : otherPort, socketRoute, visitors.get(index)));
+																									  : otherPort, socketRoute, visitors.get(index)));
 															}
-						                                    catch(Exception exception)
+															catch(Exception exception)
 															{
 																failures.incrementAndGet();
 															}
-						                                    finally
+															finally
 															{
 																permits.release();
 																done.countDown();
@@ -885,10 +885,10 @@ class QueueLoadIntegrationTest
 	 * @version 1.0 2026-11-03
 	 */
 	private record SustainedResult(List<TimedResponse> responses,
-	                               List<Long> scheduleLags,
-	                               int generatorDropped,
+								   List<Long> scheduleLags,
+								   int generatorDropped,
 								   int transportFailures,
-	                               long elapsedMillis)
+								   long elapsedMillis)
 	{
 		/**
 		 * 응답을 HTTP 상태별로 집계한다.
@@ -1112,7 +1112,7 @@ class QueueLoadIntegrationTest
 		long[] transactionCounts() throws Exception
 		{
 			try(var statement = monitor.createStatement();
-			    var rows = statement.executeQuery("SELECT xact_commit, xact_rollback FROM pg_stat_database WHERE datname = current_database()"))
+				var rows = statement.executeQuery("SELECT xact_commit, xact_rollback FROM pg_stat_database WHERE datname = current_database()"))
 			{
 				if(!rows.next())
 				{
@@ -1154,10 +1154,10 @@ class QueueLoadIntegrationTest
 		Map<String, Object> report(long redisBefore, long redisAfter, long keyBytes)
 		{
 			return Map.ofEntries(Map.entry("samples", samples.get()), Map.entry("sample_failures", failures.get()), Map.entry("max_hikari_active", maxActive.get()), Map.entry("max_hikari_waiting_threads", maxPoolWaiting.get()), Map.entry("max_db_connections_observed", maxObservedDbConnections.get()), Map.entry("max_db_lock_waiters", maxLockWaiting.get()), Map.entry("database_commits_delta_global",
-			                                                                                                                                                                                                                                                                                                                                                                    commitsAfter
-					                                                                                                                                                                                                                                                                                                                                                                    - commitsBefore), Map.entry("database_rollbacks_delta_global",
-			                                                                                                                                                                                                                                                                                                                                                                                                        rollbacksAfter
-					                                                                                                                                                                                                                                                                                                                                                                                                        - rollbacksBefore), Map.entry("redis_used_memory_before_global", redisBefore), Map.entry("redis_used_memory_after_global", redisAfter), Map.entry("queue_sorted_set_bytes", keyBytes));
+																																																																																												commitsAfter
+																																																																																														- commitsBefore), Map.entry("database_rollbacks_delta_global",
+																																																																																																					rollbacksAfter
+																																																																																																							- rollbacksBefore), Map.entry("redis_used_memory_before_global", redisBefore), Map.entry("redis_used_memory_after_global", redisAfter), Map.entry("queue_sorted_set_bytes", keyBytes));
 		}
 	}
 
@@ -1188,10 +1188,10 @@ class QueueLoadIntegrationTest
 		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", RATE_TENANT, rateTarget, routeId);
 		String route = signer.issue(RATE_TENANT, rateTarget, routeId, Instant.now().plusSeconds(600));
 		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-		                                                                                                                                            "--spring.datasource.url="
-				                                                                                                                                            + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1", "--trafficgate.public.route-key-id=load-key",
-		                                                                                                                                            "--spring.data.redis.port="
-				                                                                                                                                            + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"), "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=100", "--trafficgate.public.rate-limit-per-tenant=1000", "--trafficgate.worker.tenants="))
+																																					"--spring.datasource.url="
+																																							+ System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1", "--trafficgate.public.route-key-id=load-key",
+																																					"--spring.data.redis.port="
+																																							+ System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"), "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=100", "--trafficgate.public.rate-limit-per-tenant=1000", "--trafficgate.worker.tenants="))
 		{
 			int limitedPort = ((ServletWebServerApplicationContext) limited).getWebServer().getPort();
 			List<TimedResponse> responses = new ArrayList<>();
@@ -1234,9 +1234,9 @@ class QueueLoadIntegrationTest
 	private TimedResponse register(int gatePort, String route, Visitor visitor) throws Exception
 	{
 		var request = HttpRequest.newBuilder(uri(gatePort, route, "/entries")).header("Origin", "https://gate.test").header("Cookie",
-		                                                                                                                    visitor.visitorCookie()
-				                                                                                                                    + "; "
-				                                                                                                                    + visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+																															visitor.visitorCookie()
+																																	+ "; "
+																																	+ visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
 		return timed(request);
 	}
 
@@ -1260,8 +1260,8 @@ class QueueLoadIntegrationTest
 		String code = json.readTree(claimed.body()).path("data").path("code").asText();
 		String body = json.writeValueAsString(Map.of("code", code));
 		var exchange = serviceHeaders(HttpRequest.newBuilder(uri(gatePort, route, "/target/codes/exchange"))).header("Idempotency-Key",
-		                                                                                                             "exchange-"
-				                                                                                                             + entry).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
+																													 "exchange-"
+																															 + entry).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
 		assertThat(client.send(exchange, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
 	}
 
@@ -1414,7 +1414,7 @@ class QueueLoadIntegrationTest
 			}
 			Object[] args = event.getArgumentArray();
 			String type = args != null && args.length > 1 && args[1] instanceof String value
-					              && value.matches("[A-Za-z0-9]{1,100}") ? value : "other";
+								  && value.matches("[A-Za-z0-9]{1,100}") ? value : "other";
 			result.merge(type, 1L, Long::sum);
 		}
 		return result;
@@ -1557,8 +1557,8 @@ class QueueLoadIntegrationTest
 	 * @version 1.0 2026-11-03
 	 */
 	private record Visitor(String visitorCookie,
-	                       String csrfCookie,
-	                       String csrf)
+						   String csrfCookie,
+						   String csrf)
 	{
 		/**
 		 * 쿠키 헤더에서 방문자 값을 추출한다.
@@ -1580,7 +1580,7 @@ class QueueLoadIntegrationTest
 	 * @version 1.0 2026-11-03
 	 */
 	private record TimedResponse(int status,
-	                             long millis)
+								 long millis)
 	{
 	}
 

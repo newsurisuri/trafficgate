@@ -41,6 +41,6 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-15
  */
 public record ClockCheckTargetRow(String targetId,
-                                  String incidentId)
+								  String incidentId)
 {
 }

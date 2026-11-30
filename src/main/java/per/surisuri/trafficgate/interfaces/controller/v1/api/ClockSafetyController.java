@@ -88,7 +88,7 @@ public class ClockSafetyController
 	public ResponseEntity<ApiResult<Void>> rejected(AdminRequestException exception)
 	{
 		HttpStatus status = exception.reason() == AdminRequestException.EReason.INVALID ? HttpStatus.BAD_REQUEST
-		                                                                                : HttpStatus.CONFLICT;
+																						: HttpStatus.CONFLICT;
 		return ResponseEntity.status(status).body(ApiResult.failure("시각 복구를 진행할 수 없습니다. 상태와 시각을 다시 확인해 주세요."));
 	}
 }

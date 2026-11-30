@@ -41,8 +41,8 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-03
  */
 public record RecoveryRow(String state,
-                          long epoch,
-                          String recoveryId,
-                          boolean initializationStarted)
+						  long epoch,
+						  String recoveryId,
+						  boolean initializationStarted)
 {
 }

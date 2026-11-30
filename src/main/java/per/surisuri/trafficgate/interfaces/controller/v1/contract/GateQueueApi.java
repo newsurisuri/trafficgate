@@ -119,7 +119,7 @@ public interface GateQueueApi
 	 * @version 1.0 2026-11-03
 	 */
 	record VisitorReady(String csrfToken,
-	                    String landingUrl)
+						String landingUrl)
 	{
 	}
 

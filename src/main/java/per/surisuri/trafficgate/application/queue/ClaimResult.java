@@ -43,7 +43,7 @@ import java.time.Instant;
  * @version 1.0 2026-11-03
  */
 public record ClaimResult(String code,
-                          Instant exchangeUntil)
+						  Instant exchangeUntil)
 {
 	/**
 	 * 민감한 자격을 가린 문자열을 반환한다.

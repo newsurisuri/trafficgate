@@ -201,8 +201,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 				Integer expired = jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp())", Integer.class, tenant);
 				int missedDue = countRemainingCandidates(tenant);
 				System.out.println("SNAPSHOT_SCALE n=" + n + " mybatis_prepares=" + count + " elapsed_ms=" + elapsed
-						                   + " unhealthy_after=" + expired + " missed_due=" + missedDue
-						                   + " statement_ids=" + byStatement);
+										   + " unhealthy_after=" + expired + " missed_due=" + missedDue
+										   + " statement_ids=" + byStatement);
 				assertThat(count).as("due-work statements for %s targets", n).isGreaterThan(0);
 				assertThat(expired).isZero();
 				assertThat(missedDue).as("missed due targets for %s targets", n).isZero();

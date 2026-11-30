@@ -181,7 +181,7 @@ public class GateRouteFilter
 			boolean targetRequest = TargetApiPaths.matches(request);
 			var ingressMatch =
 					targetRequest || matcher.group(2).equals("presence") ? WaitingIngressGuard.EMatch.DISABLED
-					                                                     : ingress.classify(request);
+																		 : ingress.classify(request);
 			if(ingressMatch == WaitingIngressGuard.EMatch.REJECTED)
 			{
 				failures.write(response, 403, "요청을 허용할 수 없습니다.");

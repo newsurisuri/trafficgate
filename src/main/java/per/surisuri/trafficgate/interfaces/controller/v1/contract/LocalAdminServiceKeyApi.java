@@ -78,7 +78,7 @@ public interface LocalAdminServiceKeyApi
 	 * @version 1.0 2026-11-05
 	 */
 	record RevokeRequest(@NotNull UUID routeId,
-	                     @NotBlank @Pattern(regexp = "[A-Za-z0-9._~-]{1,128}") String serviceId)
+						 @NotBlank @Pattern(regexp = "[A-Za-z0-9._~-]{1,128}") String serviceId)
 	{
 	}
 

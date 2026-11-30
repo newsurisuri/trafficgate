@@ -45,8 +45,8 @@ import java.util.UUID;
  * @version 1.0 2026-11-09
  */
 public record WaitingLivenessObservation(UUID entryId,
-                                         long epoch,
-                                         Instant observedAt,
+										 long epoch,
+										 Instant observedAt,
 										 EWaitingLivenessObservationState state)
 {
 	/**
@@ -60,46 +60,47 @@ public record WaitingLivenessObservation(UUID entryId,
 	public static WaitingLivenessObservation from(WaitingLivenessEvidence evidence, Duration grace)
 	{
 		validateGrace(grace);
-        if(evidence == null || evidence.entryId() == null || evidence.epoch() < 1 || evidence.observedAt() == null)
-        {
-            throw new IllegalArgumentException("invalid waiting evidence");
-        }
+		if(evidence == null || evidence.entryId() == null || evidence.epoch() < 1 || evidence.observedAt() == null)
+		{
+			throw new IllegalArgumentException("invalid waiting evidence");
+		}
 		Instant now = evidence.observedAt();
 		Instant anchor = evidence.initialAnchorAt();
 		Instant liveUntil = evidence.latestLiveUntil();
 		Instant ended = evidence.lastEndedAt();
 		long live = evidence.liveConnections();
 		EWaitingLivenessObservationState state;
-        if(anchor == null || anchor.isAfter(now) || live < 0 || (ended != null && (ended.isAfter(now) || ended.isBefore(anchor))) || (live == 0 && liveUntil != null) || (live > 0 && (liveUntil == null
-                || !liveUntil.isAfter(now))))
-        {
-            state = EWaitingLivenessObservationState.INDETERMINATE;
-        }
-        else
-        {
-            if(live > 0)
-            {
-                state = EWaitingLivenessObservationState.RECORDED_LIVE;
-            }
-            else
-            {
-                if(ended == null)
-                {
-                    state = EWaitingLivenessObservationState.INDETERMINATE;
-                }
-                else
-                {
-                    if(Duration.between(ended, now).compareTo(grace) < 0)
-                    {
-                        state = EWaitingLivenessObservationState.RECORDED_GAP_WITHIN_GRACE;
-                    }
-                    else
-                    {
-                        state = EWaitingLivenessObservationState.RECORDED_GAP_AT_LEAST_GRACE;
-                    }
-                }
-            }
-        }
+		if(anchor == null || anchor.isAfter(now) || live < 0 || (ended != null && (ended.isAfter(now)
+				|| ended.isBefore(anchor))) || (live == 0 && liveUntil != null) || (live > 0 && (liveUntil == null
+				|| !liveUntil.isAfter(now))))
+		{
+			state = EWaitingLivenessObservationState.INDETERMINATE;
+		}
+		else
+		{
+			if(live > 0)
+			{
+				state = EWaitingLivenessObservationState.RECORDED_LIVE;
+			}
+			else
+			{
+				if(ended == null)
+				{
+					state = EWaitingLivenessObservationState.INDETERMINATE;
+				}
+				else
+				{
+					if(Duration.between(ended, now).compareTo(grace) < 0)
+					{
+						state = EWaitingLivenessObservationState.RECORDED_GAP_WITHIN_GRACE;
+					}
+					else
+					{
+						state = EWaitingLivenessObservationState.RECORDED_GAP_AT_LEAST_GRACE;
+					}
+				}
+			}
+		}
 		return new WaitingLivenessObservation(evidence.entryId(), evidence.epoch(), now, state);
 	}
 
@@ -112,6 +113,8 @@ public record WaitingLivenessObservation(UUID entryId,
 	public static void validateGrace(Duration grace)
 	{
 		if(grace == null || grace.isZero() || grace.isNegative())
+		{
 			throw new IllegalArgumentException("invalid grace period");
+		}
 	}
 }

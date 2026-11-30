@@ -226,7 +226,7 @@ class QueueAutoPromotionIntegrationTest
 			for(int index = 0; index < 10; index++)
 			{
 				String code = admissions.claim(target, visitors.get(index),
-				                               "visitor-" + index, "claim-" + index).code();
+											   "visitor-" + index, "claim-" + index).code();
 				admissions.exchange(target, "shop", "key-1", secret, code, "exchange-" + index);
 			}
 		}

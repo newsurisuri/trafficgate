@@ -566,7 +566,7 @@ public class QueueHealthMonitor
 	 * @version 1.0 2026-11-05
 	 */
 	public record AdminView(boolean available,
-	                        MonitorSnapshot metrics)
+							MonitorSnapshot metrics)
 	{
 	}
 
@@ -577,27 +577,27 @@ public class QueueHealthMonitor
 	 * @version 1.0 2026-11-05
 	 */
 	public record MonitorSnapshot(UUID instanceId,
-	                              Instant since,
-	                              boolean enabled,
-	                              boolean scheduled,
+								  Instant since,
+								  boolean enabled,
+								  boolean scheduled,
 								  Instant lastDispatchAt,
-	                              int capacity,
-	                              int pending,
-	                              int runningTasks,
-	                              int peakPending,
+								  int capacity,
+								  int pending,
+								  int runningTasks,
+								  int peakPending,
 								  long submitted,
-	                              long completed,
-	                              long refreshed,
-	                              long notRefreshed,
-	                              long clockSkipped,
+								  long completed,
+								  long refreshed,
+								  long notRefreshed,
+								  long clockSkipped,
 								  long failed,
-	                              long dispatchFailures,
-	                              long rejected,
-	                              long cancelled,
-	                              long duplicates,
+								  long dispatchFailures,
+								  long rejected,
+								  long cancelled,
+								  long duplicates,
 								  long saturationEvents,
-	                              long saturationMillis,
-	                              long currentSaturationMillis,
+								  long saturationMillis,
+								  long currentSaturationMillis,
 								  boolean saturated)
 	{
 	}
@@ -611,7 +611,7 @@ public class QueueHealthMonitor
 	 * @version 1.0 2026-11-05
 	 */
 	private record Target(String tenant,
-	                      String target)
+						  String target)
 	{
 	}
 }

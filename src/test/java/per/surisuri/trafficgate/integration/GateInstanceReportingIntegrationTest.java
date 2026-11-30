@@ -283,7 +283,7 @@ class GateInstanceReportingIntegrationTest
 																			  throw new IllegalStateException("timed out");
 																		  }
 																	  }
-				                                                      catch(InterruptedException e)
+																	  catch(InterruptedException e)
 																	  {
 																		  Thread.currentThread().interrupt();
 																		  throw new IllegalStateException(e);

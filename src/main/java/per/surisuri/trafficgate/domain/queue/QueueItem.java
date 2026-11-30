@@ -41,7 +41,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @version 1.0 2026-11-03
  */
 public record QueueItem(String id,
-                        long sequence,
-                        EQueueStatus status)
+						long sequence,
+						EQueueStatus status)
 {
 }

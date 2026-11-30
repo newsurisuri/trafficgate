@@ -96,10 +96,11 @@ public class AdminRouteInspectionService
 	@Transactional(readOnly = true, timeout = 5)
 	public Inspection inspect(String targetId, UUID routeId, String token)
 	{
-        if(targetId == null || !targetId.matches("[A-Za-z0-9._~-]{1,128}") || routeId == null || token == null || !token.matches("[A-Za-z0-9._-]{1,1024}"))
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.INVALID);
-        }
+		if(targetId == null || !targetId.matches("[A-Za-z0-9._~-]{1,128}") || routeId == null || token == null
+				|| !token.matches("[A-Za-z0-9._-]{1,1024}"))
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.INVALID);
+		}
 		GateRoute route;
 		try
 		{
@@ -109,10 +110,11 @@ public class AdminRouteInspectionService
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
 		}
-        if(!TenantContext.requireTenantId().equals(route.tenantId()) || !targetId.equals(route.targetId()) || !routeId.equals(route.routeId()) || !routes.isActive(route))
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
-        }
+		if(!TenantContext.requireTenantId().equals(route.tenantId()) || !targetId.equals(route.targetId())
+				|| !routeId.equals(route.routeId()) || !routes.isActive(route))
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
+		}
 		return new Inspection(true);
 	}
 }

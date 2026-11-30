@@ -131,7 +131,7 @@ public class WaitingConnectionCleanupWorker
 																													   {
 																														   runTenantOnce(tenant);
 																													   }
-			                                                                                                           catch(RuntimeException exception)
+																													   catch(RuntimeException exception)
 																													   {
 																														   logFailure(exception);
 																													   }

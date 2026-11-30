@@ -674,12 +674,12 @@ class RedisTransientRecoveryIntegrationTest
 																   redis.execute((org.springframework.data.redis.core.RedisCallback<Void>) connection ->
 																   {
 																	   var client = connection.serverCommands().getClientList().stream().filter(item -> item.getName()
-										                                       != null
-										                                       && item.getName().startsWith("trafficgate-proof-")).findFirst().orElseThrow();
+																			   != null
+																			   && item.getName().startsWith("trafficgate-proof-")).findFirst().orElseThrow();
 																	   String address = client.getAddressPort();
 																	   int split = address.lastIndexOf(':');
 																	   connection.serverCommands().killClient(address.substring(0, split), Integer.parseInt(address.substring(
-										                                       split + 1)));
+																			   split + 1)));
 																	   return null;
 																   });
 															   }
@@ -1111,7 +1111,7 @@ class RedisTransientRecoveryIntegrationTest
 																							 throw new IllegalStateException("lock test timed out");
 																						 }
 																					 }
-				                                                                     catch(InterruptedException exception)
+																					 catch(InterruptedException exception)
 																					 {
 																						 Thread.currentThread().interrupt();
 																						 throw new IllegalStateException(exception);
@@ -1380,7 +1380,7 @@ class RedisTransientRecoveryIntegrationTest
 								+ "extract(epoch from clock_timestamp()) * 1000 AS database_epoch_ms "
 								+ "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
 				throw new AssertionError("clock resume rejected; guard after failure=" + guard + ", host_epoch_ms="
-						                         + System.currentTimeMillis(), failure);
+												 + System.currentTimeMillis(), failure);
 			}
 			catch(org.springframework.dao.DataAccessException diagnosticFailure)
 			{

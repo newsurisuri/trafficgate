@@ -90,12 +90,12 @@ public class GateInventoryService
 	 * @version 1.0 2026-11-08
 	 */
 	public record Slot(String slot,
-	                   long totalReports,
-	                   long recentReports,
-	                   long recentPreserveDisabled,
+					   long totalReports,
+					   long recentReports,
+					   long recentPreserveDisabled,
 					   long recentWorkerConfigured,
-	                   Instant lastSeenAt,
-	                   long recentWaitingLeasesDisabled,
+					   Instant lastSeenAt,
+					   long recentWaitingLeasesDisabled,
 					   long recentWaitingLeasesUnknown)
 	{
 	}
@@ -112,10 +112,10 @@ public class GateInventoryService
 	 * @version 1.0 2026-11-08
 	 */
 	public record View(boolean configured,
-	                   List<Slot> slots,
-	                   Long unexpectedRecentReports,
+					   List<Slot> slots,
+					   Long unexpectedRecentReports,
 					   EGateInventoryConfigSource source,
-	                   long configVersion)
+					   long configVersion)
 	{
 	}
 

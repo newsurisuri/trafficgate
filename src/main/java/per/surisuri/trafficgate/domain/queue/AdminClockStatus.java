@@ -43,9 +43,9 @@ import java.util.UUID;
  * @version 1.0 2026-11-06
  */
 public record AdminClockStatus(String targetId,
-                               ETargetGuardState state,
-                               boolean healthy,
-                               long clockCheckAgeMillis,
+							   ETargetGuardState state,
+							   boolean healthy,
+							   long clockCheckAgeMillis,
 							   UUID clockIncidentId)
 {
 }

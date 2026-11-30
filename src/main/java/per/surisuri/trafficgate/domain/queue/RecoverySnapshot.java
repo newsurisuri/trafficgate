@@ -41,8 +41,8 @@ package per.surisuri.trafficgate.domain.queue;
  * @version 1.0 2026-11-03
  */
 public record RecoverySnapshot(ETargetGuardState state,
-                               long epoch,
-                               String recoveryId,
-                               boolean initializationStarted)
+							   long epoch,
+							   String recoveryId,
+							   boolean initializationStarted)
 {
 }

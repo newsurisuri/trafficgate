@@ -122,8 +122,8 @@ class QueueWorkerBlockedReconciliationLoggingTest
 			verify(recovery, never()).snapshot(anyString());
 			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
 			assertThat(appender.list).anyMatch(event ->
-					                                   event.getFormattedMessage().contains("Queue worker target processing failed")
-							                                   && event.getFormattedMessage().contains("IllegalStateException"));
+													   event.getFormattedMessage().contains("Queue worker target processing failed")
+															   && event.getFormattedMessage().contains("IllegalStateException"));
 		}
 		finally
 		{

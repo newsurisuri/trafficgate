@@ -43,13 +43,13 @@ import java.time.Instant;
  * @version 1.0 2026-11-08
  */
 public record GateInventoryObservation(String slot,
-                                       long totalReports,
-                                       long recentReports,
-                                       long recentPreserveDisabled,
+									   long totalReports,
+									   long recentReports,
+									   long recentPreserveDisabled,
 									   long recentWorkerConfigured,
-                                       Instant lastSeenAt,
-                                       long unexpectedRecentReports,
+									   Instant lastSeenAt,
+									   long unexpectedRecentReports,
 									   long recentWaitingLeasesDisabled,
-                                       long recentWaitingLeasesUnknown)
+									   long recentWaitingLeasesUnknown)
 {
 }

@@ -198,12 +198,12 @@ public class QueueCoordinator
 		Optional<QueueStatus> result = entry.map(item ->
 												 {
 													 Long ahead = item.status() == EQueueStatus.WAITING
-			                                                      ? state.waitingAhead(tenant, targetId, guard.epoch(), item.sequence())
-			                                                      : null;
+																  ? state.waitingAhead(tenant, targetId, guard.epoch(), item.sequence())
+																  : null;
 													 return new QueueStatus(UUID.fromString(item.id()), item.status(),
-			                                                                ahead == null ? null : ahead + 1, ahead,
-			                                                                ahead == null ? null : WaitEstimate.seconds(
-					                                                                ahead + 1, samples, etaSnapshot));
+																			ahead == null ? null : ahead + 1, ahead,
+																			ahead == null ? null : WaitEstimate.seconds(
+																					ahead + 1, samples, etaSnapshot));
 												 });
 		requireStillHealthy(tenant, targetId, guard.epoch());
 		return result;
@@ -233,20 +233,20 @@ public class QueueCoordinator
 		projection.head(tenant, targetId, guard.epoch(), guard.appliedSequence());
 		var rows = state.visitorStatuses(tenant, targetId, guard.epoch(), visitors);
 		List<Long> samples = rows.stream().anyMatch(item -> item.position() != null)
-		                     ? state.recentPromotionAges(tenant, targetId, guard.epoch()) : List.of();
+							 ? state.recentPromotionAges(tenant, targetId, guard.epoch()) : List.of();
 		var etaSnapshot = rows.stream().anyMatch(item -> item.position() != null)
-		                  ? state.etaSnapshot(tenant, targetId, guard.epoch(), guard.capacity()) : null;
+						  ? state.etaSnapshot(tenant, targetId, guard.epoch(), guard.capacity()) : null;
 		Map<String, QueueStatus> result = rows.stream().collect(Collectors.toUnmodifiableMap(item -> item.visitorId(), item -> new QueueStatus(UUID.fromString(item.entryId()), item.status(), item.position(),
-		                                                                                                                                       item.position()
-				                                                                                                                                       == null
-		                                                                                                                                       ? null
-		                                                                                                                                       :
-		                                                                                                                                       item.position()
-				                                                                                                                                       - 1,
-		                                                                                                                                       item.position()
-				                                                                                                                                       == null
-		                                                                                                                                       ? null
-		                                                                                                                                       : WaitEstimate.seconds(item.position(), samples, etaSnapshot))));
+																																			   item.position()
+																																					   == null
+																																			   ? null
+																																			   :
+																																			   item.position()
+																																					   - 1,
+																																			   item.position()
+																																					   == null
+																																			   ? null
+																																			   : WaitEstimate.seconds(item.position(), samples, etaSnapshot))));
 		requireStillHealthy(tenant, targetId, guard.epoch());
 		return result;
 	}

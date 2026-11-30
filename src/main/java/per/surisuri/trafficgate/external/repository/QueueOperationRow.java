@@ -41,11 +41,11 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-03
  */
 public record QueueOperationRow(String id,
-                                String entryId,
-                                long queueSequence,
-                                long operationSequence,
-                                long epoch,
+								String entryId,
+								long queueSequence,
+								long operationSequence,
+								long epoch,
 								String operation,
-                                String payloadDigest)
+								String payloadDigest)
 {
 }

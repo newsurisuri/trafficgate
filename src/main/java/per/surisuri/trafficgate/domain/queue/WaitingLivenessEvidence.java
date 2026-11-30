@@ -46,11 +46,11 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 public record WaitingLivenessEvidence(UUID entryId,
-                                      long epoch,
-                                      Instant observedAt,
-                                      Instant initialAnchorAt,
+									  long epoch,
+									  Instant observedAt,
+									  Instant initialAnchorAt,
 									  long liveConnections,
-                                      Instant latestLiveUntil,
-                                      Instant lastEndedAt)
+									  Instant latestLiveUntil,
+									  Instant lastEndedAt)
 {
 }

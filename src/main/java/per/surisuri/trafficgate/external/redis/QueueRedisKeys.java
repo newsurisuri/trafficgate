@@ -46,7 +46,7 @@ import java.util.HexFormat;
  * @version 1.0 2026-11-03
  */
 public record QueueRedisKeys(String metadata,
-                             String waiting)
+							 String waiting)
 {
 	/**
 	 * 대상과 epoch에 대해 같은 Redis Cluster 슬롯의 키를 생성한다.

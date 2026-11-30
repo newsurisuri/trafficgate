@@ -505,7 +505,7 @@ class QueueHealthMonitorTest
 																				{
 																					release.await();
 																				}
-			                                                                    catch(InterruptedException exception)
+																				catch(InterruptedException exception)
 																				{
 																					Thread.currentThread().interrupt();
 																				}
@@ -538,7 +538,7 @@ class QueueHealthMonitorTest
 																								  assertThat(snapshot.cancelled()).isEqualTo(1);
 																								  assertThat(snapshot.completed()).isEqualTo(1);
 																							  }
-				                                                                              finally
+																							  finally
 																							  {
 																								  TenantContext.clear();
 																							  }

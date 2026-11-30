@@ -41,9 +41,9 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-06
  */
 public record AdminClockStatusRow(String targetId,
-                                  String state,
-                                  boolean healthy,
-                                  long clockCheckAgeMillis,
+								  String state,
+								  boolean healthy,
+								  long clockCheckAgeMillis,
 								  String clockIncidentId)
 {
 }

@@ -43,9 +43,9 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-15
  */
 public record QueueEtaSnapshotRow(int capacity,
-                                  long reservedCount,
-                                  long activeCount,
-                                  Timestamp activeUntil,
+								  long reservedCount,
+								  long activeCount,
+								  Timestamp activeUntil,
 								  Timestamp observedAt)
 {
 }

@@ -117,7 +117,7 @@ public class PublicRateLimiter
 	 * @version 1.0 2026-11-03
 	 */
 	public record Decision(boolean allowed,
-	                       long retryAfterSeconds)
+						   long retryAfterSeconds)
 	{
 	}
 

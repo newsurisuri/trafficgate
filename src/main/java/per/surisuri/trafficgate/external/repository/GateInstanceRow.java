@@ -55,16 +55,16 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-08
  */
 public record GateInstanceRow(String instanceId,
-                              String applicationVersion,
-                              String recoveryProtocol,
+							  String applicationVersion,
+							  String recoveryProtocol,
 							  boolean preserveEnabled,
-                              boolean workerConfigured,
-                              Timestamp workerStartedAt,
+							  boolean workerConfigured,
+							  Timestamp workerStartedAt,
 							  Timestamp workerFinishedAt,
-                              Timestamp firstSeenAt,
-                              Timestamp lastSeenAt,
-                              boolean recent,
+							  Timestamp firstSeenAt,
+							  Timestamp lastSeenAt,
+							  boolean recent,
 							  String deploymentSlot,
-                              Boolean waitingLeasesEnabled)
+							  Boolean waitingLeasesEnabled)
 {
 }

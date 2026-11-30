@@ -79,14 +79,14 @@ public interface LocalAdminTargetApi
 	 * @version 1.0 2026-11-03
 	 */
 	record CreateRequest(String targetId,
-	                     String serviceId,
-	                     int capacity,
-	                     Integer maxWaiting,
+						 String serviceId,
+						 int capacity,
+						 Integer maxWaiting,
 						 Boolean waitingLimitEnabled,
-	                     int useSeconds,
-	                     String landingUrl,
+						 int useSeconds,
+						 String landingUrl,
 						 Boolean presenceDisconnectEnabled,
-	                     Integer presenceGraceSeconds)
+						 Integer presenceGraceSeconds)
 	{
 	}
 
@@ -106,14 +106,14 @@ public interface LocalAdminTargetApi
 	 * @version 1.0 2026-11-03
 	 */
 	record UpdateRequest(UUID routeId,
-	                     long expectedVersion,
-	                     int capacity,
-	                     Integer maxWaiting,
+						 long expectedVersion,
+						 int capacity,
+						 Integer maxWaiting,
 						 Boolean waitingLimitEnabled,
-	                     int useSeconds,
-	                     String landingUrl,
+						 int useSeconds,
+						 String landingUrl,
 						 Boolean presenceDisconnectEnabled,
-	                     Integer presenceGraceSeconds)
+						 Integer presenceGraceSeconds)
 	{
 	}
 
@@ -126,7 +126,7 @@ public interface LocalAdminTargetApi
 	 * @version 1.0 2026-11-03
 	 */
 	record KeyRequest(UUID routeId,
-	                  String serviceId)
+					  String serviceId)
 	{
 	}
 

@@ -464,7 +464,7 @@ class GateInventoryConfigIntegrationTest
 											  {
 												  return comparison.compare();
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }

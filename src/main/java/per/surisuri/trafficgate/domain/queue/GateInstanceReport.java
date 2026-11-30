@@ -44,14 +44,14 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 public record GateInstanceReport(UUID instanceId,
-                                 String applicationVersion,
-                                 String recoveryProtocol,
+								 String applicationVersion,
+								 String recoveryProtocol,
 								 boolean preserveEnabled,
-                                 boolean workerConfigured,
-                                 Instant workerStartedAt,
+								 boolean workerConfigured,
+								 Instant workerStartedAt,
 								 Instant workerFinishedAt,
-                                 String deploymentSlot,
-                                 Boolean waitingLeasesEnabled)
+								 String deploymentSlot,
+								 Boolean waitingLeasesEnabled)
 {
 	/**
 	 * 배포 슬롯과 대기 리스 설정이 없는 인스턴스 보고를 만든다.

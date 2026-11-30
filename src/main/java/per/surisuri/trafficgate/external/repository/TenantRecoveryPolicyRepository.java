@@ -77,8 +77,8 @@ public class TenantRecoveryPolicyRepository
 	{
 		requireTenant(tenant);
 		return Optional.ofNullable(mapper.find(tenant)).map(row -> new TenantRecoveryPolicy(row.activatedAt().toInstant(),
-		                                                                                    row.eventId() == null ? null
-		                                                                                                          : new TenantRecoveryPolicy.Audit(UUID.fromString(row.eventId()), row.occurredAt().toInstant(), ETenantRecoveryAuditActor.valueOf(row.actor()))));
+																							row.eventId() == null ? null
+																												  : new TenantRecoveryPolicy.Audit(UUID.fromString(row.eventId()), row.occurredAt().toInstant(), ETenantRecoveryAuditActor.valueOf(row.actor()))));
 	}
 
 	/**

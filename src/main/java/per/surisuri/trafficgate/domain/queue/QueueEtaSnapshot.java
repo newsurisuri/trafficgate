@@ -52,9 +52,9 @@ import java.util.List;
  * @version 1.0 2026-11-15
  */
 public record QueueEtaSnapshot(int capacity,
-                               long reservedCount,
-                               long activeCount,
-                               List<Instant> activeUntil,
+							   long reservedCount,
+							   long activeCount,
+							   List<Instant> activeUntil,
 							   Instant observedAt)
 {
 	/**

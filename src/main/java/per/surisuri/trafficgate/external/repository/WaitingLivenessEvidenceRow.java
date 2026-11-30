@@ -43,10 +43,10 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-08
  */
 public record WaitingLivenessEvidenceRow(String entryId,
-                                         Timestamp observedAt,
-                                         Timestamp initialAnchorAt,
+										 Timestamp observedAt,
+										 Timestamp initialAnchorAt,
 										 long liveConnections,
-                                         Timestamp latestLiveUntil,
-                                         Timestamp lastEndedAt)
+										 Timestamp latestLiveUntil,
+										 Timestamp lastEndedAt)
 {
 }

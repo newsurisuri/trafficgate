@@ -167,7 +167,7 @@ class HealthMonitorAdminApiIntegrationTest
 															  {
 																  assertThat(monitor.forCurrentAdmin().metrics().completed()).isGreaterThanOrEqualTo(1);
 															  }
-			                                                  finally
+															  finally
 															  {
 																  TenantContext.clear();
 															  }

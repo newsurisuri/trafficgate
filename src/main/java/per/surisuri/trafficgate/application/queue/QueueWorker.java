@@ -214,7 +214,7 @@ public class QueueWorker
 																												 {
 																													 runTenantOnce(tenant);
 																												 }
-				                                                                                                 catch(RuntimeException exception)
+																												 catch(RuntimeException exception)
 																												 {
 																													 log.warn("Queue worker tenant processing failed");
 																												 }
@@ -256,7 +256,7 @@ public class QueueWorker
 	 * @version 1.0 2026-11-03
 	 */
 	public record ScheduleSnapshot(Instant startedAt,
-	                               Instant finishedAt)
+								   Instant finishedAt)
 	{
 	}
 
@@ -309,7 +309,7 @@ public class QueueWorker
 			while(true)
 			{
 				List<String> targets = recovery.workerCandidates(afterTarget, TARGET_PAGE_SIZE, healthRefreshLeadMillis,
-				                                                 autoPromote && admissions.canIssueCode());
+																 autoPromote && admissions.canIssueCode());
 				if(targets.isEmpty())
 				{
 					return;
@@ -525,7 +525,7 @@ public class QueueWorker
 																   processTarget(target, snapshot);
 															   }
 														   }
-					                                       catch(RuntimeException exception)
+														   catch(RuntimeException exception)
 														   {
 															   if(failOnError)
 															   {
@@ -536,7 +536,7 @@ public class QueueWorker
 															   }
 															   throw exception;
 														   }
-					                                       finally
+														   finally
 														   {
 															   TenantContext.clear();
 															   taskCompletion.finish();
@@ -646,7 +646,7 @@ public class QueueWorker
 																   processTarget(target);
 															   }
 														   }
-					                                       finally
+														   finally
 														   {
 															   TenantContext.clear();
 															   taskCompletion.finish();
@@ -967,8 +967,8 @@ public class QueueWorker
 				return;
 			}
 			catch(TransientDataAccessException |
-			      CannotCreateTransactionException |
-			      TransactionTimedOutException |
+				  CannotCreateTransactionException |
+				  TransactionTimedOutException |
 				  QueueSynchronizationPendingException exception)
 			{
 				// 잠금·트랜잭션 경합만으로는 Redis 유실을 단정하지 않는다.

@@ -45,7 +45,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @version 1.0 2026-11-15
  */
 public record QueueWorkerSnapshot(String targetId,
-                                  RecoverySnapshot recovery,
-                                  boolean outboxPending)
+								  RecoverySnapshot recovery,
+								  boolean outboxPending)
 {
 }

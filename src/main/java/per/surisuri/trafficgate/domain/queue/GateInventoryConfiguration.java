@@ -47,7 +47,7 @@ import java.util.List;
  * @version 1.0 2026-11-08
  */
 public record GateInventoryConfiguration(long version,
-                                         List<String> slots,
-                                         Instant updatedAt)
+										 List<String> slots,
+										 Instant updatedAt)
 {
 }

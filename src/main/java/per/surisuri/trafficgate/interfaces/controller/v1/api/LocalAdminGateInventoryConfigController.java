@@ -141,7 +141,7 @@ public class LocalAdminGateInventoryConfigController
 	public ResponseEntity<ApiResult<Void>> rejected(AdminRequestException exception)
 	{
 		HttpStatus status = exception.reason() == AdminRequestException.EReason.INVALID ? HttpStatus.BAD_REQUEST
-		                                                                                : HttpStatus.CONFLICT;
+																						: HttpStatus.CONFLICT;
 		return ResponseEntity.status(status).body(ApiResult.failure("예상 식별자 설정을 처리할 수 없습니다."));
 	}
 }

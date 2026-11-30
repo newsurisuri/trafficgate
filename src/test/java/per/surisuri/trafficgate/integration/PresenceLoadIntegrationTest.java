@@ -271,7 +271,7 @@ class PresenceLoadIntegrationTest
 			runLoad();
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			report.put("failure_type", failure.getClass().getSimpleName());
 			throw failure;
@@ -338,10 +338,10 @@ class PresenceLoadIntegrationTest
 																																								 }
 																																								 return socket.sendText(auth, true).thenCompose(sent -> probe.ready);
 																																							 }).orTimeout(30, TimeUnit.SECONDS).handle((ready, failure) -> new OpenResult(elapsed(started),
-			                                                                                                                                                                                                                              failure
-					                                                                                                                                                                                                                              == null
-			                                                                                                                                                                                                                              ? "ready"
-			                                                                                                                                                                                                                              : failureCategory(failure, probe)));
+																																																										  failure
+																																																												  == null
+																																																										  ? "ready"
+																																																										  : failureCategory(failure, probe)));
 			opens.add(opening);
 			if("sequential".equals(MODE))
 			{
@@ -745,7 +745,7 @@ class PresenceLoadIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record OpenResult(long millis,
-	                          String outcome)
+							  String outcome)
 	{
 	}
 

@@ -132,12 +132,12 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record Settings(int capacity,
-	                       Integer maxWaiting,
-	                       Boolean waitingLimitEnabled,
-	                       int useSeconds,
+						   Integer maxWaiting,
+						   Boolean waitingLimitEnabled,
+						   int useSeconds,
 						   String landingUrl,
-	                       Boolean presenceDisconnectEnabled,
-	                       Integer presenceGraceSeconds)
+						   Boolean presenceDisconnectEnabled,
+						   Integer presenceGraceSeconds)
 	{
 	}
 
@@ -169,26 +169,26 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record TargetView(String targetId,
-	                         int capacity,
-	                         int maxWaiting,
-	                         boolean waitingLimitEnabled,
-	                         int useSeconds,
+							 int capacity,
+							 int maxWaiting,
+							 boolean waitingLimitEnabled,
+							 int useSeconds,
 							 long configVersion,
-	                         String state,
-	                         boolean healthy,
-	                         String landingUrl,
-	                         UUID routeId,
+							 String state,
+							 boolean healthy,
+							 String landingUrl,
+							 UUID routeId,
 							 Instant expiresAt,
-	                         String waitingUrl,
-	                         boolean presenceDisconnectEnabled,
+							 String waitingUrl,
+							 boolean presenceDisconnectEnabled,
 							 int presenceGraceSeconds,
-	                         long connectedAdmissions,
-	                         long connectedConnections,
+							 long connectedAdmissions,
+							 long connectedConnections,
 							 UUID clockIncidentId,
-	                         Instant clockCheckedAt,
-	                         Instant clockBlockedAt,
+							 Instant clockCheckedAt,
+							 Instant clockBlockedAt,
 							 long clockCheckAgeMillis,
-	                         boolean recoveryRecheckRequired)
+							 boolean recoveryRecheckRequired)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -213,9 +213,9 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record Created(TargetView target,
-	                      String serviceId,
-	                      String keyId,
-	                      String serviceSecret)
+						  String serviceId,
+						  String keyId,
+						  String serviceSecret)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -238,7 +238,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record TargetList(List<TargetView> targets,
-	                         boolean truncated)
+							 boolean truncated)
 	{
 	}
 
@@ -251,7 +251,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record TargetCursor(String targetId,
-	                           UUID routeId)
+							   UUID routeId)
 	{
 	}
 
@@ -264,7 +264,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record TargetPage(List<TargetView> targets,
-	                         TargetCursor nextCursor)
+							 TargetCursor nextCursor)
 	{
 	}
 
@@ -277,7 +277,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record RouteRenewal(TargetView target,
-	                           boolean extended)
+							   boolean extended)
 	{
 	}
 
@@ -291,8 +291,8 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record IssuedKey(String serviceId,
-	                        String keyId,
-	                        String serviceSecret)
+							String keyId,
+							String serviceSecret)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -315,7 +315,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record ServiceKeyPage(List<AdminServiceKey> keys,
-	                             String nextAfter)
+								 String nextAfter)
 	{
 	}
 
@@ -328,7 +328,7 @@ public class AdminTargetService
 	 * @version 1.0 2026-11-03
 	 */
 	public record ServiceKeyAuditPage(List<AdminServiceKeyAuditEvent> events,
-	                                  UUID nextBefore)
+									  UUID nextBefore)
 	{
 	}
 
@@ -367,37 +367,37 @@ public class AdminTargetService
 	@Transactional(readOnly = true, timeout = 5)
 	public TargetPage listPage(String afterTarget, String afterRoute, String targetPrefix)
 	{
-        if((afterTarget == null) != (afterRoute == null))
-        {
-            throw badRequest();
-        }
-        if(targetPrefix != null && targetPrefix.isEmpty())
-        {
-            targetPrefix = null;
-        }
-        if(targetPrefix != null)
-        {
-            identifier(targetPrefix);
-        }
+		if((afterTarget == null) != (afterRoute == null))
+		{
+			throw badRequest();
+		}
+		if(targetPrefix != null && targetPrefix.isEmpty())
+		{
+			targetPrefix = null;
+		}
+		if(targetPrefix != null)
+		{
+			identifier(targetPrefix);
+		}
 		UUID route = null;
 		if(afterTarget != null)
 		{
 			identifier(afterTarget);
-            if(targetPrefix != null && !afterTarget.startsWith(targetPrefix))
-            {
-                throw badRequest();
-            }
+			if(targetPrefix != null && !afterTarget.startsWith(targetPrefix))
+			{
+				throw badRequest();
+			}
 			try
 			{
-                if(afterRoute.length() != 36)
-                {
-                    throw badRequest();
-                }
+				if(afterRoute.length() != 36)
+				{
+					throw badRequest();
+				}
 				route = UUID.fromString(afterRoute);
-                if(!route.toString().equalsIgnoreCase(afterRoute))
-                {
-                    throw badRequest();
-                }
+				if(!route.toString().equalsIgnoreCase(afterRoute))
+				{
+					throw badRequest();
+				}
 			}
 			catch(IllegalArgumentException exception)
 			{
@@ -431,10 +431,10 @@ public class AdminTargetService
 	@Transactional(readOnly = true, timeout = 5)
 	public List<AdminClockStatus> listClockStatusesFor(List<String> targetIds)
 	{
-        if(targetIds == null || targetIds.isEmpty() || targetIds.size() > 20)
-        {
-            throw badRequest();
-        }
+		if(targetIds == null || targetIds.isEmpty() || targetIds.size() > 20)
+		{
+			throw badRequest();
+		}
 		targetIds.forEach(AdminTargetService::identifier);
 		return targets.listClockStatusesFor(List.copyOf(new java.util.LinkedHashSet<>(targetIds)));
 	}
@@ -449,10 +449,10 @@ public class AdminTargetService
 	@Transactional(readOnly = true, timeout = 5)
 	public List<AdminQueueStatus> listQueueStatusesFor(List<String> targetIds)
 	{
-        if(targetIds == null || targetIds.isEmpty() || targetIds.size() > 20)
-        {
-            throw badRequest();
-        }
+		if(targetIds == null || targetIds.isEmpty() || targetIds.size() > 20)
+		{
+			throw badRequest();
+		}
 		targetIds.forEach(AdminTargetService::identifier);
 		return targets.listQueueStatusesFor(List.copyOf(new java.util.LinkedHashSet<>(targetIds)));
 	}
@@ -473,20 +473,21 @@ public class AdminTargetService
 	{
 		identifier(targetId);
 		boolean baseline = routeId != null || baselineEpoch != null || baselineSequence != null;
-        if(baseline && (routeId == null || baselineEpoch == null || baselineSequence == null || baselineEpoch < 1
-                || baselineSequence < 0 || baselineSequence > 9_007_199_254_740_991L))
-        {
-            throw badRequest();
-        }
+		if(baseline && (routeId == null || baselineEpoch == null || baselineSequence == null || baselineEpoch < 1
+				|| baselineSequence < 0 || baselineSequence > 9_007_199_254_740_991L))
+		{
+			throw badRequest();
+		}
 		AdminSessionDeadlineStatus result = targets.getSessionDeadlines(targetId, routeId, baselineSequence);
-        if(result == null)
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
-        }
-        if(baseline && (!result.baselineReady() || baselineEpoch != result.currentEpoch() || baselineSequence > result.currentSequence()))
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
-        }
+		if(result == null)
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
+		}
+		if(baseline && (!result.baselineReady() || baselineEpoch != result.currentEpoch()
+				|| baselineSequence > result.currentSequence()))
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
+		}
 		return result;
 	}
 
@@ -521,10 +522,10 @@ public class AdminTargetService
 		targets.createRouteAndKey(targetId, route, expires, landing, serviceId, keyId, secrets.digest(secret));
 		targets.audit(targetId, EAdminAuditAction.CREATE, 1, input.capacity(), maxWaiting, enabled, input.useSeconds(), landing, presenceEnabled, presenceGrace, serviceId, keyId);
 		AdminTarget target = targets.findLocked(targetId, route);
-        if(target == null)
-        {
-            throw new IllegalStateException("target creation unavailable");
-        }
+		if(target == null)
+		{
+			throw new IllegalStateException("target creation unavailable");
+		}
 		return new Created(view(target), serviceId, keyId, secret);
 	}
 
@@ -543,26 +544,26 @@ public class AdminTargetService
 	public TargetView update(String targetId, UUID routeId, long expectedVersion, Settings input)
 	{
 		identifier(targetId);
-        if(routeId == null || expectedVersion < 1)
-        {
-            throw badRequest();
-        }
+		if(routeId == null || expectedVersion < 1)
+		{
+			throw badRequest();
+		}
 		String landing = validate(input);
 		AdminTarget current = targets.findLocked(targetId, routeId);
-        if(current == null)
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
-        }
+		if(current == null)
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
+		}
 		// 기존 방문자에게 이미 전달된 입장 대상이 바뀌지 않도록 최초 설정 이후 고정한다.
-        if(current.landingUrl() != null && !current.landingUrl().equals(landing))
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
-        }
+		if(current.landingUrl() != null && !current.landingUrl().equals(landing))
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
+		}
 		int maxWaiting = input.maxWaiting() == null ? current.maxWaiting() : input.maxWaiting();
 		boolean enabled =
 				input.waitingLimitEnabled() == null ? current.waitingLimitEnabled() : input.waitingLimitEnabled();
 		boolean presenceEnabled = input.presenceDisconnectEnabled() == null ? current.presenceDisconnectEnabled()
-		                                                                    : input.presenceDisconnectEnabled();
+																			: input.presenceDisconnectEnabled();
 		int presenceGrace =
 				input.presenceGraceSeconds() == null ? current.presenceGraceSeconds() : input.presenceGraceSeconds();
 		requirePresenceKey(presenceEnabled);
@@ -574,10 +575,10 @@ public class AdminTargetService
 		targets.audit(targetId, EAdminAuditAction.UPDATE, expectedVersion
 				+ 1, input.capacity(), maxWaiting, enabled, input.useSeconds(), landing, presenceEnabled, presenceGrace, null, null);
 		AdminTarget updated = targets.findLocked(targetId, routeId);
-        if(updated == null)
-        {
-            throw new IllegalStateException("target update unavailable");
-        }
+		if(updated == null)
+		{
+			throw new IllegalStateException("target update unavailable");
+		}
 		return view(updated);
 	}
 
@@ -595,15 +596,15 @@ public class AdminTargetService
 	{
 		identifier(targetId);
 		identifier(serviceId);
-        if(routeId == null)
-        {
-            throw badRequest();
-        }
+		if(routeId == null)
+		{
+			throw badRequest();
+		}
 		AdminTarget current = targets.findLocked(targetId, routeId);
-        if(current == null)
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
-        }
+		if(current == null)
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
+		}
 		String keyId = "key-" + UUID.randomUUID();
 		String secret = secrets.newCode();
 		targets.createServiceKey(targetId, serviceId, keyId, secrets.digest(secret));
@@ -623,14 +624,14 @@ public class AdminTargetService
 	public ServiceKeyPage listServiceKeys(String targetId, String after)
 	{
 		identifier(targetId);
-        if(after == null)
-        {
-            after = "";
-        }
-        if(!after.isEmpty())
-        {
-            identifier(after);
-        }
+		if(after == null)
+		{
+			after = "";
+		}
+		if(!after.isEmpty())
+		{
+			identifier(after);
+		}
 		List<AdminServiceKey> rows = targets.listActiveServiceKeys(targetId, after, 51);
 		boolean more = rows.size() > 50;
 		List<AdminServiceKey> page = List.copyOf(rows.subList(0, Math.min(rows.size(), 50)));
@@ -654,15 +655,15 @@ public class AdminTargetService
 		{
 			try
 			{
-                if(before.length() != 36)
-                {
-                    throw badRequest();
-                }
+				if(before.length() != 36)
+				{
+					throw badRequest();
+				}
 				cursor = UUID.fromString(before);
-                if(!cursor.toString().equalsIgnoreCase(before))
-                {
-                    throw badRequest();
-                }
+				if(!cursor.toString().equalsIgnoreCase(before))
+				{
+					throw badRequest();
+				}
 			}
 			catch(IllegalArgumentException exception)
 			{
@@ -690,10 +691,10 @@ public class AdminTargetService
 		identifier(targetId);
 		identifier(serviceId);
 		identifier(keyId);
-        if(routeId == null)
-        {
-            throw badRequest();
-        }
+		if(routeId == null)
+		{
+			throw badRequest();
+		}
 		AdminTarget current = targets.findLocked(targetId, routeId);
 		if(current == null || !targets.revokeServiceKey(targetId, serviceId, keyId))
 		{
@@ -715,15 +716,15 @@ public class AdminTargetService
 	public RouteRenewal renewRoute(String targetId, UUID routeId)
 	{
 		identifier(targetId);
-        if(routeId == null)
-        {
-            throw badRequest();
-        }
+		if(routeId == null)
+		{
+			throw badRequest();
+		}
 		AdminTarget current = targets.findLocked(targetId, routeId);
-        if(current == null)
-        {
-            throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
-        }
+		if(current == null)
+		{
+			throw new AdminRequestException(AdminRequestException.EReason.NOT_FOUND);
+		}
 		try
 		{
 			GateDestination.validate(current.landingUrl(), allowLocalDestination);
@@ -733,17 +734,17 @@ public class AdminTargetService
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
 		Instant candidate = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS).plus(Duration.ofDays(366));
-        if(current.expiresAt() != null && !candidate.isAfter(current.expiresAt()))
-        {
-            return new RouteRenewal(view(current), false);
-        }
+		if(current.expiresAt() != null && !candidate.isAfter(current.expiresAt()))
+		{
+			return new RouteRenewal(view(current), false);
+		}
 		targets.extendRouteExpiry(targetId, routeId, candidate);
 		targets.auditRouteRenewal(targetId, current, candidate);
 		AdminTarget renewed = targets.findLocked(targetId, routeId);
-        if(renewed == null)
-        {
-            throw new IllegalStateException("renewed route unavailable");
-        }
+		if(renewed == null)
+		{
+			throw new IllegalStateException("renewed route unavailable");
+		}
 		return new RouteRenewal(view(renewed), true);
 	}
 
@@ -756,8 +757,8 @@ public class AdminTargetService
 	private TargetView view(AdminTarget target)
 	{
 		String waitingUrl = target.expiresAt() == null || !target.expiresAt().isAfter(Instant.now()) ? null
-		                                                                                             : publicOrigin
-				                    + "/" + target.targetId();
+																									 : publicOrigin
+									+ "/" + target.targetId();
 		return new TargetView(target.targetId(), target.capacity(), target.maxWaiting(), target.waitingLimitEnabled(), target.useSeconds(), target.configVersion(), target.state().name(), target.healthy(), target.landingUrl(), target.routeId(), target.expiresAt(), waitingUrl, target.presenceDisconnectEnabled(), target.presenceGraceSeconds(), target.connectedAdmissions(), target.connectedConnections(), target.clockIncidentId(), target.clockCheckedAt(), target.clockBlockedAt(), target.clockCheckAgeMillis(), target.recoveryRecheckRequired());
 	}
 
@@ -769,13 +770,13 @@ public class AdminTargetService
 	 */
 	private String validate(Settings input)
 	{
-        if(input == null || input.capacity() < 1 || input.capacity() > 100_000 || input.useSeconds() < 1
-                || input.useSeconds() > 86_400 || (input.maxWaiting() != null && (input.maxWaiting() < 1
-                || input.maxWaiting() > 100_000)) || (input.presenceGraceSeconds() != null && (
-                input.presenceGraceSeconds() < 5 || input.presenceGraceSeconds() > 3600)))
-        {
-            throw badRequest();
-        }
+		if(input == null || input.capacity() < 1 || input.capacity() > 100_000 || input.useSeconds() < 1
+				|| input.useSeconds() > 86_400 || (input.maxWaiting() != null && (input.maxWaiting() < 1
+				|| input.maxWaiting() > 100_000)) || (input.presenceGraceSeconds() != null && (
+				input.presenceGraceSeconds() < 5 || input.presenceGraceSeconds() > 3600)))
+		{
+			throw badRequest();
+		}
 		try
 		{
 			return GateDestination.validate(input.landingUrl(), allowLocalDestination);
@@ -793,10 +794,10 @@ public class AdminTargetService
 	 */
 	private static void identifier(String value)
 	{
-        if(value == null || !value.matches("[A-Za-z0-9._~-]{1,128}"))
-        {
-            throw badRequest();
-        }
+		if(value == null || !value.matches("[A-Za-z0-9._~-]{1,128}"))
+		{
+			throw badRequest();
+		}
 	}
 
 	/**
@@ -817,6 +818,8 @@ public class AdminTargetService
 	private void requirePresenceKey(boolean enabled)
 	{
 		if(enabled && !presenceCredentials.isAvailable())
+		{
 			throw new IllegalStateException("presence signing key is unavailable");
+		}
 	}
 }

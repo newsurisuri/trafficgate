@@ -177,8 +177,8 @@ class AdminQueueStatusLoadIntegrationTest
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,10)", TENANT, target);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", TENANT, target, UUID.randomUUID());
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-					            + "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END,n,1 "
-					            + "FROM generate_series(1,?) n", TENANT, target, PER_STATUS, 2 * PER_STATUS);
+								+ "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END,n,1 "
+								+ "FROM generate_series(1,?) n", TENANT, target, PER_STATUS, 2 * PER_STATUS);
 		}
 		var comparison = compareQueries();
 		for(int i = 0; i < 3; i++)
@@ -254,8 +254,8 @@ class AdminQueueStatusLoadIntegrationTest
 		result.put("concurrentWriteMillis", statistics(concurrentWrites.samples()));
 		result.put("concurrentElapsedMillis", elapsed);
 		result.put("concurrentBatchOverlapMillis", TimeUnit.NANOSECONDS.toMillis(Math.max(0,
-		                                                                                  Math.min(concurrentReads.end(), concurrentWrites.end())
-				                                                                                  - Math.max(concurrentReads.start(), concurrentWrites.start()))));
+																						  Math.min(concurrentReads.end(), concurrentWrites.end())
+																								  - Math.max(concurrentReads.start(), concurrentWrites.start()))));
 		var customPlan = explain("force_custom_plan");
 		var genericPlan = explain("force_generic_plan");
 		result.put("customPlan", customPlan);
@@ -315,7 +315,7 @@ class AdminQueueStatusLoadIntegrationTest
 		{
 			int sequence = 2 * PER_STATUS + offset + i;
 			samples.add(timed(() -> jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,?,'WAITING',?,1)", UUID.randomUUID(), TENANT, targets.get(0),
-			                                    "write-" + sequence, sequence)));
+												"write-" + sequence, sequence)));
 		}
 		return samples;
 	}
@@ -344,8 +344,8 @@ class AdminQueueStatusLoadIntegrationTest
 	 * @version 1.0 2026-11-06
 	 */
 	private record TimedBatch(List<Long> samples,
-	                          long start,
-	                          long end)
+							  long start,
+							  long end)
 	{
 	}
 
@@ -358,7 +358,7 @@ class AdminQueueStatusLoadIntegrationTest
 	 * @version 1.0 2026-11-06
 	 */
 	private record BoundQuery(String sql,
-	                          Object[] arguments)
+							  Object[] arguments)
 	{
 	}
 
@@ -376,7 +376,7 @@ class AdminQueueStatusLoadIntegrationTest
 		{
 			String property = mapping.getProperty();
 			arguments.add(bound.hasAdditionalParameter(property) ? bound.getAdditionalParameter(property)
-			                                                     : params.get(property));
+																 : params.get(property));
 		}
 		return new BoundQuery(bound.getSql(), arguments.toArray());
 	}
@@ -517,9 +517,9 @@ class AdminQueueStatusLoadIntegrationTest
 	{
 		var sorted = microseconds.stream().sorted().toList();
 		return java.util.Map.of("samples", sorted.size(), "p50",
-		                        sorted.get((sorted.size() - 1) / 2) / 1000.0, "p95",
-		                        sorted.get((int) Math.ceil(sorted.size() * .95) - 1) / 1000.0, "max",
-		                        sorted.get(sorted.size() - 1) / 1000.0);
+								sorted.get((sorted.size() - 1) / 2) / 1000.0, "p95",
+								sorted.get((int) Math.ceil(sorted.size() * .95) - 1) / 1000.0, "max",
+								sorted.get(sorted.size() - 1) / 1000.0);
 	}
 
 	/**

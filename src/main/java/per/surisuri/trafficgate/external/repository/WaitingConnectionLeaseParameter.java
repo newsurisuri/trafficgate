@@ -41,6 +41,6 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-08
  */
 public record WaitingConnectionLeaseParameter(String entryId,
-                                              String connectionId)
+											  String connectionId)
 {
 }

@@ -158,7 +158,7 @@ class LegacyGateDatabaseFenceIntegrationTest
 		assertPermissionDenied(legacyRole, "UPDATE target_guard SET state='RUNNING' WHERE false");
 		assertPermissionDenied(legacyRole, "UPDATE target_guard SET health_valid_until=NULL WHERE false");
 		assertPermissionDenied(legacyRole,
-		                       "UPDATE target_guard SET next_queue_sequence=0 WHERE tenant_id='" + tenant + "'");
+							   "UPDATE target_guard SET next_queue_sequence=0 WHERE tenant_id='" + tenant + "'");
 		assertPermissionDenied(legacyRole, "DELETE FROM target_guard WHERE false");
 		assertPermissionDenied(legacyRole, "INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES ('x','y',1)");
 		assertThat(jdbc.queryForObject("SELECT has_table_privilege(?, 'target_guard', 'REFERENCES')", Boolean.class, legacyRole)).isFalse();
@@ -181,7 +181,7 @@ class LegacyGateDatabaseFenceIntegrationTest
 		jdbc.execute("GRANT CONNECT ON DATABASE " + currentDatabase() + " TO " + legacyRole + ", " + runtimeRole);
 		jdbc.execute("GRANT SELECT, UPDATE ON target_guard TO " + legacyRole);
 		jdbc.execute("GRANT SELECT, INSERT, UPDATE ON target_guard, queue_entry, queue_outbox, clock_recovery_event TO "
-				             + runtimeRole);
+							 + runtimeRole);
 		jdbc.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + runtimeRole);
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,next_queue_sequence) VALUES (?, 'login', 1, 4)", tenant);
 		jdbc.queryForObject("SELECT fence_legacy_gate_role(?)", Object.class, legacyRole);
@@ -192,29 +192,29 @@ class LegacyGateDatabaseFenceIntegrationTest
 			url = connection.getMetaData().getURL();
 		}
 		assertThat(runAsLogin(url, legacyRole,
-		                      "UPDATE target_guard SET next_queue_sequence=0 WHERE tenant_id='" + tenant
-				                      + "' AND target_id='login'")).isEqualTo("42501");
+							  "UPDATE target_guard SET next_queue_sequence=0 WHERE tenant_id='" + tenant
+									  + "' AND target_id='login'")).isEqualTo("42501");
 		assertThat(runAsLogin(url, legacyRole,
-		                      "SELECT fence_legacy_gate_role('" + legacyRole + "')")).isEqualTo("42501");
+							  "SELECT fence_legacy_gate_role('" + legacyRole + "')")).isEqualTo("42501");
 
 		assertThat(runAsLogin(url, runtimeRole,
-		                      "UPDATE target_guard SET next_queue_sequence=5 WHERE tenant_id='" + tenant
-				                      + "' AND target_id='login'")).isNull();
+							  "UPDATE target_guard SET next_queue_sequence=5 WHERE tenant_id='" + tenant
+									  + "' AND target_id='login'")).isNull();
 		String entryId = UUID.randomUUID().toString();
 		assertThat(runAsLogin(url, runtimeRole,
-		                      "INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES ('"
-				                      + entryId + "','" + tenant + "','login','visitor','WAITING',1,1)")).isNull();
+							  "INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES ('"
+									  + entryId + "','" + tenant + "','login','visitor','WAITING',1,1)")).isNull();
 		assertThat(runAsLogin(url, runtimeRole,
-		                      "INSERT INTO queue_outbox (id,tenant_id,target_id,epoch,operation_sequence,entry_id,operation,payload_digest) SELECT '"
-				                      + UUID.randomUUID() + "',tenant_id,target_id,1,1,'" + entryId
-				                      + "','REGISTER','digest' FROM target_guard WHERE tenant_id='" + tenant
-				                      + "' AND target_id='login'")).isNull();
+							  "INSERT INTO queue_outbox (id,tenant_id,target_id,epoch,operation_sequence,entry_id,operation,payload_digest) SELECT '"
+									  + UUID.randomUUID() + "',tenant_id,target_id,1,1,'" + entryId
+									  + "','REGISTER','digest' FROM target_guard WHERE tenant_id='" + tenant
+									  + "' AND target_id='login'")).isNull();
 		String incidentId = UUID.randomUUID().toString();
 		assertThat(runAsLogin(url, runtimeRole,
-		                      "INSERT INTO clock_recovery_event (id,tenant_id,target_id,incident_id,checked_at,blocked_at,resumed_at,previous_state,shifted_millis) SELECT '"
-				                      + UUID.randomUUID() + "',tenant_id,target_id,'" + incidentId
-				                      + "',clock_timestamp(),clock_timestamp(),clock_timestamp(),'RUNNING',0 FROM target_guard WHERE tenant_id='"
-				                      + tenant + "' AND target_id='login'")).isNull();
+							  "INSERT INTO clock_recovery_event (id,tenant_id,target_id,incident_id,checked_at,blocked_at,resumed_at,previous_state,shifted_millis) SELECT '"
+									  + UUID.randomUUID() + "',tenant_id,target_id,'" + incidentId
+									  + "',clock_timestamp(),clock_timestamp(),clock_timestamp(),'RUNNING',0 FROM target_guard WHERE tenant_id='"
+									  + tenant + "' AND target_id='login'")).isNull();
 		assertThat(jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id=? AND target_id='login'", Long.class, tenant)).isEqualTo(5L);
 	}
 
@@ -269,7 +269,7 @@ class LegacyGateDatabaseFenceIntegrationTest
 	private int runAs(String role, String sql) throws SQLException
 	{
 		try(Connection connection = dataSource.getConnection();
-		    Statement statement = connection.createStatement())
+			Statement statement = connection.createStatement())
 		{
 			connection.setAutoCommit(false);
 			statement.execute("SET LOCAL ROLE " + role);
@@ -307,7 +307,7 @@ class LegacyGateDatabaseFenceIntegrationTest
 	private String runAsLogin(String url, String role, String sql)
 	{
 		try(Connection connection = DriverManager.getConnection(url, role, rolePassword);
-		    Statement statement = connection.createStatement())
+			Statement statement = connection.createStatement())
 		{
 			statement.execute(sql);
 			return null;

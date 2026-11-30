@@ -251,9 +251,9 @@ class QueueWorkerIntegrityScanIntegrationTest
 		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, secondTenant, target)).isEqualTo(epoch);
 		assertThat(jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, secondTenant, target)).isZero();
 		System.out.printf("integrityScanMeasurement tenantCount=2 workerCount=2 targetsPerTenant=%d cycles=%d elapsedMs=%.3f pgXactCommitDelta=%d pgTuplesReturnedDelta=%d redisCommandCallDelta=%d%n", TARGETS, cycles,
-		                  elapsedNanos / 1_000_000.0,
-		                  pgAfter[0] - pgBefore[0],
-		                  pgAfter[1] - pgBefore[1], commandCalls(redisAfter) - commandCalls(redisBefore));
+						  elapsedNanos / 1_000_000.0,
+						  pgAfter[0] - pgBefore[0],
+						  pgAfter[1] - pgBefore[1], commandCalls(redisAfter) - commandCalls(redisBefore));
 	}
 
 	/**
@@ -302,7 +302,7 @@ class QueueWorkerIntegrityScanIntegrationTest
 						+ "clock_blocked_at=clock_timestamp()-interval '1 minute', clock_previous_state='RUNNING', "
 						+ "clock_incident_id=?, health_valid_until=NULL WHERE tenant_id=? AND target_id=?", incidentId, tenant, blockedTarget);
 		jdbc.update("UPDATE queue_integrity_scan_cursor SET after_target='', lease_owner=NULL, lease_until=NULL "
-				            + "WHERE tenant_id=?", tenant);
+							+ "WHERE tenant_id=?", tenant);
 
 		worker.runTenantOnce(tenant);
 
@@ -453,7 +453,7 @@ class QueueWorkerIntegrityScanIntegrationTest
 																  }
 																  int end = value.indexOf(',', start);
 																  return Long.parseLong(value.substring(
-					                                                      start + 6, end < 0 ? value.length() : end));
+																		  start + 6, end < 0 ? value.length() : end));
 															  }).sum();
 	}
 }

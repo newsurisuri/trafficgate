@@ -291,8 +291,8 @@ class QueueMultiprocessIntegrationTest
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, extraTarget);
 		}
 		Long epoch = jdbc.query("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", rs -> rs.next()
-		                                                                                                  ? rs.getLong(1)
-		                                                                                                  : null, tenant, target);
+																										  ? rs.getLong(1)
+																										  : null, tenant, target);
 		if(epoch != null)
 		{
 			for(long i = 1; i <= epoch; i++)
@@ -341,7 +341,7 @@ class QueueMultiprocessIntegrationTest
 			targets.add(current);
 			UUID routeId = UUID.randomUUID();
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,next_queue_sequence) VALUES (?,?,?,?)", tenant, current, active,
-			            waiting + active);
+						waiting + active);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'https://shop.example/landing')", tenant, current, routeId);
 			jdbc.update(
 					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) "
@@ -448,15 +448,15 @@ class QueueMultiprocessIntegrationTest
 											try
 											{
 												var request = uri(gate, route, "/entries").header("Origin", origin).header("Cookie",
-						                                                                                                   v.cookie()
-								                                                                                                   + "; "
-								                                                                                                   + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+																														   v.cookie()
+																																   + "; "
+																																   + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
 												long begun = System.nanoTime();
 												var response = send(request);
 												return new AdminMultiSample(gate == first ? 1
-						                                                                  : 2, response.statusCode(), begun, System.nanoTime());
+																						  : 2, response.statusCode(), begun, System.nanoTime());
 											}
-					                        finally
+											finally
 											{
 												done.countDown();
 											}
@@ -471,17 +471,17 @@ class QueueMultiprocessIntegrationTest
 																			   }
 																			   var samples = new ArrayList<AdminMultiSample>();
 																			   String query = String.join("&", targets.stream().map(id -> "targetId="
-						                                                               + id).toList());
+																					   + id).toList());
 																			   do
 																			   {
 																				   int port = samples.size() % 2 == 0
-					                                                                          ? first : second;
+																							  ? first : second;
 																				   var request = HttpRequest.newBuilder(URI.create(
-							                                                               "http://127.0.0.1:" + port
-									                                                               + "/api/v1/admin/queue-status?"
-									                                                               + query)).timeout(Duration.ofSeconds(4)).header("Authorization",
-					                                                                                                                               "Bearer "
-							                                                                                                                               + token).GET().build();
+																						   "http://127.0.0.1:" + port
+																								   + "/api/v1/admin/queue-status?"
+																								   + query)).timeout(Duration.ofSeconds(4)).header("Authorization",
+																																				   "Bearer "
+																																						   + token).GET().build();
 																				   long begun = System.nanoTime();
 																				   var response = send(request);
 																				   long ended = System.nanoTime();
@@ -500,8 +500,8 @@ class QueueMultiprocessIntegrationTest
 																					   assertThat(seen).containsExactlyInAnyOrderElementsOf(targets);
 																				   }
 																				   samples.add(new AdminMultiSample(
-							                                                               port == first ? 1
-							                                                                             : 2, response.statusCode(), begun, ended));
+																						   port == first ? 1
+																										 : 2, response.statusCode(), begun, ended));
 																				   if(done.getCount() == 0
 																						   || samples.size() >= 50)
 																				   {
@@ -509,7 +509,7 @@ class QueueMultiprocessIntegrationTest
 																				   }
 																				   Thread.sleep(100);
 																			   }
-				                                                               while(true);
+																			   while(true);
 																			   return samples;
 																		   }) : null;
 			assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
@@ -654,7 +654,7 @@ class QueueMultiprocessIntegrationTest
 																								counts.merge(matcher.group(1), 1L, Long::sum);
 																							}
 																						}
-							                                                            catch(java.time.format.DateTimeParseException ignored)
+																						catch(java.time.format.DateTimeParseException ignored)
 																						{
 																						}
 																					});
@@ -698,9 +698,9 @@ class QueueMultiprocessIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record AdminMultiSample(int gate,
-	                                int status,
-	                                long start,
-	                                long end)
+									int status,
+									long start,
+									long end)
 	{
 	}
 
@@ -742,9 +742,9 @@ class QueueMultiprocessIntegrationTest
 			}
 			String body = json.writeValueAsString(Map.of("routeId", routeId));
 			var renewed = send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/admin/targets/" + target
-					                                                     + "/routes/renew")).timeout(Duration.ofSeconds(4)).header("Authorization",
-			                                                                                                                       "Bearer "
-					                                                                                                                       + adminToken).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build());
+																		 + "/routes/renew")).timeout(Duration.ofSeconds(4)).header("Authorization",
+																																   "Bearer "
+																																		   + adminToken).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build());
 			assertThat(renewed.statusCode()).isEqualTo(200);
 			var data = json.readTree(renewed.body()).path("data");
 			assertThat(data.path("extended").asBoolean()).isTrue();
@@ -812,9 +812,9 @@ class QueueMultiprocessIntegrationTest
 																   for(int port : List.of(firstPort, secondPort))
 																   {
 																	   assertThat(send(service(uri(port, route,
-					                                                                               "/target/admissions/"
-							                                                                               + firstAdmission
-							                                                                               + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
+																								   "/target/admissions/"
+																										   + firstAdmission
+																										   + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
 																   }
 															   });
 			var oldPresenceResponse = send(service(uri(firstPort, route, "/target/admissions/" + firstAdmission
@@ -824,8 +824,8 @@ class QueueMultiprocessIntegrationTest
 			String adminPath = adminOrigin + "/api/v1/admin/targets/" + target + "/service-keys";
 			String request = json.writeValueAsString(Map.of("routeId", routeId, "serviceId", "load-service"));
 			var issued = send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(4)).header("Authorization",
-			                                                                                                      "Bearer "
-					                                                                                                      + adminToken).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build());
+																												  "Bearer "
+																														  + adminToken).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build());
 			assertThat(issued.statusCode()).isEqualTo(200);
 			var replacement = json.readTree(issued.body()).path("data");
 			String newKeyId = replacement.path("keyId").asText();
@@ -851,12 +851,12 @@ class QueueMultiprocessIntegrationTest
 				assertThat(send(service(uri(port, route, "/target/admissions/" + firstAdmission
 						+ "/presence-credential"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
 				var rejectedRetry = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json").header("Idempotency-Key",
-				                                                                                                                               "exchange-"
-						                                                                                                                               + firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+																																			   "exchange-"
+																																					   + firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
 				assertThat(rejectedRetry.statusCode()).isEqualTo(401);
 				var retry = send(service(uri(port, route, "/target/codes/exchange"), newKeyId, newSecret).header("Content-Type", "application/json").header("Idempotency-Key",
-				                                                                                                                                            "exchange-"
-						                                                                                                                                            + firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+																																							"exchange-"
+																																									+ firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
 				assertThat(retry.statusCode()).isEqualTo(200);
 				assertThat(json.readTree(retry.body()).path("data").path("admissionId").asText()).isEqualTo(firstAdmission.toString());
 			}
@@ -880,7 +880,7 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(waitingAdmission));
 			var audit = send(HttpRequest.newBuilder(URI.create(
 					adminPath + "/audit")).timeout(Duration.ofSeconds(4)).header("Authorization",
-			                                                                     "Bearer " + adminToken).GET().build());
+																				 "Bearer " + adminToken).GET().build());
 			assertThat(audit.statusCode()).isEqualTo(200);
 			assertThat(audit.body()).contains("KEY_ISSUE", "KEY_REVOKE", newKeyId, "load-key").doesNotContain(newSecret, SECRET);
 		}
@@ -936,9 +936,9 @@ class QueueMultiprocessIntegrationTest
 					}
 				}
 				var pending = http.sendAsync(uri(firstPort, route, "/entries").header("Origin", "https://gate.test").header("Cookie",
-				                                                                                                            secondVisitor.cookie()
-						                                                                                                            + "; "
-						                                                                                                            + secondVisitor.csrfCookie()).header("X-XSRF-TOKEN", secondVisitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+																															secondVisitor.cookie()
+																																	+ "; "
+																																	+ secondVisitor.csrfCookie()).header("X-XSRF-TOKEN", secondVisitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
 				await().atMost(4, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25)).untilAsserted(() ->
 																									  {
 																										  assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo("1");
@@ -952,7 +952,7 @@ class QueueMultiprocessIntegrationTest
 				long killStarted = System.nanoTime();
 				assertThat(processes.get(0).destroyForcibly().waitFor(5, TimeUnit.SECONDS)).isTrue();
 				assertThat(pending.handle((response, error) -> response == null ? -1
-				                                                                : response.statusCode()).get(5, TimeUnit.SECONDS)).isNotEqualTo(200);
+																				: response.statusCode()).get(5, TimeUnit.SECONDS)).isNotEqualTo(200);
 				var blockedStatus = http.sendAsync(uri(secondPort, route, "/entries/me").timeout(Duration.ofSeconds(10)).header("Cookie", firstVisitor.cookie()).GET().build(), HttpResponse.BodyHandlers.ofString());
 				await().atMost(2, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25)).until(() -> blockedStatus.isDone()
 						||
@@ -968,7 +968,7 @@ class QueueMultiprocessIntegrationTest
 				assertThat(jdbc.queryForObject("SELECT state FROM queue_outbox WHERE id=?", String.class, operationId)).isEqualTo("PENDING");
 				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
 				System.out.println("TRAFFICGATE_OUTBOX_CRASH_RESULT survivor_waited_for_lock=" + survivorWaited
-						                   + " backend_cleanup_ms=" + cleanupMillis);
+										   + " backend_cleanup_ms=" + cleanupMillis);
 			}
 			var secondRegistration = register(secondPort, route, secondVisitor);
 			assertThat(secondRegistration.statusCode()).isEqualTo(200);
@@ -1090,7 +1090,7 @@ class QueueMultiprocessIntegrationTest
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
 		String route = signer.issue(tenant, target, routeId, Instant.now().plusSeconds(600));
 		try(RedisProxy currentRedis = new RedisProxy();
-		    RedisProxy legacyRedis = new RedisProxy())
+			RedisProxy legacyRedis = new RedisProxy())
 		{
 			List<String> currentOptions = List.of("--trafficgate.worker.auto-promote=false", "--trafficgate.worker.preserve-on-redis-unavailable=true");
 			List<String> legacyOptions = List.of("--spring.flyway.enabled=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.worker.preserve-on-redis-unavailable=false");
@@ -1221,9 +1221,9 @@ class QueueMultiprocessIntegrationTest
 		while(first == second);
 		String firstOrigin = "http://127.0.0.1:" + first, secondOrigin = "http://127.0.0.1:" + second;
 		List<String> options = List.of("--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-		                               "--trafficgate.waiting-ingress.token-hash=" + digest(primary),
-		                               "--trafficgate.waiting-ingress.alternate-token-hash="
-				                               + digest(alternate), "--trafficgate.worker.auto-promote=false");
+									   "--trafficgate.waiting-ingress.token-hash=" + digest(primary),
+									   "--trafficgate.waiting-ingress.alternate-token-hash="
+											   + digest(alternate), "--trafficgate.worker.auto-promote=false");
 		try(RedisProxy proxy = new RedisProxy())
 		{
 			processes.add(startGate(first, proxy.port(), db, "ingress-metrics-a", 500, 4, true, tenant, firstOrigin, digest(primary), options));
@@ -1282,12 +1282,12 @@ class QueueMultiprocessIntegrationTest
 		try(RedisProxy proxy = new RedisProxy())
 		{
 			List<String> oldOnly = List.of("--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-			                               common + digest(old), "--trafficgate.worker.auto-promote=false");
+										   common + digest(old), "--trafficgate.worker.auto-promote=false");
 			List<String> both = List.of("--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-			                            common + digest(old), "--trafficgate.waiting-ingress.alternate-token-hash="
-					                            + digest(next), "--trafficgate.worker.auto-promote=false");
+										common + digest(old), "--trafficgate.waiting-ingress.alternate-token-hash="
+												+ digest(next), "--trafficgate.worker.auto-promote=false");
 			List<String> newOnly = List.of("--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-			                               common + digest(next), "--trafficgate.worker.auto-promote=false");
+										   common + digest(next), "--trafficgate.worker.auto-promote=false");
 			processes.add(startGate(0, proxy.port(), db, "ingress-old", 500, 4, true, tenant, null, null, oldOnly));
 			processes.add(startGate(0, proxy.port(), db, "ingress-both-a", 500, 4, true, tenant, null, null, both));
 			int oldPort = awaitGatePort(processes.get(0), "ingress-old"), bothA = awaitGatePort(processes.get(1), "ingress-both-a");
@@ -1354,18 +1354,18 @@ class QueueMultiprocessIntegrationTest
 		try(RedisProxy proxy = new RedisProxy())
 		{
 			var firstOptions = List.of("--trafficgate.instance-report.enabled=true",
-			                           "--trafficgate.instance-report.tenant="
-					                           + tenant, "--trafficgate.instance-report.slot=gate-a", "--trafficgate.instance-report.expected-slots=old-setting", "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=true");
+									   "--trafficgate.instance-report.tenant="
+											   + tenant, "--trafficgate.instance-report.slot=gate-a", "--trafficgate.instance-report.expected-slots=old-setting", "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=true");
 			var secondOptions = List.of("--trafficgate.instance-report.enabled=true",
-			                            "--trafficgate.instance-report.tenant="
-					                            + tenant, "--trafficgate.instance-report.slot=gate-b", "--trafficgate.instance-report.expected-slots=gate-a,gate-b", "--trafficgate.worker.preserve-on-redis-unavailable=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false");
+										"--trafficgate.instance-report.tenant="
+												+ tenant, "--trafficgate.instance-report.slot=gate-b", "--trafficgate.instance-report.expected-slots=gate-a,gate-b", "--trafficgate.worker.preserve-on-redis-unavailable=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false");
 			processes.add(startGate(firstAdminPort, proxy.port(), db, "instance-report-1", 500, 4, true, tenant, firstOrigin, digest(adminToken), firstOptions));
 			processes.add(startGate(adminPort, proxy.port(), db, "instance-report-2", 500, 4, true, "", origin, digest(adminToken), secondOptions));
 			awaitGatePort(processes.get(0), "instance-report-1");
 			awaitGatePort(processes.get(1), "instance-report-2");
 			var firstConfig = send(HttpRequest.newBuilder(URI.create(
 					firstOrigin + "/api/v1/admin/gate-inventory/config")).header("Authorization",
-			                                                                     "Bearer " + adminToken).GET().build());
+																				 "Bearer " + adminToken).GET().build());
 			assertThat(json.readTree(firstConfig.body()).path("data").path("slots").get(0).asText()).isEqualTo("old-setting");
 			var save = send(HttpRequest.newBuilder(URI.create(
 					origin + "/api/v1/admin/gate-inventory/config")).header("Authorization", "Bearer "
@@ -1391,10 +1391,10 @@ class QueueMultiprocessIntegrationTest
 																   assertThat(jdbc.queryForObject("SELECT waiting_leases_enabled FROM gate_instance_report WHERE tenant_id=? AND deployment_slot='gate-b'", Boolean.class, tenant)).isFalse();
 																   assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=? AND application_version='0.0.1-SNAPSHOT'", Integer.class, tenant)).isEqualTo(2);
 																   var request = HttpRequest.newBuilder(URI.create(
-						                                                   origin
-								                                                   + "/api/v1/admin/gate-inventory")).header("Authorization",
-				                                                                                                             "Bearer "
-						                                                                                                             + adminToken).GET().build();
+																		   origin
+																				   + "/api/v1/admin/gate-inventory")).header("Authorization",
+																															 "Bearer "
+																																	 + adminToken).GET().build();
 																   var response = send(request);
 																   assertThat(response.statusCode()).isEqualTo(200);
 																   var comparison = json.readTree(response.body()).path("data");
@@ -1411,10 +1411,10 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(45, TimeUnit.SECONDS).pollInterval(Duration.ofSeconds(1)).untilAsserted(() ->
 																								   {
 																									   var request = HttpRequest.newBuilder(URI.create(
-						                                                                                       origin
-								                                                                                       + "/api/v1/admin/gate-instances")).header("Authorization",
-				                                                                                                                                                 "Bearer "
-						                                                                                                                                                 + adminToken).GET().build();
+																											   origin
+																													   + "/api/v1/admin/gate-instances")).header("Authorization",
+																																								 "Bearer "
+																																										 + adminToken).GET().build();
 																									   var response = send(request);
 																									   assertThat(response.statusCode()).isEqualTo(200);
 																									   var list = json.readTree(response.body()).path("data").path("instances");
@@ -1431,10 +1431,10 @@ class QueueMultiprocessIntegrationTest
 																										   }
 																									   }
 																									   var inventory = send(HttpRequest.newBuilder(URI.create(
-						                                                                                       origin
-								                                                                                       + "/api/v1/admin/gate-inventory")).header("Authorization",
-				                                                                                                                                                 "Bearer "
-						                                                                                                                                                 + adminToken).GET().build());
+																											   origin
+																													   + "/api/v1/admin/gate-inventory")).header("Authorization",
+																																								 "Bearer "
+																																										 + adminToken).GET().build());
 																									   assertThat(inventory.statusCode()).isEqualTo(200);
 																									   var slots = json.readTree(inventory.body()).path("data").path("slots");
 																									   assertThat(slots.get(0).path("slot").asText()).isEqualTo("gate-a");
@@ -1709,7 +1709,7 @@ class QueueMultiprocessIntegrationTest
 		};
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,use_seconds) VALUES (?,?,1,?)", tenant, target,
-		            expiresDuringOutage ? 20 : 1800);
+					expiresDuringOutage ? 20 : 1800);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
 		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "load-service", "load-key", digest(SECRET));
 		String route = signer.issue(tenant, target, routeId, Instant.now().plusSeconds(600));
@@ -1774,7 +1774,7 @@ class QueueMultiprocessIntegrationTest
 				}
 				long replacementStarted = System.nanoTime();
 				processes.add(startGate(0, proxy.port(), db,
-				                        name + "-replacement", 500, 4, true, tenant, null, null, options));
+										name + "-replacement", 500, 4, true, tenant, null, null, options));
 				int replacementPort = awaitGatePort(processes.get(2), name + "-replacement");
 				assertThat(send(uri(replacementPort, route, "/entries/me").header("Cookie", firstWaitingVisitor.cookie()).GET().build()).statusCode()).isEqualTo(503);
 				assertThat(send(service(uri(replacementPort, route, "/target/admissions/" + active
@@ -1783,9 +1783,9 @@ class QueueMultiprocessIntegrationTest
 				if(!"REDIS_BLOCKED".equals(replacementState))
 				{
 					var clock = jdbc.queryForMap("SELECT state,clock_previous_state, "
-							                             + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds, "
-							                             + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS current_gap_seconds "
-							                             + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+														 + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds, "
+														 + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS current_gap_seconds "
+														 + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
 					throw new AssertionError("unexpected replacement state; clock=" + clock);
 				}
 				assertThat(epoch()).isEqualTo(initialEpoch);
@@ -1818,9 +1818,9 @@ class QueueMultiprocessIntegrationTest
 																		   assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
 																		   assertThat(redis.opsForHash().entries(keys.metadata())).isEmpty();
 																		   assertThat(send(service(uri(replacementPort, route,
-						                                                                               "/target/admissions/"
-								                                                                               + active
-								                                                                               + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(503);
+																									   "/target/admissions/"
+																											   + active
+																											   + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(503);
 																	   });
 					return;
 				}
@@ -1849,8 +1849,8 @@ class QueueMultiprocessIntegrationTest
 				await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
 																   {
 																	   assertThat(statusIds(
-							                                                   expiresDuringOutage ? "EXPIRED"
-							                                                                       : "RELEASED")).contains(active);
+																			   expiresDuringOutage ? "EXPIRED"
+																								   : "RELEASED")).contains(active);
 																	   assertThat(statusIds("RESERVED")).containsExactly(firstWaiting);
 																	   assertThat(statusIds("WAITING")).containsExactly(secondWaiting);
 																	   assertThat(epoch()).isEqualTo(initialEpoch);
@@ -1996,7 +1996,7 @@ class QueueMultiprocessIntegrationTest
 				statement.setString(2, tenant);
 				statement.setString(3, name);
 				statement.setString(4, name.equals(target) ? identity.identify(token, tenant, target)
-				                                           : "synthetic-visitor");
+														   : "synthetic-visitor");
 			});
 			List<String> initialRecords = new ArrayList<>();
 			for(String name : targets)
@@ -2039,8 +2039,8 @@ class QueueMultiprocessIntegrationTest
 					var probe = new WaitingProbe();
 					waitingProbes.add(probe);
 					WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie",
-					                                                                                           "__Host-trafficgate-visitor="
-							                                                                                           + token).buildAsync(URI.create(
+																											   "__Host-trafficgate-visitor="
+																													   + token).buildAsync(URI.create(
 							"ws://127.0.0.1:" + (i % 2 == 0 ? first : second) + "/api/v1/gates/" + route
 									+ "/ws"), probe).get(5, TimeUnit.SECONDS);
 					sockets.add(socket);
@@ -2129,8 +2129,8 @@ class QueueMultiprocessIntegrationTest
 						var probe = new WaitingProbe();
 						int gatePort = index % 2 == 0 ? first : second;
 						WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie",
-						                                                                                           "__Host-trafficgate-visitor="
-								                                                                                           + token).buildAsync(URI.create(
+																												   "__Host-trafficgate-visitor="
+																														   + token).buildAsync(URI.create(
 								"ws://127.0.0.1:" + gatePort + "/api/v1/gates/" + route
 										+ "/ws"), probe).get(5, TimeUnit.SECONDS);
 						replacements.add(socket);
@@ -2143,7 +2143,7 @@ class QueueMultiprocessIntegrationTest
 			}
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			report.put("failure_type", failure.getClass().getSimpleName());
 			throw failure;
@@ -2230,7 +2230,7 @@ class QueueMultiprocessIntegrationTest
 														 violations.incrementAndGet();
 													 }
 												 }
-					                             catch(Exception e)
+												 catch(Exception e)
 												 {
 													 violations.incrementAndGet();
 												 }
@@ -2242,23 +2242,23 @@ class QueueMultiprocessIntegrationTest
 														 try
 														 {
 															 long sleep =
-									                                 started + TimeUnit.MILLISECONDS.toNanos(i * 200L)
-											                                 - System.nanoTime();
+																	 started + TimeUnit.MILLISECONDS.toNanos(i * 200L)
+																			 - System.nanoTime();
 															 if(sleep > 0)
 															 {
 																 TimeUnit.NANOSECONDS.sleep(sleep);
 															 }
 															 long requestStart = elapsed(started);
 															 int status = register(i % 2 == 0 ? port1
-							                                                                  : otherPort, route, incoming.get(i)).statusCode();
+																							  : otherPort, route, incoming.get(i)).statusCode();
 															 results.add(new Sample(requestStart, elapsed(started), status));
 														 }
-						                                 catch(InterruptedException e)
+														 catch(InterruptedException e)
 														 {
 															 Thread.currentThread().interrupt();
 															 return;
 														 }
-						                                 catch(Exception e)
+														 catch(Exception e)
 														 {
 															 results.add(new Sample(elapsed(started), elapsed(started), 0));
 														 }
@@ -2292,11 +2292,11 @@ class QueueMultiprocessIntegrationTest
 																	   if(currentEpoch != oldEpoch)
 																	   {
 																		   throw new AssertionError(
-								                                                   "Redis recovery changed the queue epoch: expected="
-										                                                   + oldEpoch + ", current="
-										                                                   + currentEpoch + ", state="
-										                                                   + currentState + ", details="
-										                                                   + recoveryDiagnostics());
+																				   "Redis recovery changed the queue epoch: expected="
+																						   + oldEpoch + ", current="
+																						   + currentEpoch + ", state="
+																						   + currentState + ", details="
+																						   + recoveryDiagnostics());
 																	   }
 																   });
 				long recoveredAt = elapsed(started);
@@ -2305,28 +2305,28 @@ class QueueMultiprocessIntegrationTest
 																   {
 																	   List<UUID> reserved = statusIds("RESERVED");
 																	   List<Map<String, Object>> eligibleHeads = jdbc.queryForList(
-							                                                   "SELECT id,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? "
-									                                                   + "AND status IN ('WAITING','RESERVED') ORDER BY queue_sequence LIMIT 1", tenant, target, oldEpoch);
+																			   "SELECT id,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? "
+																					   + "AND status IN ('WAITING','RESERVED') ORDER BY queue_sequence LIMIT 1", tenant, target, oldEpoch);
 																	   UUID fifoHead = eligibleHeads.isEmpty() ? null
-					                                                                                           : (UUID) eligibleHeads.get(0).get("id");
+																											   : (UUID) eligibleHeads.get(0).get("id");
 																	   String fifoHeadStatus =
-							                                                   eligibleHeads.isEmpty() ? null
-							                                                                           : (String) eligibleHeads.get(0).get("status");
+																			   eligibleHeads.isEmpty() ? null
+																									   : (String) eligibleHeads.get(0).get("status");
 																	   if(reserved.size() != 1
-							                                                   || !reserved.contains(fifoHead)
-							                                                   || !"RESERVED".equals(fifoHeadStatus))
+																			   || !reserved.contains(fifoHead)
+																			   || !"RESERVED".equals(fifoHeadStatus))
 																	   {
 																		   List<Map<String, Object>> entries = jdbc.queryForList(
-								                                                   "SELECT id,queue_sequence,status,reserved_at,claim_until,claimed_at,exchange_until,active_until "
-										                                                   + "FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? "
-										                                                   + "ORDER BY queue_sequence", tenant, target, oldEpoch);
+																				   "SELECT id,queue_sequence,status,reserved_at,claim_until,claimed_at,exchange_until,active_until "
+																						   + "FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? "
+																						   + "ORDER BY queue_sequence", tenant, target, oldEpoch);
 																		   throw new AssertionError(
-								                                                   "reservation is not the FIFO eligible head: expected="
-										                                                   + fifoHead + ", headStatus="
-										                                                   + fifoHeadStatus
-										                                                   + ", actual=" + reserved
-										                                                   + ", occupied=" + occupied()
-										                                                   + ", entries=" + entries);
+																				   "reservation is not the FIFO eligible head: expected="
+																						   + fifoHead + ", headStatus="
+																						   + fifoHeadStatus
+																						   + ", actual=" + reserved
+																						   + ", occupied=" + occupied()
+																						   + ", entries=" + entries);
 																	   }
 																   });
 				UUID fifoHead = jdbc.queryForObject(
@@ -2584,12 +2584,12 @@ class QueueMultiprocessIntegrationTest
 				assertThat(occupied()).isEqualTo(2);
 				var observedAt = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).toInstant();
 				System.out.println("TRAFFICGATE_CRASH_LEASE_RESULT lease_remaining_ms="
-						                   + Duration.between(stoppedAt, leaseUntil).toMillis()
-						                   + " first_lease_remaining_ms="
-						                   + Duration.between(stoppedAt, firstLeaseUntil).toMillis()
-						                   + " grace_ms=12000 after_cutoff_ms="
-						                   + Duration.between(cutoff, observedAt).toMillis() + " pre_cutoff_samples="
-						                   + samples);
+										   + Duration.between(stoppedAt, leaseUntil).toMillis()
+										   + " first_lease_remaining_ms="
+										   + Duration.between(stoppedAt, firstLeaseUntil).toMillis()
+										   + " grace_ms=12000 after_cutoff_ms="
+										   + Duration.between(cutoff, observedAt).toMillis() + " pre_cutoff_samples="
+										   + samples);
 			}
 			finally
 			{
@@ -2943,8 +2943,8 @@ class QueueMultiprocessIntegrationTest
 			{
 				QueueRedisKeys keys = QueueRedisKeys.of(tenant, name, 1);
 				redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence",
-				                                                  name.equals(target) ? "2" : fillTargets ? "3"
-				                                                                                          : "0", "recovery_id", UUID.randomUUID().toString()));
+																  name.equals(target) ? "2" : fillTargets ? "3"
+																										  : "0", "recovery_id", UUID.randomUUID().toString()));
 				if(fillTargets && !name.equals(target))
 				{
 					redis.opsForZSet().add(keys.waiting(), waitingIds.get(name).toString(), 2);
@@ -3076,7 +3076,7 @@ class QueueMultiprocessIntegrationTest
 			}
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			report.put("failure_type", failure.getClass().getSimpleName());
 			throw failure;
@@ -3374,7 +3374,7 @@ class QueueMultiprocessIntegrationTest
 			}
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			report.put("failure_type", failure.getClass().getSimpleName());
 			throw failure;
@@ -3429,8 +3429,8 @@ class QueueMultiprocessIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record LoadTarget(String owner,
-	                          String target,
-	                          UUID waiting)
+							  String target,
+							  UUID waiting)
 	{
 	}
 
@@ -3446,10 +3446,10 @@ class QueueMultiprocessIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record TenantSample(String owner,
-	                            Instant dbTime,
-	                            int unhealthy,
-	                            int changed,
-	                            long maxGapMillis)
+								Instant dbTime,
+								int unhealthy,
+								int changed,
+								long maxGapMillis)
 	{
 	}
 
@@ -3540,9 +3540,9 @@ class QueueMultiprocessIntegrationTest
 																				{
 																					Instant instant = java.time.OffsetDateTime.parse(line.substring(0, end)).toInstant();
 																					return !instant.isBefore(from)
-								                                                            && !instant.isAfter(until);
+																							&& !instant.isAfter(until);
 																				}
-					                                                            catch(java.time.format.DateTimeParseException ignored)
+																				catch(java.time.format.DateTimeParseException ignored)
 																				{
 																					return false;
 																				}
@@ -3595,7 +3595,7 @@ class QueueMultiprocessIntegrationTest
 																											  }
 																											  result.add(item);
 																										  }
-					                                                                                      catch(java.time.format.DateTimeParseException ignored)
+																										  catch(java.time.format.DateTimeParseException ignored)
 																										  {
 																										  }
 																									  });
@@ -3744,25 +3744,25 @@ class QueueMultiprocessIntegrationTest
 			throws Exception
 	{
 		Path jar = legacyJar == null ? Path.of("build/libs/trafficgate-0.0.1-SNAPSHOT.jar").toAbsolutePath()
-		                             : legacyJar.toAbsolutePath();
+									 : legacyJar.toAbsolutePath();
 		assertThat(jar).exists();
 		Path logs = Path.of("build/reports/trafficgate-load");
 		Files.createDirectories(logs);
 		List<String> args = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-jar", jar.toString(),
-		                                            "--server.port=" + port, "--server.address=127.0.0.1",
-		                                            "--spring.datasource.url="
-				                                            + db, "--spring.data.redis.host=127.0.0.1",
-		                                            "--spring.data.redis.port=" + redisPort,
-		                                            "--spring.data.redis.url=redis://127.0.0.1:" + redisPort,
-		                                            "--trafficgate.public.origin=" + (adminOrigin == null
-		                                                                              ? "https://gate.test"
-		                                                                              : adminOrigin), "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.health-validity-seconds=5",
-		                                            "--trafficgate.worker.delay-ms=" + delayMs,
-		                                            "--trafficgate.worker.tenants=" + configuredTenants,
-		                                            "--spring.task.scheduling.pool.size=" + schedulerThreads,
-		                                            "--trafficgate.health-monitor.enabled=" + healthMonitor,
-		                                            "--spring.datasource.hikari.data-source-properties.ApplicationName=trafficgate-"
-				                                            + name));
+													"--server.port=" + port, "--server.address=127.0.0.1",
+													"--spring.datasource.url="
+															+ db, "--spring.data.redis.host=127.0.0.1",
+													"--spring.data.redis.port=" + redisPort,
+													"--spring.data.redis.url=redis://127.0.0.1:" + redisPort,
+													"--trafficgate.public.origin=" + (adminOrigin == null
+																					  ? "https://gate.test"
+																					  : adminOrigin), "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.health-validity-seconds=5",
+													"--trafficgate.worker.delay-ms=" + delayMs,
+													"--trafficgate.worker.tenants=" + configuredTenants,
+													"--spring.task.scheduling.pool.size=" + schedulerThreads,
+													"--trafficgate.health-monitor.enabled=" + healthMonitor,
+													"--spring.datasource.hikari.data-source-properties.ApplicationName=trafficgate-"
+															+ name));
 		if(adminOrigin != null)
 		{
 			args.add("--trafficgate.admin.enabled=true");
@@ -3837,9 +3837,9 @@ class QueueMultiprocessIntegrationTest
 			Thread.sleep(100);
 		}
 		var clock = jdbc.queryForMap("SELECT state,clock_previous_state, "
-				                             + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds, "
-				                             + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS current_gap_seconds "
-				                             + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+											 + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds, "
+											 + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS current_gap_seconds "
+											 + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
 		throw new AssertionError("registration failed; statuses=" + statuses + "; clock=" + clock);
 	}
 
@@ -3855,8 +3855,8 @@ class QueueMultiprocessIntegrationTest
 	private HttpResponse<String> register(int port, String route, Visitor v) throws Exception
 	{
 		return send(uri(port, route, "/entries").header("Origin", "https://gate.test").header("Cookie",
-		                                                                                      v.cookie() + "; "
-				                                                                                      + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
+																							  v.cookie() + "; "
+																									  + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -3875,12 +3875,12 @@ class QueueMultiprocessIntegrationTest
 		for(int i = 0; i < 20; i++)
 		{
 			claimed = send(uri(port, route,
-			                   "/admissions/" + id + "/claim").header("Origin", "https://gate.test").header("Cookie",
-			                                                                                                v.cookie()
-					                                                                                                + "; "
-					                                                                                                + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).header("Idempotency-Key",
-			                                                                                                                                                                  "claim-"
-					                                                                                                                                                                  + id).POST(HttpRequest.BodyPublishers.noBody()).build());
+							   "/admissions/" + id + "/claim").header("Origin", "https://gate.test").header("Cookie",
+																											v.cookie()
+																													+ "; "
+																													+ v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).header("Idempotency-Key",
+																																											  "claim-"
+																																													  + id).POST(HttpRequest.BodyPublishers.noBody()).build());
 			if(claimed.statusCode() == 200)
 			{
 				break;
@@ -3890,8 +3890,8 @@ class QueueMultiprocessIntegrationTest
 		assertThat(claimed.statusCode()).isEqualTo(200);
 		String code = json.readTree(claimed.body()).path("data").path("code").asText();
 		var response = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json").header("Idempotency-Key",
-		                                                                                                                          "exchange-"
-				                                                                                                                          + id).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+																																  "exchange-"
+																																		  + id).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return code;
 	}
@@ -4357,8 +4357,8 @@ class QueueMultiprocessIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record Visitor(String cookie,
-	                       String csrfCookie,
-	                       String csrf)
+						   String csrfCookie,
+						   String csrf)
 	{
 	}
 
@@ -4372,8 +4372,8 @@ class QueueMultiprocessIntegrationTest
 	 * @version 1.0 2026-11-04
 	 */
 	private record Sample(long startMs,
-	                      long endMs,
-	                      int status)
+						  long endMs,
+						  int status)
 	{
 	}
 

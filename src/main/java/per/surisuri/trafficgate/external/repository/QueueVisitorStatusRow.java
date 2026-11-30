@@ -41,8 +41,8 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-03
  */
 public record QueueVisitorStatusRow(String visitorId,
-                                    String entryId,
-                                    String status,
-                                    Long position)
+									String entryId,
+									String status,
+									Long position)
 {
 }

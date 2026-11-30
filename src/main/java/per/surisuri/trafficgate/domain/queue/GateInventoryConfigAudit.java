@@ -50,9 +50,9 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 public record GateInventoryConfigAudit(UUID eventId,
-                                       long version,
-                                       List<String> slots,
-                                       EGateInventoryAuditActor actor,
+									   long version,
+									   List<String> slots,
+									   EGateInventoryAuditActor actor,
 									   Instant occurredAt)
 {
 }

@@ -398,7 +398,7 @@ class PresenceLeaseIntegrationTest
 				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) "
 						+ "VALUES (?,?,?,'visitor','ACTIVE',1,1,clock_timestamp()+interval '1 minute')", otherEntry, otherTenant, target);
 		jdbc.update("INSERT INTO presence_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,1,?,clock_timestamp()+interval '1 minute')", otherTenant, target, otherEntry, otherConnection);
+							+ "VALUES (?,?,?,1,?,clock_timestamp()+interval '1 minute')", otherTenant, target, otherEntry, otherConnection);
 		try
 		{
 			var mine = transactions.execute(status -> targets.list()).get(0);
@@ -446,7 +446,7 @@ class PresenceLeaseIntegrationTest
 													start.await();
 													presence.close(route, first, epoch, old);
 												}
-					                            finally
+												finally
 												{
 													TenantContext.clear();
 												}
@@ -460,7 +460,7 @@ class PresenceLeaseIntegrationTest
 														start.await();
 														other.open(route, first, epoch, replacement, 45);
 													}
-					                                finally
+													finally
 													{
 														TenantContext.clear();
 													}

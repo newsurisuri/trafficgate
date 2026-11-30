@@ -52,13 +52,13 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-08
  */
 public record GateInventoryRow(String slot,
-                               long totalReports,
-                               long recentReports,
-                               long recentPreserveDisabled,
+							   long totalReports,
+							   long recentReports,
+							   long recentPreserveDisabled,
 							   long recentWorkerConfigured,
-                               Timestamp lastSeenAt,
-                               long unexpectedRecentReports,
+							   Timestamp lastSeenAt,
+							   long unexpectedRecentReports,
 							   long recentWaitingLeasesDisabled,
-                               long recentWaitingLeasesUnknown)
+							   long recentWaitingLeasesUnknown)
 {
 }

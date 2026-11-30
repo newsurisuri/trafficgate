@@ -202,7 +202,7 @@ class QueueWorkerIntegrityCursorTest
 																			   {
 																				   Thread.sleep(10_000);
 																			   }
-			                                                                   catch(InterruptedException exception)
+																			   catch(InterruptedException exception)
 																			   {
 																				   Thread.currentThread().interrupt();
 																				   throw new IllegalStateException("started target was cancelled", exception);

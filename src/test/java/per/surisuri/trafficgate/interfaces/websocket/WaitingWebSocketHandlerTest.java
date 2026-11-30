@@ -529,10 +529,10 @@ class WaitingWebSocketHandlerTest
 			verify(session).close(CloseStatus.SERVER_ERROR);
 			assertThat(events.list.stream().map(ILoggingEvent::getFormattedMessage)).anyMatch(message -> message.contains("cause=lease_renew_failed"));
 			assertThat(events.list.stream().map(ILoggingEvent::getFormattedMessage)).noneMatch(message ->
-					                                                                                   message.contains("private-tenant")
-							                                                                                   || message.contains("private-target")
-							                                                                                   || message.contains("private failure detail")
-							                                                                                   || message.contains("visitor"));
+																									   message.contains("private-tenant")
+																											   || message.contains("private-target")
+																											   || message.contains("private failure detail")
+																											   || message.contains("visitor"));
 		}
 		finally
 		{
@@ -602,9 +602,9 @@ class WaitingWebSocketHandlerTest
 		when(leases.openIfWaiting(route, "visitor", 60)).thenReturn(Optional.of(lease));
 		when(leases.renew(route, 1, List.of(lease), 60)).thenReturn(List.of());
 		when(queue.statuses("target", List.of("visitor"))).thenReturn(Map.of("visitor", waiting), Map.of("visitor",
-		                                                                                                 promoted
-		                                                                                                 ? reserved
-		                                                                                                 : waiting));
+																										 promoted
+																										 ? reserved
+																										 : waiting));
 		when(routes.active(route)).thenReturn(true);
 		when(signer.verify("token")).thenReturn(route);
 		var handler = new WaitingWebSocketHandler(new ObjectMapper(), queue, routes, signer, leases, 10, 10, 30, 1000, true, 10000);

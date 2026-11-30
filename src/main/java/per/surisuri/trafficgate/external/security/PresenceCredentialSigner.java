@@ -231,7 +231,7 @@ public class PresenceCredentialSigner
 			}
 		}
 		catch(IOException |
-		      IllegalArgumentException exception)
+			  IllegalArgumentException exception)
 		{
 			throw invalid();
 		}

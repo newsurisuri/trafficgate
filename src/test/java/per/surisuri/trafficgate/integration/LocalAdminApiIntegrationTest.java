@@ -253,8 +253,8 @@ class LocalAdminApiIntegrationTest
 				assertThat(success.path("schema").isObject()).as(label + " success schema").isTrue();
 				assertThat(success.path("example").path("success").asBoolean()).as(label + " success example").isTrue();
 				boolean failureExample = operation.path("responses").properties().stream().filter(responseEntry -> responseEntry.getKey().startsWith("4")).map(responseEntry -> responseEntry.getValue().path("content").path("application/json").path("example")).anyMatch(example ->
-						                                                                                                                                                                                                                                                            example.has("success")
-								                                                                                                                                                                                                                                                            && !example.path("success").asBoolean(true));
+																																																																					example.has("success")
+																																																																							&& !example.path("success").asBoolean(true));
 				assertThat(failureExample).as(label + " failure example").isTrue();
 				if(path.getKey().startsWith("/api/v1/admin/"))
 				{
@@ -346,7 +346,7 @@ class LocalAdminApiIntegrationTest
 			assertThat(json.readTree(accepted.getResponse().getContentAsString()).path("data").path("matches").asBoolean()).isTrue();
 			assertThat(accepted.getResponse().getContentAsString()).doesNotContain(valid);
 			for(String invalid : List.of(signer.issue(foreignTenant, target, foreignRoute, java.time.Instant.now().plusSeconds(600)), signer.issue(TENANT, "other-target", route, java.time.Instant.now().plusSeconds(600)), signer.issue(TENANT, target, UUID.randomUUID(), java.time.Instant.now().plusSeconds(600)), signer.issue(TENANT, target, route, java.time.Instant.now().minusSeconds(1)),
-			                             valid.substring(0, valid.length() - 8) + "AAAAAAAA"))
+										 valid.substring(0, valid.length() - 8) + "AAAAAAAA"))
 			{
 				String body = json.writeValueAsString(java.util.Map.of("routeId", route, "routeToken", invalid));
 				mvc.perform(post(endpoint).header("Authorization", "Bearer "
@@ -380,7 +380,7 @@ class LocalAdminApiIntegrationTest
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'http://127.0.0.1:8787/landing')", TENANT, target, route);
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'before','ACTIVE',1,2,clock_timestamp()+interval '10 minutes')", UUID.randomUUID(), TENANT, target);
 		var initial = mvc.perform(get(endpoint).header("Authorization",
-		                                               "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+													   "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 		var baseline = json.readTree(initial.getResponse().getContentAsString()).path("data");
 		assertThat(baseline.path("currentEpoch").asLong()).isEqualTo(2);
 		assertThat(baseline.path("currentSequence").asLong()).isEqualTo(1);
@@ -388,42 +388,42 @@ class LocalAdminApiIntegrationTest
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=2 WHERE tenant_id=? AND target_id=?", TENANT, target);
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'after','ACTIVE',2,2,clock_timestamp()+interval '1 day')", UUID.randomUUID(), TENANT, target);
 		var filtered = mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                                              "Bearer "
-				                                                                                                                                              + TOKEN)).andExpect(status().isOk()).andReturn();
+																																					  "Bearer "
+																																							  + TOKEN)).andExpect(status().isOk()).andReturn();
 		var data = json.readTree(filtered.getResponse().getContentAsString()).path("data");
 		assertThat(data.path("activeCount").asLong()).isEqualTo(1);
 		assertThat(data.path("currentSequence").asLong()).isEqualTo(2);
 		assertThat(java.time.Instant.parse(data.path("latestActiveUntil").asText())).isBefore(java.time.Instant.now().plusSeconds(700));
 		jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND visitor_id='before'", TENANT, target);
 		var empty = mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                                           "Bearer "
-				                                                                                                                                           + TOKEN)).andExpect(status().isOk()).andReturn();
+																																				   "Bearer "
+																																						   + TOKEN)).andExpect(status().isOk()).andReturn();
 		assertThat(json.readTree(empty.getResponse().getContentAsString()).path("data").path("activeCount").asLong()).isZero();
 		mvc.perform(get(endpoint).param("baselineEpoch", "2").header("Authorization", "Bearer "
 				+ TOKEN)).andExpect(status().isBadRequest());
 		mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "-1").header("Authorization",
-		                                                                                                                                "Bearer "
-				                                                                                                                                + TOKEN)).andExpect(status().isBadRequest());
+																																		"Bearer "
+																																				+ TOKEN)).andExpect(status().isBadRequest());
 		mvc.perform(get(endpoint).param("routeId", UUID.randomUUID().toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                                           "Bearer "
-				                                                                                                                                           + TOKEN)).andExpect(status().isNotFound());
+																																				   "Bearer "
+																																						   + TOKEN)).andExpect(status().isNotFound());
 		mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "3").header("Authorization",
-		                                                                                                                               "Bearer "
-				                                                                                                                               + TOKEN)).andExpect(status().isConflict());
+																																	   "Bearer "
+																																			   + TOKEN)).andExpect(status().isConflict());
 		jdbc.update("UPDATE target_guard SET health_valid_until=NULL WHERE tenant_id=? AND target_id=?", TENANT, target);
 		mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                               "Bearer "
-				                                                                                                                               + TOKEN)).andExpect(status().isConflict());
+																																	   "Bearer "
+																																			   + TOKEN)).andExpect(status().isConflict());
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '2 minutes',clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", TENANT, target);
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=1 WHERE tenant_id=? AND target_id=?", TENANT, target);
 		mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                               "Bearer "
-				                                                                                                                               + TOKEN)).andExpect(status().isConflict());
+																																	   "Bearer "
+																																			   + TOKEN)).andExpect(status().isConflict());
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=2 WHERE tenant_id=? AND target_id=?", TENANT, target);
 		jdbc.update("UPDATE target_guard SET epoch=3,next_queue_sequence=0 WHERE tenant_id=? AND target_id=?", TENANT, target);
 		mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "2").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                               "Bearer "
-				                                                                                                                               + TOKEN)).andExpect(status().isConflict());
+																																	   "Bearer "
+																																			   + TOKEN)).andExpect(status().isConflict());
 	}
 
 	/**
@@ -442,7 +442,7 @@ class LocalAdminApiIntegrationTest
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'http://127.0.0.1:8787/landing')", TENANT, target, route);
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'old-waiter','WAITING',1,1)", UUID.randomUUID(), TENANT, target);
 		var before = mvc.perform(get(endpoint).header("Authorization",
-		                                              "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+													  "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 		assertThat(json.readTree(before.getResponse().getContentAsString()).path("data").path("currentSequence").asLong()).isEqualTo(1);
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=2 WHERE tenant_id=? AND target_id=?", TENANT, target);
 		jdbc.update(
@@ -450,8 +450,8 @@ class LocalAdminApiIntegrationTest
 						+ "(?,?,?,'new-visitor','ACTIVE',2,1,clock_timestamp()+interval '1 day')", UUID.randomUUID(), TENANT, target);
 		jdbc.update("UPDATE queue_entry SET status='ACTIVE',active_until=clock_timestamp()+interval '10 minutes' WHERE tenant_id=? AND target_id=? AND visitor_id='old-waiter'", TENANT, target);
 		var filtered = mvc.perform(get(endpoint).param("routeId", route.toString()).param("baselineEpoch", "1").param("baselineSequence", "1").header("Authorization",
-		                                                                                                                                              "Bearer "
-				                                                                                                                                              + TOKEN)).andExpect(status().isOk()).andReturn();
+																																					  "Bearer "
+																																							  + TOKEN)).andExpect(status().isOk()).andReturn();
 		var result = json.readTree(filtered.getResponse().getContentAsString()).path("data");
 		assertThat(result.path("activeCount").asLong()).isEqualTo(1);
 		assertThat(java.time.Instant.parse(result.path("latestActiveUntil").asText())).isBefore(java.time.Instant.now().plusSeconds(700));
@@ -482,7 +482,7 @@ class LocalAdminApiIntegrationTest
 			mvc.perform(get("/api/v1/admin/targets/nonexistent/session-deadlines").header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isNotFound());
 			var response = mvc.perform(get(endpoint).header("Authorization",
-			                                                "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+															"Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 			var result = json.readTree(response.getResponse().getContentAsString()).path("data");
 			assertThat(result.path("targetId").asText()).isEqualTo(target);
 			assertThat(result.path("activeCount").asLong()).isEqualTo(3);
@@ -491,14 +491,14 @@ class LocalAdminApiIntegrationTest
 			assertThat(java.time.Instant.parse(result.path("latestActiveUntil").asText())).isBefore(java.time.Instant.now().plusSeconds(700));
 			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND epoch=2 AND active_until IS NOT NULL", TENANT, target);
 			var missing = mvc.perform(get(endpoint).header("Authorization",
-			                                               "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+														   "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 			var missingResult = json.readTree(missing.getResponse().getContentAsString()).path("data");
 			assertThat(missingResult.path("activeCount").asLong()).isEqualTo(1);
 			assertThat(missingResult.path("missingDeadlineCount").asLong()).isEqualTo(1);
 			assertThat(missingResult.path("latestActiveUntil").isNull()).isTrue();
 			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND epoch=2", TENANT, target);
 			var empty = mvc.perform(get(endpoint).header("Authorization",
-			                                             "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+														 "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 			var emptyResult = json.readTree(empty.getResponse().getContentAsString()).path("data");
 			assertThat(emptyResult.path("activeCount").asLong()).isZero();
 			assertThat(emptyResult.path("latestActiveUntil").isNull()).isTrue();
@@ -535,15 +535,15 @@ class LocalAdminApiIntegrationTest
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url,expires_at) VALUES (?,?,?,'http://127.0.0.1:8787/landing',clock_timestamp()-interval '1 day'),(?,?,?,'http://127.0.0.1:8787/landing',clock_timestamp()-interval '1 day')", TENANT, target, route, foreignTenant, target, foreignRoute);
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'visitor','WAITING',1,1)", entry, TENANT, target);
 			mvc.perform(post("/api/v1/admin/targets/" + target
-					                 + "/routes/renew").header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isUnauthorized());
+									 + "/routes/renew").header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isUnauthorized());
 			mvc.perform(post("/api/v1/admin/targets/" + target + "/routes/renew").header("Authorization", "Bearer "
 					+ TOKEN).header("Origin", "http://attacker.test").contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isForbidden());
 			String foreignRequest = json.writeValueAsString(java.util.Map.of("routeId", foreignRoute));
 			mvc.perform(post("/api/v1/admin/targets/" + target + "/routes/renew").header("Authorization", "Bearer "
 					+ TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(foreignRequest)).andExpect(status().isNotFound());
 			var result = mvc.perform(post("/api/v1/admin/targets/" + target + "/routes/renew").header("Authorization",
-			                                                                                          "Bearer "
-					                                                                                          + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk()).andReturn();
+																									  "Bearer "
+																											  + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk()).andReturn();
 			var renewed = json.readTree(result.getResponse().getContentAsString()).path("data");
 			assertThat(renewed.path("extended").asBoolean()).isTrue();
 			assertThat(renewed.path("target").path("routeId").asText()).isEqualTo(route.toString());
@@ -552,9 +552,9 @@ class LocalAdminApiIntegrationTest
 			String waitingUrl = renewed.path("target").path("waitingUrl").asText();
 			assertThat(waitingUrl).isEqualTo(ORIGIN + "/" + target);
 			assertThat(mvc.perform(get("/"
-					                           + target)).andExpect(status().isOk()).andReturn().getResponse().getForwardedUrl()).isEqualTo("/waiting/index.html");
+											   + target)).andExpect(status().isOk()).andReturn().getResponse().getForwardedUrl()).isEqualTo("/waiting/index.html");
 			String token = json.readTree(mvc.perform(get("/api/v1/public-routes/"
-					                                             + target)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").asText();
+																 + target)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").asText();
 			assertThat(signer.verify(token).routeId()).isEqualTo(route);
 			assertThat(signer.verify(oldToken).routeId()).isEqualTo(route);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=? AND status='WAITING'", Integer.class, TENANT, target, entry)).isEqualTo(1);
@@ -563,8 +563,8 @@ class LocalAdminApiIntegrationTest
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='ROUTE_RENEW' AND route_id=?", Integer.class, TENANT, target, route)).isEqualTo(1);
 			assertThat(jdbc.queryForObject("SELECT route_old_expires_at < route_new_expires_at FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='ROUTE_RENEW' AND route_id=?", Boolean.class, TENANT, target, route)).isTrue();
 			var again = mvc.perform(post("/api/v1/admin/targets/" + target + "/routes/renew").header("Authorization",
-			                                                                                         "Bearer "
-					                                                                                         + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk()).andReturn();
+																									 "Bearer "
+																											 + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk()).andReturn();
 			assertThat(json.readTree(again.getResponse().getContentAsString()).path("data").path("extended").asBoolean()).isFalse();
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='ROUTE_RENEW'", Integer.class, TENANT, target)).isEqualTo(1);
 			jdbc.update("UPDATE public_gate_route SET expires_at=clock_timestamp()+interval '3 years' WHERE tenant_id=? AND target_id=? AND route_id=?", TENANT, target, route);
@@ -729,8 +729,8 @@ class LocalAdminApiIntegrationTest
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT, target)).isEqualTo(2);
 		String keyRequest = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
 		var issued = mvc.perform(post("/api/v1/admin/targets/" + target + "/service-keys").header("Authorization",
-		                                                                                          "Bearer "
-				                                                                                          + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(keyRequest)).andExpect(status().isOk()).andReturn();
+																								  "Bearer "
+																										  + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(keyRequest)).andExpect(status().isOk()).andReturn();
 		assertThat(json.readTree(issued.getResponse().getContentAsString()).path("data").path("serviceSecret").asText()).matches("[A-Za-z0-9_-]{43}");
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM target_service_key WHERE tenant_id = ? AND target_id = ? AND active", Integer.class, TENANT, target)).isEqualTo(2);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT, target)).isEqualTo(3);
@@ -830,8 +830,8 @@ class LocalAdminApiIntegrationTest
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?),(?,?,?)", TENANT, target, route, foreignTenant, target, foreignRoute);
 			mvc.perform(get("/api/v1/admin/target-pages")).andExpect(status().isUnauthorized());
 			var page = json.readTree(mvc.perform(get("/api/v1/admin/target-pages").param("targetPrefix", target).param("tenantId", foreignTenant).header("Authorization",
-			                                                                                                                                             "Bearer "
-					                                                                                                                                             + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").path("targets");
+																																						 "Bearer "
+																																								 + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").path("targets");
 			assertThat(page.size()).isEqualTo(1);
 			assertThat(page.get(0).path("recoveryRecheckRequired").isBoolean()).isTrue();
 			assertThat(page.get(0).path("recoveryRecheckRequired").asBoolean()).isFalse();
@@ -897,8 +897,8 @@ class LocalAdminApiIntegrationTest
 			mvc.perform(get("/api/v1/admin/clock-status").header("Authorization", "Bearer "
 					+ TOKEN).header("X-Forwarded-For", "203.0.113.7")).andExpect(status().isForbidden());
 			String response = mvc.perform(get("/api/v1/admin/clock-status").param("tenantId", otherTenant).header("Authorization",
-			                                                                                                      "Bearer "
-					                                                                                                      + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+																												  "Bearer "
+																														  + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			var statuses = json.readTree(response).path("data");
 			assertThat(statuses.size()).isEqualTo(1);
 			assertThat(statuses.get(0).path("targetId").asText()).isEqualTo(target);
@@ -942,7 +942,7 @@ class LocalAdminApiIntegrationTest
 			for(int i = 0; i < statuses.length; i++)
 			{
 				jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,claim_until,active_until) VALUES (?,?,?,?,?,?,2,clock_timestamp()-interval '1 minute',clock_timestamp()-interval '1 minute')", UUID.randomUUID(), TENANT, target,
-				            "visitor-" + i, statuses[i], i + 1);
+							"visitor-" + i, statuses[i], i + 1);
 			}
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,?,?,?,?)", UUID.randomUUID(), TENANT, target, "old", "WAITING", 1, 1);
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,?,?,?,?)", UUID.randomUUID(), foreignTenant, target, "foreign", "WAITING", 1, 2);
@@ -962,7 +962,7 @@ class LocalAdminApiIntegrationTest
 			assertThat(zeros.path("reserved").asLong()).isZero();
 			assertThat(zeros.path("active").asLong()).isZero();
 			mvc.perform(get("/api/v1/admin/queue-status").header("Authorization",
-			                                                     "Bearer " + TOKEN)).andExpect(status().isBadRequest());
+																 "Bearer " + TOKEN)).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/queue-status").header("Authorization", "Bearer "
 					+ TOKEN).param("targetId", "%")).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/queue-status").header("Authorization", "Bearer "
@@ -994,7 +994,7 @@ class LocalAdminApiIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,1001) AS n", TENANT, prefix);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", TENANT,
-			            prefix + "%");
+						prefix + "%");
 			String response = mvc.perform(get("/api/v1/admin/clock-status").header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			var statuses = json.readTree(response).path("data");
@@ -1044,9 +1044,9 @@ class LocalAdminApiIntegrationTest
 			assertThat(json.readTree(exact.getContentAsString()).path("data").size()).isEqualTo(1000);
 
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", TENANT,
-			            prefix + "inactive", foreignTenant, prefix + "foreign");
+						prefix + "inactive", foreignTenant, prefix + "foreign");
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,active) VALUES (?,?,?,false),(?,?,?,true)", TENANT,
-			            prefix + "inactive", UUID.randomUUID(), foreignTenant, prefix + "foreign", UUID.randomUUID());
+						prefix + "inactive", UUID.randomUUID(), foreignTenant, prefix + "foreign", UUID.randomUUID());
 			var scoped = mvc.perform(get("/api/v1/admin/targets").header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse();
 			assertThat(scoped.getHeader("X-TrafficGate-Targets-Truncated")).isEqualTo("false");
@@ -1054,7 +1054,7 @@ class LocalAdminApiIntegrationTest
 					prefix + "inactive", prefix + "foreign", foreignTenant);
 
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", TENANT,
-			            prefix + "0001", UUID.randomUUID());
+						prefix + "0001", UUID.randomUUID());
 			var duplicateRoute = mvc.perform(get("/api/v1/admin/targets").header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse();
 			assertThat(duplicateRoute.getHeader("X-TrafficGate-Targets-Truncated")).isEqualTo("true");
@@ -1062,9 +1062,9 @@ class LocalAdminApiIntegrationTest
 		finally
 		{
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id=?", foreignTenant,
-			            prefix + "foreign");
+						prefix + "foreign");
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id=?", foreignTenant,
-			            prefix + "foreign");
+						prefix + "foreign");
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id LIKE ?", TENANT, prefix + "%");
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", TENANT, prefix + "%");
 		}
@@ -1094,21 +1094,21 @@ class LocalAdminApiIntegrationTest
 			mvc.perform(get("/api/v1/admin/target-pages").param("afterTarget", target).header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/target-pages").param("afterTarget", "' OR true --").param("afterRoute", UUID.randomUUID().toString()).header("Authorization",
-			                                                                                                                                            "Bearer "
-					                                                                                                                                            + TOKEN)).andExpect(status().isBadRequest());
+																																						"Bearer "
+																																								+ TOKEN)).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/target-pages").param("afterTarget", target).param("afterRoute", "invalid").header("Authorization",
-			                                                                                                                 "Bearer "
-					                                                                                                                 + TOKEN)).andExpect(status().isBadRequest());
+																															 "Bearer "
+																																	 + TOKEN)).andExpect(status().isBadRequest());
 			String first = mvc.perform(get("/api/v1/admin/target-pages").param("tenantId", otherTenant).header("Authorization",
-			                                                                                                   "Bearer "
-					                                                                                                   + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+																											   "Bearer "
+																													   + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			assertThat(first).doesNotContain(otherTenant, otherTarget);
 			var page = json.readTree(first).path("data");
 			assertThat(page.path("targets").size()).isEqualTo(20);
 			var cursor = page.path("nextCursor");
 			String second = mvc.perform(get("/api/v1/admin/target-pages").param("afterTarget", cursor.path("targetId").asText()).param("afterRoute", cursor.path("routeId").asText()).header("Authorization",
-			                                                                                                                                                                                 "Bearer "
-					                                                                                                                                                                                 + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+																																															 "Bearer "
+																																																	 + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			var secondPage = json.readTree(second).path("data");
 			assertThat(secondPage.path("targets").size()).isEqualTo(5);
 			assertThat(secondPage.path("nextCursor").isNull()).isTrue();
@@ -1118,23 +1118,23 @@ class LocalAdminApiIntegrationTest
 			assertThat(routeIds).containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 25).mapToObj(index -> new UUID(0, index)).toList());
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id=? AND route_id=?", TENANT, target, new UUID(0, 20));
 			String afterDeletedCursor = mvc.perform(get("/api/v1/admin/target-pages").param("afterTarget", cursor.path("targetId").asText()).param("afterRoute", cursor.path("routeId").asText()).header("Authorization",
-			                                                                                                                                                                                             "Bearer "
-					                                                                                                                                                                                             + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+																																																		 "Bearer "
+																																																				 + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			assertThat(json.readTree(afterDeletedCursor).path("data").path("targets").size()).isEqualTo(5);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", TENANT, target, new UUID(0, 20));
 			String selected = mvc.perform(get("/api/v1/admin/clock-status").param("targetId", target, target, otherTarget).header("Authorization",
-			                                                                                                                      "Bearer "
-					                                                                                                                      + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+																																  "Bearer "
+																																		  + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 			assertThat(json.readTree(selected).path("data").size()).isEqualTo(1);
 			assertThat(selected).doesNotContain(otherTarget);
 			mvc.perform(get("/api/v1/admin/clock-status").param("targetId", java.util.stream.IntStream.range(0, 21).mapToObj(i -> "target-"
 					+ i).toArray(String[]::new)).header("Authorization",
-			                                            "Bearer " + TOKEN)).andExpect(status().isBadRequest());
+														"Bearer " + TOKEN)).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/clock-status").param("targetId", "").header("Authorization", "Bearer "
 					+ TOKEN)).andExpect(status().isBadRequest());
 			mvc.perform(get("/api/v1/admin/clock-status").param("targetId", "x".repeat(129)).header("Authorization",
-			                                                                                        "Bearer "
-					                                                                                        + TOKEN)).andExpect(status().isBadRequest());
+																									"Bearer "
+																											+ TOKEN)).andExpect(status().isBadRequest());
 			for(int index = 21; index <= 25; index++)
 			{
 				jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id=? AND route_id=?", TENANT, target, new UUID(0, index));
@@ -1168,21 +1168,21 @@ class LocalAdminApiIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,25) AS n", TENANT, prefix);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", TENANT,
-			            "search%" + marker + "%");
+						"search%" + marker + "%");
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1),(?,?,1)", TENANT, lookalike, TENANT, inactive, otherTenant,
-			            prefix + "foreign");
+						prefix + "foreign");
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,active) VALUES (?,?,?,true),(?,?,?,false),(?,?,?,true)", TENANT, lookalike, UUID.randomUUID(), TENANT, inactive, UUID.randomUUID(), otherTenant,
-			            prefix + "foreign", UUID.randomUUID());
+						prefix + "foreign", UUID.randomUUID());
 			var first = json.readTree(mvc.perform(get("/api/v1/admin/target-pages").param("targetPrefix", prefix).param("tenantId", otherTenant).header("Authorization",
-			                                                                                                                                            "Bearer "
-					                                                                                                                                            + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+																																						"Bearer "
+																																								+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			assertThat(first.path("targets").size()).isEqualTo(20);
 			var results = new java.util.ArrayList<String>();
 			first.path("targets").forEach(item -> results.add(item.path("targetId").asText()));
 			var cursor = first.path("nextCursor");
 			var second = json.readTree(mvc.perform(get("/api/v1/admin/target-pages").param("targetPrefix", prefix).param("afterTarget", cursor.path("targetId").asText()).param("afterRoute", cursor.path("routeId").asText()).header("Authorization",
-			                                                                                                                                                                                                                          "Bearer "
-					                                                                                                                                                                                                                          + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+																																																									  "Bearer "
+																																																											  + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			second.path("targets").forEach(item -> results.add(item.path("targetId").asText()));
 			assertThat(results).hasSize(25).doesNotHaveDuplicates().allMatch(id -> id.startsWith(prefix));
 			assertThat(results).doesNotContain(lookalike, inactive, prefix + "foreign");
@@ -1193,8 +1193,8 @@ class LocalAdminApiIntegrationTest
 			assertThat(exact.path("targets").size()).isEqualTo(1);
 			assertThat(exact.path("targets").get(0).path("targetId").asText()).isEqualTo(prefix + "0025");
 			var differentCase = json.readTree(mvc.perform(get("/api/v1/admin/target-pages").param("targetPrefix", prefix.toUpperCase(java.util.Locale.ROOT)).header("Authorization",
-			                                                                                                                                                        "Bearer "
-					                                                                                                                                                        + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+																																									"Bearer "
+																																											+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			assertThat(differentCase.path("targets").isEmpty()).isTrue();
 			for(String invalid : List.of("%", "!", "' OR true --", "x".repeat(129)))
 			{
@@ -1203,17 +1203,17 @@ class LocalAdminApiIntegrationTest
 																											+ TOKEN)).andExpect(status().isBadRequest());
 			}
 			mvc.perform(get("/api/v1/admin/target-pages").param("targetPrefix", prefix).param("afterTarget", lookalike).param("afterRoute", UUID.randomUUID().toString()).header("Authorization",
-			                                                                                                                                                                     "Bearer "
-					                                                                                                                                                                     + TOKEN)).andExpect(status().isBadRequest());
+																																												 "Bearer "
+																																														 + TOKEN)).andExpect(status().isBadRequest());
 		}
 		finally
 		{
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id LIKE ?", TENANT,
-			            "search%" + marker + "%");
+						"search%" + marker + "%");
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", TENANT,
-			            "search%" + marker + "%");
+						"search%" + marker + "%");
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id=?", otherTenant,
-			            prefix + "foreign");
+						prefix + "foreign");
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id=?", otherTenant, prefix + "foreign");
 		}
 	}
@@ -1286,8 +1286,8 @@ class LocalAdminApiIntegrationTest
 					+ TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			assertThat(first.path("events").size()).isEqualTo(50);
 			var second = json.readTree(mvc.perform(get(path).param("before", first.path("nextBefore").asText()).header("Authorization",
-			                                                                                                           "Bearer "
-					                                                                                                           + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+																													   "Bearer "
+																															   + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			assertThat(second.path("events").size()).isEqualTo(12);
 			assertThat(second.path("nextBefore").isNull()).isTrue();
 			var ids = new java.util.HashSet<String>();
@@ -1297,8 +1297,8 @@ class LocalAdminApiIntegrationTest
 			assertThat(second.path("events").get(11).path("serviceId").isNull()).isTrue();
 			assertThat(second.path("events").get(11).path("keyId").isNull()).isTrue();
 			var foreignPage = json.readTree(mvc.perform(get(path).param("before", foreignCursor.toString()).header("Authorization",
-			                                                                                                       "Bearer "
-					                                                                                                       + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+																												   "Bearer "
+																														   + TOKEN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
 			assertThat(foreignPage.path("events").size()).isZero();
 		}
 		finally
@@ -1408,14 +1408,14 @@ class LocalAdminApiIntegrationTest
 																									  throw new IllegalStateException("test timed out");
 																								  }
 																							  }
-						                                                                      catch(InterruptedException exception)
+																							  catch(InterruptedException exception)
 																							  {
 																								  Thread.currentThread().interrupt();
 																								  throw new IllegalStateException(exception);
 																							  }
 																						  });
 													}
-				                                    finally
+													finally
 													{
 														TenantContext.clear();
 													}
@@ -1429,7 +1429,7 @@ class LocalAdminApiIntegrationTest
 												  revokeStarted.countDown();
 												  adminTargets.revokeServiceKey(target, route, "freetour", key);
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }
@@ -1559,8 +1559,8 @@ class LocalAdminApiIntegrationTest
 		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", TENANT, target, "freetour", "legacy-key", digest("synthetic legacy secret"));
 		String request = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
 		mvc.perform(post("/api/v1/admin/targets/" + target + "/service-keys/legacy-key/revoke").header("Authorization",
-		                                                                                               "Bearer "
-				                                                                                               + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
+																									   "Bearer "
+																											   + TOKEN).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
 		assertThat(jdbc.queryForObject("SELECT active FROM target_service_key WHERE tenant_id=? AND target_id=? AND key_id='legacy-key'", Boolean.class, TENANT, target)).isFalse();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='KEY_REVOKE' AND landing_url IS NULL", Integer.class, TENANT, target)).isEqualTo(1);
 	}

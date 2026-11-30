@@ -158,7 +158,7 @@ public class QueueStateRepository
 		}
 		var row = mapper.healthSnapshot(tenantId, targetId, epoch, capacity);
 		return new QueueHealthSnapshot(row.waitingHead() == null ? null
-		                                                         : UUID.fromString(row.waitingHead()), row.hasDueWork(), row.hasCapacity(), row.observedAt().toInstant());
+																 : UUID.fromString(row.waitingHead()), row.hasDueWork(), row.hasCapacity(), row.observedAt().toInstant());
 	}
 
 	/**
@@ -250,9 +250,9 @@ public class QueueStateRepository
 		UUID entryId = UUID.randomUUID();
 		requireOne(mapper.advance(tenantId, targetId, guard.epoch(), 1));
 		requireOne(mapper.insertEntry(tenantId, targetId, visitorId, entryId.toString(), guard.epoch(),
-		                              guard.nextQueueSequence() + 1));
+									  guard.nextQueueSequence() + 1));
 		insertOperation(tenantId, targetId, guard, entryId.toString(),
-		                guard.nextQueueSequence() + 1, EQueueOperationType.ENQUEUE);
+						guard.nextQueueSequence() + 1, EQueueOperationType.ENQUEUE);
 		return entryId;
 	}
 
@@ -369,7 +369,7 @@ public class QueueStateRepository
 	private static String operationDigest(String id, String entryId, long epoch, long operationSequence, long queueSequence, EQueueOperationType operation)
 	{
 		return digest(id + ":" + entryId + ":" + epoch + ":" + operationSequence + ":" + queueSequence + ":"
-				              + operation.name());
+							  + operation.name());
 	}
 
 	/**

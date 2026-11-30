@@ -44,9 +44,9 @@ import java.util.UUID;
  * @version 1.0 2026-11-06
  */
 public record AdminServiceKeyAuditEvent(UUID id,
-                                        Instant createdAt,
-                                        EAdminAuditAction action,
-                                        String serviceId,
+										Instant createdAt,
+										EAdminAuditAction action,
+										String serviceId,
 										String keyId)
 {
 }

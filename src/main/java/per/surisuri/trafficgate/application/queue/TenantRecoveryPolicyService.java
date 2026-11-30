@@ -65,8 +65,8 @@ public class TenantRecoveryPolicyService
 	 * @version 1.0 2026-11-08
 	 */
 	public record View(boolean active,
-	                   Instant activatedAt,
-	                   boolean localPreserveEnabled,
+					   Instant activatedAt,
+					   boolean localPreserveEnabled,
 					   TenantRecoveryPolicy.Audit audit)
 	{
 	}

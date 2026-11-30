@@ -143,7 +143,7 @@ public class WaitingIngressObservation
 	 * @version 1.0 2026-11-09
 	 */
 	public record AdminView(boolean available,
-	                        Metrics metrics)
+							Metrics metrics)
 	{
 	}
 
@@ -160,11 +160,11 @@ public class WaitingIngressObservation
 	 * @version 1.0 2026-11-09
 	 */
 	public record Metrics(UUID observationId,
-	                      Instant since,
-	                      boolean enabled,
-	                      boolean alternateConfigured,
+						  Instant since,
+						  boolean enabled,
+						  boolean alternateConfigured,
 						  long primaryAccepted,
-	                      long alternateAccepted)
+						  long alternateAccepted)
 	{
 	}
 }

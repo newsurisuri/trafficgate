@@ -147,7 +147,7 @@ class QueueCoordinatorIntegrationTest
 		targetId = UUID.randomUUID().toString();
 		keys = QueueRedisKeys.of(tenantId, targetId, 1);
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity, health_valid_until) "
-				            + "VALUES (?, ?, 1, clock_timestamp() + interval '10 minutes')", tenantId, targetId);
+							+ "VALUES (?, ?, 1, clock_timestamp() + interval '10 minutes')", tenantId, targetId);
 		redis.opsForHash().put(keys.metadata(), "epoch", "1");
 		redis.opsForHash().put(keys.metadata(), "applied_sequence", "0");
 		redis.opsForHash().put(keys.metadata(), "initialized", "1");
@@ -467,7 +467,7 @@ class QueueCoordinatorIntegrationTest
 
 		assertThatThrownBy(() -> coordinator.promoteNext(targetId)).isInstanceOf(IllegalStateException.class);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? "
-				                               + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isZero();
+											   + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isZero();
 	}
 
 	/**
@@ -651,7 +651,7 @@ class QueueCoordinatorIntegrationTest
 	void expiredHealthOrOtherTenantCannotRegister()
 	{
 		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() - interval '1 second' "
-				            + "WHERE tenant_id = ? AND target_id = ?", tenantId, targetId);
+							+ "WHERE tenant_id = ? AND target_id = ?", tenantId, targetId);
 		assertThatThrownBy(() -> coordinator.register(targetId, "visitor-a")).isInstanceOf(IllegalStateException.class);
 		TenantContext.set(UUID.randomUUID().toString());
 		assertThatThrownBy(() -> coordinator.register(targetId, "visitor-a")).isInstanceOf(IllegalStateException.class);
@@ -728,7 +728,7 @@ class QueueCoordinatorIntegrationTest
 		}
 		assertThat(coordinator.promoteNext(targetId)).isEmpty();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? "
-				                               + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isEqualTo(10);
+											   + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isEqualTo(10);
 		assertThat(redis.opsForZSet().size(keys.waiting())).isEqualTo(90);
 		coordinator.register(targetId, "overflow");
 		coordinator.dispatchNext(targetId);
@@ -858,7 +858,7 @@ class QueueCoordinatorIntegrationTest
 				Optional<UUID> secondValue = resultOrPending(secondResult);
 				assertThat(java.util.stream.Stream.of(firstValue, secondValue).flatMap(Optional::stream).toList()).containsExactly(first);
 				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? "
-						                               + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isEqualTo(1);
+													   + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isEqualTo(1);
 				coordinator.dispatchNext(targetId);
 				assertThat(coordinator.promoteNext(targetId)).isEmpty();
 			}
@@ -901,7 +901,7 @@ class QueueCoordinatorIntegrationTest
 			coordinator.dispatchNext(targetId);
 			assertThat(coordinator.register(targetId, "same-visitor")).isEqualTo(successful.get(0));
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? "
-					                               + "AND visitor_id = 'same-visitor' AND status = 'WAITING'", Integer.class, tenantId, targetId)).isEqualTo(1);
+												   + "AND visitor_id = 'same-visitor' AND status = 'WAITING'", Integer.class, tenantId, targetId)).isEqualTo(1);
 		}
 		finally
 		{
@@ -921,7 +921,7 @@ class QueueCoordinatorIntegrationTest
 	private void assertStoredOperation(UUID entry, long operationSequence, String type) throws Exception
 	{
 		var row = jdbc.queryForMap("SELECT id::text AS id, operation, payload_digest FROM queue_outbox "
-				                           + "WHERE tenant_id = ? AND target_id = ? AND operation_sequence = ?", tenantId, targetId, operationSequence);
+										   + "WHERE tenant_id = ? AND target_id = ? AND operation_sequence = ?", tenantId, targetId, operationSequence);
 		assertThat(row.get("operation")).isEqualTo(type);
 		String payload = row.get("id") + ":" + entry + ":1:" + operationSequence + ":1:" + type;
 		String expected = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));

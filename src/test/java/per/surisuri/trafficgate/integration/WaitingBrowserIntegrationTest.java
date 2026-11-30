@@ -286,7 +286,7 @@ class WaitingBrowserIntegrationTest
 		targetPort = freePort();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)", tenant, target, route,
-		            "http://127.0.0.1:" + targetPort + "/trafficgate/landing");
+					"http://127.0.0.1:" + targetPort + "/trafficgate/landing");
 		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "freetour", "key-1", digest(SECRET));
 		worker.runTenantOnce(tenant);
 		routeToken = signer.issue(tenant, target, route, Instant.now().plusSeconds(600));
@@ -366,19 +366,19 @@ class WaitingBrowserIntegrationTest
 			for(String key : List.of(primary, alternate))
 			{
 				var request = HttpRequest.newBuilder(URI.create(origin + "/api/v1/gates/" + routeToken
-						                                                + "/visitor")).header("X-TrafficGate-Ingress-Token", key).build();
+																		+ "/visitor")).header("X-TrafficGate-Ingress-Token", key).build();
 				assertThat(http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
 			}
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("ingress-admin-chrome"), origin
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("ingress-admin-chrome"), origin
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/", gatePort)))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#waiting-ingress-status').textContent.includes('보조 키 통과 1건')").equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#waiting-ingress-status').textContent")).contains("보조 키 설정됨", "주 키 통과 1건", "보조 키 통과 1건").doesNotContain(primary, alternate, digest(primary), digest(alternate));
 				dev.evaluate("window.originalIngressFetch=window.fetch; window.fetch=(...args)=>window.originalIngressFetch(...args).then(r=>String(args[0]).endsWith('/waiting-ingress')?new Promise(resolve=>{window.releaseIngress=()=>resolve(r)}):r); document.querySelector('#gate-instances-refresh').click(); 'ok'");
@@ -419,7 +419,7 @@ class WaitingBrowserIntegrationTest
 			testProxy = builder.start();
 			String publicPath = "/api/v1/gates/" + routeToken + "/visitor";
 			assertThat(http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + gatePort
-					                                                       + publicPath)).build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+																		   + publicPath)).build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
 			AtomicInteger proxyStatus = new AtomicInteger(-1);
 			try
 			{
@@ -428,10 +428,10 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  proxyStatus.set(http.send(HttpRequest.newBuilder(URI.create(proxyOrigin
-								                                                                  + publicPath)).version(HttpClient.Version.HTTP_1_1).header("X-TrafficGate-Ingress-Token", "invalid-from-client").build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+																								  + publicPath)).version(HttpClient.Version.HTTP_1_1).header("X-TrafficGate-Ingress-Token", "invalid-from-client").build(), HttpResponse.BodyHandlers.discarding()).statusCode());
 							  return proxyStatus.get() == 200;
 						  }
-					      catch(Exception e)
+						  catch(Exception e)
 						  {
 							  return false;
 						  }
@@ -446,10 +446,10 @@ class WaitingBrowserIntegrationTest
 			}
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("ingress-chrome"),
-			                             proxyOrigin + "/waiting/index.html?route="
-					                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("ingress-chrome"),
+										 proxyOrigin + "/waiting/index.html?route="
+												 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 			{
 				try
@@ -574,20 +574,20 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  return http.send(HttpRequest.newBuilder(URI.create(proxyOrigin
-								                                                         + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-								      == 200;
+																						 + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+									  == 200;
 						  }
-					      catch(Exception ignored)
+						  catch(Exception ignored)
 						  {
 							  return false;
 						  }
 					  });
 				String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 				browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-				                             "--remote-debugging-port=" + debugPort,
-				                             "--user-data-dir=" + temporary.resolve("redis-crash-chrome"),
-				                             proxyOrigin + "/waiting/index.html?route="
-						                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+											 "--remote-debugging-port=" + debugPort,
+											 "--user-data-dir=" + temporary.resolve("redis-crash-chrome"),
+											 proxyOrigin + "/waiting/index.html?route="
+													 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 				try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 				{
 					await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
@@ -608,9 +608,9 @@ class WaitingBrowserIntegrationTest
 					catch(AssertionError failure)
 					{
 						throw new AssertionError("redis state diagnostic=" + jdbc.queryForMap("SELECT state,epoch,"
-								                                                                      + "COALESCE(health_valid_until>clock_timestamp(),false) AS health_valid,"
-								                                                                      + "clock_timestamp() BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds' AS clock_valid "
-								                                                                      + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target), failure);
+																									  + "COALESCE(health_valid_until>clock_timestamp(),false) AS health_valid,"
+																									  + "clock_timestamp() BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds' AS clock_valid "
+																									  + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target), failure);
 					}
 					await(() -> dev.evaluate("document.querySelector('#message')?.textContent").contains("대기 정보를 다시 확인"));
 					assertThat(targetAdmissionRequest(gatePort, active, "verify")).isEqualTo(503);
@@ -705,20 +705,20 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return http.send(HttpRequest.newBuilder(URI.create(proxyOrigin
-							                                                         + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-							      == 200;
+																					 + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+								  == 200;
 					  }
-				      catch(Exception ignored)
+					  catch(Exception ignored)
 					  {
 						  return false;
 					  }
 				  });
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("ingress-rotation-chrome"),
-			                             proxyOrigin + "/waiting/index.html?route="
-					                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("ingress-rotation-chrome"),
+										 proxyOrigin + "/waiting/index.html?route="
+												 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 			{
 				try
@@ -937,10 +937,10 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port
-							                                                         + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-							      == 200;
+																					 + "/waiting/index.html")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+								  == 200;
 					  }
-				      catch(Exception ignored)
+					  catch(Exception ignored)
 					  {
 						  return false;
 					  }
@@ -976,7 +976,7 @@ class WaitingBrowserIntegrationTest
 			};
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			stop(process);
 			throw failure;
@@ -994,7 +994,7 @@ class WaitingBrowserIntegrationTest
 	{
 		var request = HttpRequest.newBuilder(URI.create(
 				"http://127.0.0.1:" + port + "/api/v1/admin/waiting-ingress")).header("Authorization",
-		                                                                              "Bearer " + ADMIN_TOKEN).build();
+																					  "Bearer " + ADMIN_TOKEN).build();
 		var response = http.send(request, HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body()).path("data").path("metrics");
@@ -1013,10 +1013,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		String debuggerUrl = waitForPage(debugPort, "/waiting/");
 		try(DevTools dev = new DevTools(debuggerUrl))
 		{
@@ -1075,7 +1075,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("performance.getEntriesByType('navigation')[0]?.type").equals("reload");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1102,7 +1102,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("document.body.innerText").contains("이용이 종료되었습니다");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1202,10 +1202,10 @@ class WaitingBrowserIntegrationTest
 				  try
 				  {
 					  return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort
-						                                                         + "/styles.css")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-						      == 200;
+																				 + "/styles.css")).version(HttpClient.Version.HTTP_1_1).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+							  == 200;
 				  }
-			      catch(Exception ignored)
+				  catch(Exception ignored)
 				  {
 					  return false;
 				  }
@@ -1226,8 +1226,8 @@ class WaitingBrowserIntegrationTest
 				  {
 					  JsonNode current = localProxyStatus(proxyControlPort, controlSecret);
 					  return current.path("processId").asText().equals(processId)
-						      && current.path("revision").asLong() == drainedRevision
-						      && current.path("nodes").get(0).path("state").asText().equals("drained");
+							  && current.path("revision").asLong() == drainedRevision
+							  && current.path("nodes").get(0).path("state").asText().equals("drained");
 				  });
 			stop(freetour);
 			freetour = null;
@@ -1238,9 +1238,9 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return dev.evaluate("typeof window.beforeLocalDrainReload === 'undefined'").equals("true")
-							      && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
+								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1324,10 +1324,10 @@ class WaitingBrowserIntegrationTest
 				  try
 				  {
 					  return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort
-						                                                         + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-						      == 200;
+																				 + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+							  == 200;
 				  }
-			      catch(Exception ignored)
+				  catch(Exception ignored)
 				  {
 					  return false;
 				  }
@@ -1354,9 +1354,9 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return firstBrowser.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
-							      && firstBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
+								  && firstBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1435,9 +1435,9 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  return newBrowser.evaluate("typeof window.beforeRetirementReload === 'undefined'").equals("true")
-								      && newBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
+									  && newBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 						  }
-					      catch(IllegalStateException ignored)
+						  catch(IllegalStateException ignored)
 						  {
 							  return false;
 						  }
@@ -1471,10 +1471,10 @@ class WaitingBrowserIntegrationTest
 				  try
 				  {
 					  return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort
-						                                                         + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-						      == 200;
+																				 + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+							  == 200;
 				  }
-			      catch(Exception ignored)
+				  catch(Exception ignored)
 				  {
 					  return false;
 				  }
@@ -1492,9 +1492,9 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return dev.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
-							      && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
+								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1537,9 +1537,9 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return dev.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
-							      && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
+								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1573,9 +1573,9 @@ class WaitingBrowserIntegrationTest
 			String origin = "http://127.0.0.1:" + GATE_PORT;
 			String body = json.writeValueAsString(java.util.Map.of("routeId", route));
 			var renewed = http.send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/admin/targets/" + target
-					                                                          + "/routes/renew")).timeout(Duration.ofSeconds(5)).header("Authorization",
-			                                                                                                                            "Bearer "
-					                                                                                                                            + ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+																			  + "/routes/renew")).timeout(Duration.ofSeconds(5)).header("Authorization",
+																																		"Bearer "
+																																				+ ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
 			assertThat(renewed.statusCode()).isEqualTo(200);
 			URI waiting = URI.create(json.readTree(renewed.body()).path("data").path("target").path("waitingUrl").asText());
 			String current = java.net.URLDecoder.decode(waiting.getRawQuery().substring("route=".length()), StandardCharsets.UTF_8);
@@ -1586,14 +1586,14 @@ class WaitingBrowserIntegrationTest
 				Thread.sleep(1_000);
 			}
 			var expired = http.send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/gates/" + previous
-					                                                          + "/visitor")).GET().build(), HttpResponse.BodyHandlers.discarding());
+																			  + "/visitor")).GET().build(), HttpResponse.BodyHandlers.discarding());
 			assertThat(expired.statusCode()).isNotEqualTo(200);
 
 			browserCreatedTarget = UUID.randomUUID().toString();
 			UUID otherRoute = UUID.randomUUID();
 			jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, browserCreatedTarget);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)", tenant, browserCreatedTarget, otherRoute,
-			            "http://127.0.0.1:" + targetPort + "/trafficgate/landing");
+						"http://127.0.0.1:" + targetPort + "/trafficgate/landing");
 			jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, browserCreatedTarget, "freetour", "key-1", digest(SECRET));
 			worker.runTenantOnce(tenant);
 			String wrongTarget = signer.issue(tenant, browserCreatedTarget, otherRoute, Instant.now().plusSeconds(600));
@@ -1607,7 +1607,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("document.body.innerText").contains("Access denied");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1628,7 +1628,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1655,10 +1655,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("rotation-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("rotation-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
@@ -1685,8 +1685,8 @@ class WaitingBrowserIntegrationTest
 			String adminPath = adminOrigin + "/api/v1/admin/targets/" + target + "/service-keys";
 			String request = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
 			var issued = http.send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(5)).header("Authorization",
-			                                                                                                           "Bearer "
-					                                                                                                           + ADMIN_TOKEN).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build(), HttpResponse.BodyHandlers.ofString());
+																													   "Bearer "
+																															   + ADMIN_TOKEN).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build(), HttpResponse.BodyHandlers.ofString());
 			assertThat(issued.statusCode()).isEqualTo(200);
 			var replacement = json.readTree(issued.body()).path("data");
 			String replacementId = replacement.path("keyId").asText(), replacementSecret = replacement.path("serviceSecret").asText();
@@ -1701,7 +1701,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("typeof window.__rotationBeforeReload === 'undefined'").equals("true");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1722,7 +1722,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("document.body.innerText").contains("Traffic Gate unavailable");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1739,7 +1739,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
-				      catch(IllegalStateException ignored)
+					  catch(IllegalStateException ignored)
 					  {
 						  return false;
 					  }
@@ -1803,7 +1803,7 @@ class WaitingBrowserIntegrationTest
 						  {
 							  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 						  }
-					      catch(IllegalStateException ignored)
+						  catch(IllegalStateException ignored)
 						  {
 							  return false;
 						  }
@@ -1858,7 +1858,7 @@ class WaitingBrowserIntegrationTest
 						  {
 							  return dev.evaluate("document.body.innerText").contains("Access denied");
 						  }
-					      catch(IllegalStateException ignored)
+						  catch(IllegalStateException ignored)
 						  {
 							  return false;
 						  }
@@ -1881,15 +1881,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("admin-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("admin-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('미적용')").equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#recovery-policy-gate').textContent")).contains("꺼짐", "전체 Gate");
@@ -1923,8 +1923,8 @@ class WaitingBrowserIntegrationTest
 			assertThat(dev.evaluate("document.querySelector('#targets ol img') === null")).isEqualTo("true");
 			browserCreatedTarget = "created-" + UUID.randomUUID();
 			dev.evaluate("document.querySelector('#create-form [name=targetId]').value='" + browserCreatedTarget + "'; "
-					             + "document.querySelector('#create-form [name=landingUrl]').value='http://127.0.0.1:8787/trafficgate/landing'; "
-					             + "document.querySelector('#create-form').requestSubmit(); 'ok'");
+								 + "document.querySelector('#create-form [name=landingUrl]').value='http://127.0.0.1:8787/trafficgate/landing'; "
+								 + "document.querySelector('#create-form').requestSubmit(); 'ok'");
 			await(() -> jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, browserCreatedTarget)
 					== 1);
 			await(() -> dev.evaluate("document.querySelector('#secret-output').textContent.includes('서비스 키:')").equals("true"));
@@ -1954,15 +1954,15 @@ class WaitingBrowserIntegrationTest
 			int debugPort = freePort();
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("instances-chrome"),
-			                             "http://127.0.0.1:" + GATE_PORT
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("instances-chrome"),
+										 "http://127.0.0.1:" + GATE_PORT
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#gate-instances .gate-instance').length").equals("3"));
 				assertThat(dev.evaluate("document.querySelector('#gate-instances').textContent")).contains("30초 이내 보고됨", "최근 보고 확인 불가", "대기 연결 리스 켜짐", "대기 연결 리스 꺼짐", "대기 연결 리스 알 수 없음", "작업 성공을 의미하지 않음");
 				assertThat(dev.evaluate("document.querySelector('#gate-instances img') === null")).isEqualTo("true");
@@ -2007,16 +2007,16 @@ class WaitingBrowserIntegrationTest
 			jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot,last_seen_at) VALUES (?,?, 'test','blocked-recheck-v1',true,true,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',false,false,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',true,true,'gate-b',clock_timestamp()-interval '2 minutes'), (?,?, 'test','blocked-recheck-v1',true,true,NULL,clock_timestamp())", policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID());
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("policy-chrome"),
-			                             "http://127.0.0.1:" + port
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("policy-chrome"),
+										 "http://127.0.0.1:" + port
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/", port)))
 			{
 				TenantContext.set(policyTenant);
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#gate-inventory li').length").equals("2"));
 				assertThat(dev.evaluate("document.querySelector('#gate-inventory').textContent")).contains("gate-a", "중복 보고 2개", "대기 리스 꺼짐 0개", "설정 알 수 없음 2개", "gate-b", "최근 보고 없음");
 				assertThat(dev.evaluate("document.querySelector('#gate-inventory-status').textContent")).contains("예상 밖 또는 식별자 없는 최근 보고 1개");
@@ -2160,19 +2160,19 @@ class WaitingBrowserIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,1001) AS n", tenant, prefix);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) SELECT tenant_id,target_id,gen_random_uuid(),'http://127.0.0.1:8787/trafficgate/landing' FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-			            prefix + "%");
+						prefix + "%");
 			int debugPort = freePort();
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("target-scope-chrome"),
-			                             "http://127.0.0.1:" + GATE_PORT
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("target-scope-chrome"),
+										 "http://127.0.0.1:" + GATE_PORT
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope')?.textContent.includes('1페이지')").equals("true"));
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("20");
 				dev.evaluate("document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets input[name=serviceId]').value='draft-service'; document.querySelector('#targets input[name=serviceId]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#target-next').click(); 'ok'");
@@ -2195,7 +2195,7 @@ class WaitingBrowserIntegrationTest
 					await(() -> dev.evaluate("!document.querySelector('#target-next').disabled").equals("true"));
 					dev.evaluate("document.querySelector('#target-next').click(); 'ok'");
 					await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('" + expected
-							                         + "페이지')").equals("true"));
+													 + "페이지')").equals("true"));
 				}
 				assertThat(dev.evaluate("document.querySelector('#targets').textContent")).contains(prefix + "1001");
 				dev.evaluate(
@@ -2203,7 +2203,7 @@ class WaitingBrowserIntegrationTest
 								+ prefix
 								+ "1001'); card.querySelector('input[name=capacity]').value='3'; card.querySelector('input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); card.querySelector('form').requestSubmit(); 'ok'");
 				await(() -> jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant,
-				                                prefix + "1001") == 3);
+												prefix + "1001") == 3);
 				// 앞선 51쪽 연속 조회가 소비한 이 테스트 테넌트의 요청 제한을 초기화한다.
 				redis.delete("trafficgate:admin-rate:{" + digest(tenant) + "}:client:" + digest("127.0.0.1"));
 				dev.evaluate("window.clockFetch=window.fetch; window.clockUrl=''; window.clockHttpStatus=0; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) { window.clockUrl=String(url); return window.clockFetch(url,options).then(response=>{window.clockHttpStatus=response.status; return response;}); } return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
@@ -2258,15 +2258,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("baseline-admin-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("baseline-admin-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 확인 기준 설정').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('기준 설정:')").equals("true"));
@@ -2301,15 +2301,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("deadline-admin-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("deadline-admin-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 종료 시각 확인').click(); 'ok'");
 			try
@@ -2319,7 +2319,7 @@ class WaitingBrowserIntegrationTest
 			catch(AssertionError error)
 			{
 				throw new AssertionError("deadline result: "
-						                         + dev.evaluate("document.querySelector('#targets section [aria-live]')?.textContent"), error);
+												 + dev.evaluate("document.querySelector('#targets section [aria-live]')?.textContent"), error);
 			}
 			String message = dev.evaluate("document.querySelector('#targets section [aria-live]').textContent");
 			assertThat(message).contains("가장 늦은 종료", "종료 시각 누락 1명", "토큰별 입장은 구분하지 않으며");
@@ -2341,25 +2341,25 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("route-renewal"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("route-renewal"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("window.renewalEntry=''; window.renewalFixtureError=''; (async()=>{ const base='/api/v1/gates/"
-					             + routeToken + "'; "
-					             + "const visitor=await (await fetch(base+'/visitor',{credentials:'same-origin'})).json(); "
-					             + "const response=await fetch(base+'/entries',{method:'POST',credentials:'same-origin',headers:{'X-XSRF-TOKEN':visitor.data.csrfToken}}); "
-					             + "const value=await response.json(); if(!response.ok || !value.success) throw new Error('registration failed'); window.renewalEntry=value.data.entryId; "
-					             + "})().catch(()=>{window.renewalFixtureError='failed';}); 'ok'");
+								 + routeToken + "'; "
+								 + "const visitor=await (await fetch(base+'/visitor',{credentials:'same-origin'})).json(); "
+								 + "const response=await fetch(base+'/entries',{method:'POST',credentials:'same-origin',headers:{'X-XSRF-TOKEN':visitor.data.csrfToken}}); "
+								 + "const value=await response.json(); if(!response.ok || !value.success) throw new Error('registration failed'); window.renewalEntry=value.data.entryId; "
+								 + "})().catch(()=>{window.renewalFixtureError='failed';}); 'ok'");
 			await(() -> !dev.evaluate("window.renewalEntry").isEmpty()
 					|| !dev.evaluate("window.renewalFixtureError").isEmpty());
 			assertThat(dev.evaluate("window.renewalFixtureError")).isEmpty();
 			worker.runTenantOnce(tenant);
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			assertThat(dev.evaluate("Boolean([...document.querySelectorAll('#targets button')].find(button=>button.textContent==='대기 주소 재발급'))")).isEqualTo("true");
 			assertThat(dev.evaluate("document.querySelector('#targets').textContent")).contains("만료");
@@ -2399,20 +2399,20 @@ class WaitingBrowserIntegrationTest
 		for(int i = 0; i < 3; i++)
 		{
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) SELECT ?,tenant_id,target_id,?,?,?,epoch FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.randomUUID(),
-			            "status-" + i, List.of("WAITING", "RESERVED", "ACTIVE").get(i), i + 1, tenant, target);
+						"status-" + i, List.of("WAITING", "RESERVED", "ACTIVE").get(i), i + 1, tenant, target);
 		}
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("queue-status"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("queue-status"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('.queue-status')?.textContent.includes('대기 1명') === true").equals("true"));
 			assertThat(dev.evaluate("document.querySelector('.queue-status').textContent")).contains("예약 1명", "입장 1명", "조회 시점");
 			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", tenant, target);
@@ -2443,26 +2443,26 @@ class WaitingBrowserIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,25) AS n", tenant, prefix);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-			            "find%" + marker + "%");
+						"find%" + marker + "%");
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, lookalike);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, lookalike, UUID.randomUUID());
 			int debugPort = freePort();
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("target-search-chrome"),
-			                             "http://127.0.0.1:" + GATE_PORT
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("target-search-chrome"),
+										 "http://127.0.0.1:" + GATE_PORT
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope')?.textContent.includes('1페이지')").equals("true"));
 				dev.evaluate("document.querySelector('#target-prefix').value='" + prefix
-						             + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('검색: " + prefix
-						                         + "')").equals("true"));
+												 + "')").equals("true"));
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("20");
 				assertThat(dev.evaluate("document.querySelector('#targets').textContent")).doesNotContain(lookalike);
 				await(() -> dev.evaluate("!document.querySelector('#target-next').disabled").equals("true"));
@@ -2484,16 +2484,16 @@ class WaitingBrowserIntegrationTest
 				assertThat(dev.evaluate("document.querySelector('#target-scope').textContent")).contains(
 						"검색: " + prefix);
 				dev.evaluate("window.clockUrls=[]; document.querySelector('#target-prefix').value='" + prefix
-						             + "0025'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
+									 + "0025'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('검색: " + prefix
-						                         + "0025')").equals("true"));
+												 + "0025')").equals("true"));
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("1");
 				await(() -> dev.evaluate(
 						"window.clockUrls.some(url=>{const ids=new URL(url,location.href).searchParams.getAll('targetId'); return ids.length===1 && ids[0]==='"
 								+ prefix + "0025';})").equals("true"));
 				await(() -> dev.evaluate("!document.querySelector('#target-search-submit').disabled").equals("true"));
 				dev.evaluate("document.querySelector('#target-prefix').value='no-match-" + marker
-						             + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#targets').textContent.includes('검색 조건에 맞는 활성 경로가 없습니다')").equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#target-next').disabled")).isEqualTo("true");
 				await(() -> dev.evaluate("!document.querySelector('#target-search-clear').disabled").equals("true"));
@@ -2502,18 +2502,18 @@ class WaitingBrowserIntegrationTest
 				assertThat(dev.evaluate("document.querySelector('#target-prefix').value")).isEmpty();
 				await(() -> dev.evaluate("!document.querySelector('#target-search-submit').disabled").equals("true"));
 				dev.evaluate("document.querySelector('#target-prefix').value='" + prefix
-						             + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('검색: " + prefix
-						                         + "')").equals("true"));
+												 + "')").equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
 			}
 		}
 		finally
 		{
 			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id=? AND target_id LIKE ?", tenant,
-			            "find%" + marker + "%");
+						"find%" + marker + "%");
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-			            "find%" + marker + "%");
+						"find%" + marker + "%");
 		}
 	}
 
@@ -2528,15 +2528,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("target-pending-save"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("target-pending-save"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			dev.evaluate("window.originalFetch=window.fetch; window.fetch=async (url,options)=>{const response=await window.originalFetch(url,options); if(options?.method==='PUT' && String(url).includes('/api/v1/admin/targets/')) return await new Promise(resolve=>{window.resolveSave=()=>resolve(response);}); return response;}; var capacity=document.querySelector('#targets input[name=capacity]'); capacity.value='7'; capacity.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("typeof window.resolveSave === 'function'").equals("true"));
@@ -2561,19 +2561,19 @@ class WaitingBrowserIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,19) AS n", tenant, prefix);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-			            prefix + "%");
+						prefix + "%");
 			int debugPort = freePort();
 			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-			                             "--remote-debugging-port=" + debugPort,
-			                             "--user-data-dir=" + temporary.resolve("clock-long-identifiers"),
-			                             "http://127.0.0.1:" + GATE_PORT
-					                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "--remote-debugging-port=" + debugPort,
+										 "--user-data-dir=" + temporary.resolve("clock-long-identifiers"),
+										 "http://127.0.0.1:" + GATE_PORT
+												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-						             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("20"));
 				dev.evaluate("window.clockFetch=window.fetch; window.clockUrl=''; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) window.clockUrl=String(url); return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals("true"));
@@ -2600,15 +2600,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-status-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-status-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#targets')?.textContent.includes('시각 점검 지연')").equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains("조회 시점");
 
@@ -2634,15 +2634,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-auto-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-auto-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			assertThat(dev.evaluate("document.querySelector('#clock-auto-refresh').checked")).isEqualTo("false");
 			dev.evaluate("window.clockRequests=0; window.limitClock=false; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:429}));} return window.originalFetch(url,options);}; document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#clock-auto-refresh').click(); 'ok'");
@@ -2691,15 +2691,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-logout-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-logout-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			dev.evaluate("window.originalFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/clock-status') ? new Promise(resolve=>{window.resolveClock=()=>resolve(new Response(JSON.stringify({success:true,data:[]}),{status:200,headers:{'Content-Type':'application/json'}}));}) : window.originalFetch(url,options); document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("typeof window.resolveClock === 'function'").equals("true"));
@@ -2723,10 +2723,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-two-tabs-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-two-tabs-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools first = new DevTools(waitForPage(debugPort, "/admin/index.html")))
 		{
 			await(() -> first.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2804,15 +2804,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-no-lock-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-no-lock-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			dev.evaluate("Object.defineProperty(navigator,'locks',{configurable:true,value:undefined}); Object.defineProperty(window,'localStorage',{configurable:true,get:()=>{throw new Error('unavailable');}}); document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals("true"));
@@ -2836,15 +2836,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-incident-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-incident-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && !b.disabled)").equals("true"));
 			dev.evaluate("document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals("true"));
@@ -2869,15 +2869,15 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("clock-admin-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("clock-admin-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
-					             + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
+								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			try
 			{
 				await(() -> dev.evaluate("document.querySelector('#targets')?.textContent.includes('시각 확인 후 재개')").equals("true"));
@@ -2942,10 +2942,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("disconnect-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("disconnect-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		UUID first, next;
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
@@ -3014,10 +3014,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("large-queue-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("large-queue-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)
@@ -3048,10 +3048,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("retry-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("retry-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#message')?.textContent").contains("다시 시도"));
@@ -3083,19 +3083,19 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("stalled-csrf-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("stalled-csrf-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#retry')?.hidden === false").equals("true"));
 			dev.evaluate("window.fixtureError=''; window.fixtureEntry=''; (async()=>{ " + "const base='/api/v1/gates/"
-					             + routeToken + "'; "
-					             + "const visitor=await (await fetch(base+'/visitor',{credentials:'same-origin'})).json(); window.fixtureCsrf=visitor.data.csrfToken; "
-					             + "const response=await fetch(base+'/entries',{method:'POST',credentials:'same-origin',headers:{'X-XSRF-TOKEN':window.fixtureCsrf}}); "
-					             + "const value=await response.json(); if(!response.ok || !value.success) throw new Error('registration failed'); window.fixtureEntry=value.data.entryId; "
-					             + "})().catch(()=>{window.fixtureError='failed';}); 'ok'");
+								 + routeToken + "'; "
+								 + "const visitor=await (await fetch(base+'/visitor',{credentials:'same-origin'})).json(); window.fixtureCsrf=visitor.data.csrfToken; "
+								 + "const response=await fetch(base+'/entries',{method:'POST',credentials:'same-origin',headers:{'X-XSRF-TOKEN':window.fixtureCsrf}}); "
+								 + "const value=await response.json(); if(!response.ok || !value.success) throw new Error('registration failed'); window.fixtureEntry=value.data.entryId; "
+								 + "})().catch(()=>{window.fixtureError='failed';}); 'ok'");
 			await(() -> !dev.evaluate("window.fixtureEntry").isEmpty()
 					|| !dev.evaluate("window.fixtureError").isEmpty());
 			assertThat(dev.evaluate("window.fixtureError")).isEmpty();
@@ -3143,10 +3143,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("stalled-body-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT
-				                             + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("stalled-body-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT
+											 + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#retry')?.hidden === false").equals("true"));
@@ -3165,7 +3165,7 @@ class WaitingBrowserIntegrationTest
 			catch(AssertionError failure)
 			{
 				throw new AssertionError("browser state: "
-						                         + dev.evaluate("JSON.stringify({requests:window.registrationRequests,stalled:window.stalledRegistration,title:document.querySelector('#title')?.textContent,message:document.querySelector('#message')?.textContent})"), failure);
+												 + dev.evaluate("JSON.stringify({requests:window.registrationRequests,stalled:window.stalledRegistration,title:document.querySelector('#title')?.textContent,message:document.querySelector('#message')?.textContent})"), failure);
 			}
 			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
 					== 1);
@@ -3202,10 +3202,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve("full-chrome"),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve("full-chrome"),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#title')?.textContent").contains("가득"));
@@ -3243,10 +3243,10 @@ class WaitingBrowserIntegrationTest
 		int debugPort = freePort();
 		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-		                             "--remote-debugging-port=" + debugPort,
-		                             "--user-data-dir=" + temporary.resolve(profile),
-		                             "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
-				                             + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "--remote-debugging-port=" + debugPort,
+									 "--user-data-dir=" + temporary.resolve(profile),
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
+											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		return new DevTools(waitForPage(debugPort, "/waiting/"));
 	}
 
@@ -3303,8 +3303,8 @@ class WaitingBrowserIntegrationTest
 			{
 				var entryStatus = jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entryId);
 				var guard = jdbc.queryForMap("SELECT state, clock_timestamp() AS observed_at, health_valid_until, "
-						                             + "COALESCE(health_valid_until > clock_timestamp(), false) AS healthy, "
-						                             + "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+													 + "COALESCE(health_valid_until > clock_timestamp(), false) AS healthy, "
+													 + "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
 				String browserState;
 				try
 				{
@@ -3316,9 +3316,9 @@ class WaitingBrowserIntegrationTest
 					browserState = "unavailable";
 				}
 				throw new AssertionError("automatic entry timed out: entryStatus=" + entryStatus + ", guard=" + guard
-						                         + ", initialHealth=" + initialHealth + ", elapsedMillis="
-						                         + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-						                         + ", browser=" + browserState, failure);
+												 + ", initialHealth=" + initialHealth + ", elapsedMillis="
+												 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+												 + ", browser=" + browserState, failure);
 			}
 			catch(org.springframework.dao.DataAccessException diagnosticFailure)
 			{
@@ -3340,8 +3340,8 @@ class WaitingBrowserIntegrationTest
 		String path = origin + "/api/v1/admin/targets/" + target + "/service-keys";
 		String body = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
 		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5)).header("Authorization",
-		                                                                                                        "Bearer "
-				                                                                                                        + ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+																												"Bearer "
+																														+ ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body()).path("data");
 	}
@@ -3357,8 +3357,8 @@ class WaitingBrowserIntegrationTest
 		String path = origin + "/api/v1/admin/targets/" + target + "/service-keys/key-1/revoke";
 		String body = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
 		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5)).header("Authorization",
-		                                                                                                        "Bearer "
-				                                                                                                        + ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.discarding());
+																												"Bearer "
+																														+ ADMIN_TOKEN).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.discarding());
 		assertThat(response.statusCode()).isEqualTo(200);
 	}
 
@@ -3418,8 +3418,8 @@ class WaitingBrowserIntegrationTest
 		String path = "http://127.0.0.1:" + GATE_PORT + "/api/v1/admin/targets/" + target + "/session-deadlines";
 		var response = http.send(HttpRequest.newBuilder(URI.create(
 				path + (query == null ? "" : "?" + query))).timeout(Duration.ofSeconds(5)).header("Authorization",
-		                                                                                          "Bearer "
-				                                                                                          + ADMIN_TOKEN).GET().build(), HttpResponse.BodyHandlers.ofString());
+																								  "Bearer "
+																										  + ADMIN_TOKEN).GET().build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body()).path("data");
 	}
@@ -3436,8 +3436,8 @@ class WaitingBrowserIntegrationTest
 	{
 		var response = http.send(HttpRequest.newBuilder(URI.create(
 				"http://127.0.0.1:" + port + "/v1/status")).version(HttpClient.Version.HTTP_1_1).header("Authorization",
-		                                                                                                "Bearer "
-				                                                                                                + secret).GET().build(), HttpResponse.BodyHandlers.ofString());
+																										"Bearer "
+																												+ secret).GET().build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body());
 	}
@@ -3458,9 +3458,9 @@ class WaitingBrowserIntegrationTest
 			throws Exception
 	{
 		return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/nodes/" + node + "/"
-				                                                   + action)).version(HttpClient.Version.HTTP_1_1).header("Authorization",
-		                                                                                                                  "Bearer "
-				                                                                                                                  + secret).header("X-TrafficGate-Proxy-Process", processId).header("X-TrafficGate-Proxy-Revision", Long.toString(revision)).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+																   + action)).version(HttpClient.Version.HTTP_1_1).header("Authorization",
+																														  "Bearer "
+																																  + secret).header("X-TrafficGate-Proxy-Process", processId).header("X-TrafficGate-Proxy-Revision", Long.toString(revision)).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
 	}
 
 	/**
@@ -3528,7 +3528,7 @@ class WaitingBrowserIntegrationTest
 	private void switchTestProxy(String targetWorker) throws Exception
 	{
 		assertThat(http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort + "/__test/"
-				                                                       + targetWorker)).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+																	   + targetWorker)).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
 	}
 
 	/**
@@ -3657,10 +3657,10 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port
-							                                                         + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-							      == 200;
+																					 + "/styles.css")).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+								  == 200;
 					  }
-				      catch(Exception e)
+					  catch(Exception e)
 					  {
 						  return false;
 					  }
@@ -3668,7 +3668,7 @@ class WaitingBrowserIntegrationTest
 			return instance;
 		}
 		catch(Exception |
-		      AssertionError failure)
+			  AssertionError failure)
 		{
 			stop(instance);
 			throw failure;
@@ -3802,9 +3802,9 @@ class WaitingBrowserIntegrationTest
 		for(int i = 0; i < 100; i++)
 		{
 			observation = jdbc.queryForMap("SELECT state,clock_checked_at,"
-					                               + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS clock_age_seconds,"
-					                               + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds "
-					                               + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+												   + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS clock_age_seconds,"
+												   + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds "
+												   + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
 			Instant checked = ((java.sql.Timestamp) observation.get("clock_checked_at")).toInstant();
 			if(checked.isAfter(before))
 			{
@@ -3813,8 +3813,8 @@ class WaitingBrowserIntegrationTest
 			if("TIME_BLOCKED".equals(observation.get("state")))
 			{
 				throw new AssertionError("Gate clock safety blocked during startup; activeElapsedMillis="
-						                         + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-						                         + "; observation=" + observation);
+												 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+												 + "; observation=" + observation);
 			}
 			Thread.sleep(200);
 		}

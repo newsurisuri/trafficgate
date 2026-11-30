@@ -137,7 +137,7 @@ public class QueueRegistrationTurnstile
 	 * @version 1.0 2026-11-06
 	 */
 	private record Target(String tenant,
-	                      String target)
+						  String target)
 	{
 	}
 

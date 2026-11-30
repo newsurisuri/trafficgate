@@ -110,9 +110,9 @@ public class AdminTargetRepository
 	public List<AdminTarget> listPage(String afterTarget, UUID afterRoute, String targetPrefix)
 	{
 		String prefixPattern = targetPrefix == null ? null :
-		                       targetPrefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+							   targetPrefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
 		return mapper.listPage(tenant(), afterTarget, afterRoute == null ? null
-		                                                                 : afterRoute.toString(), prefixPattern).stream().map(AdminTargetRepository::map).toList();
+																		 : afterRoute.toString(), prefixPattern).stream().map(AdminTargetRepository::map).toList();
 	}
 
 	/**
@@ -142,7 +142,7 @@ public class AdminTargetRepository
 	private static AdminClockStatus mapClockStatus(AdminClockStatusRow row)
 	{
 		return new AdminClockStatus(row.targetId(), ETargetGuardState.valueOf(row.state()), row.healthy(), row.clockCheckAgeMillis(),
-		                            row.clockIncidentId() == null ? null : UUID.fromString(row.clockIncidentId()));
+									row.clockIncidentId() == null ? null : UUID.fromString(row.clockIncidentId()));
 	}
 
 	/**
@@ -161,11 +161,11 @@ public class AdminTargetRepository
 	public AdminSessionDeadlineStatus getSessionDeadlines(String targetId, UUID routeId, Long baselineSequence)
 	{
 		var row = mapper.getSessionDeadlines(tenant(), targetId,
-		                                     routeId == null ? null : routeId.toString(), baselineSequence);
+											 routeId == null ? null : routeId.toString(), baselineSequence);
 		return row == null ? null
-		                   : new AdminSessionDeadlineStatus(row.targetId(), row.observedAt().toInstant(), row.currentEpoch(), row.currentSequence(), row.baselineReady(), row.activeCount(), row.missingDeadlineCount(),
-		                                                    row.latestActiveUntil() == null ? null
-		                                                                                    : row.latestActiveUntil().toInstant());
+						   : new AdminSessionDeadlineStatus(row.targetId(), row.observedAt().toInstant(), row.currentEpoch(), row.currentSequence(), row.baselineReady(), row.activeCount(), row.missingDeadlineCount(),
+															row.latestActiveUntil() == null ? null
+																							: row.latestActiveUntil().toInstant());
 	}
 
 	/**
@@ -223,7 +223,7 @@ public class AdminTargetRepository
 	public List<AdminServiceKeyAuditEvent> listServiceKeyAudit(String targetId, UUID before, int limit)
 	{
 		return mapper.listServiceKeyAudit(tenant(), targetId, before == null ? null
-		                                                                     : before.toString(), limit).stream().map(row -> new AdminServiceKeyAuditEvent(UUID.fromString(row.id()), row.createdAt().toInstant(), EAdminAuditAction.valueOf(row.action()), row.serviceId(), row.keyId())).toList();
+																			 : before.toString(), limit).stream().map(row -> new AdminServiceKeyAuditEvent(UUID.fromString(row.id()), row.createdAt().toInstant(), EAdminAuditAction.valueOf(row.action()), row.serviceId(), row.keyId())).toList();
 	}
 
 	/**
@@ -298,12 +298,12 @@ public class AdminTargetRepository
 	private static AdminTarget map(AdminTargetRow row)
 	{
 		return new AdminTarget(row.targetId(), row.capacity(), row.maxWaiting(), row.waitingLimitEnabled(), row.useSeconds(), row.configVersion(), ETargetGuardState.valueOf(row.state()), row.healthy(), row.landingUrl(), UUID.fromString(row.routeId()),
-		                       row.expiresAt() == null ? null
-		                                               : row.expiresAt().toInstant(), row.presenceDisconnectEnabled(), row.presenceGraceSeconds(), row.connectedAdmissions(), row.connectedConnections(),
-		                       row.clockIncidentId() == null ? null : UUID.fromString(row.clockIncidentId()),
-		                       row.clockCheckedAt() == null ? null : row.clockCheckedAt().toInstant(),
-		                       row.clockBlockedAt() == null ? null
-		                                                    : row.clockBlockedAt().toInstant(), row.clockCheckAgeMillis(), row.recoveryRecheckRequired());
+							   row.expiresAt() == null ? null
+													   : row.expiresAt().toInstant(), row.presenceDisconnectEnabled(), row.presenceGraceSeconds(), row.connectedAdmissions(), row.connectedConnections(),
+							   row.clockIncidentId() == null ? null : UUID.fromString(row.clockIncidentId()),
+							   row.clockCheckedAt() == null ? null : row.clockCheckedAt().toInstant(),
+							   row.clockBlockedAt() == null ? null
+															: row.clockBlockedAt().toInstant(), row.clockCheckAgeMillis(), row.recoveryRecheckRequired());
 	}
 
 	/**

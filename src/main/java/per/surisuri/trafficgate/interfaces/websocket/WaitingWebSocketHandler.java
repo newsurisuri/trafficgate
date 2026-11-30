@@ -333,7 +333,7 @@ public class WaitingWebSocketHandler
 						peer.lastPing = now;
 					}
 					catch(IOException |
-					      IllegalStateException exception)
+						  IllegalStateException exception)
 					{
 						remove(peer.session.getId(), CloseStatus.SERVER_ERROR, "ping_send_failed");
 						continue;
@@ -403,7 +403,7 @@ public class WaitingWebSocketHandler
 						peer.unavailableSent = false;
 					}
 					catch(IOException |
-					      IllegalStateException exception)
+						  IllegalStateException exception)
 					{
 						remove(peer.session.getId(), CloseStatus.SERVER_ERROR, "status_send_failed");
 					}
@@ -430,7 +430,7 @@ public class WaitingWebSocketHandler
 					peer.unavailableSent = true;
 				}
 				catch(IOException |
-				      IllegalStateException ignored)
+					  IllegalStateException ignored)
 				{
 					remove(peer.session.getId(), CloseStatus.SERVER_ERROR, "unavailable_send_failed");
 				}
@@ -653,7 +653,7 @@ public class WaitingWebSocketHandler
 				peer.session.close(reason);
 			}
 			catch(IOException |
-			      IllegalStateException exception)
+				  IllegalStateException exception)
 			{
 				LOG.debug("WebSocket close failed");
 			}
@@ -698,7 +698,7 @@ public class WaitingWebSocketHandler
 	 * @version 1.0 2026-11-03
 	 */
 	private record Event(String type,
-	                     QueueStatus data)
+						 QueueStatus data)
 	{
 	}
 

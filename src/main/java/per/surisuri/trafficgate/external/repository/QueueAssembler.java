@@ -94,7 +94,7 @@ public final class QueueAssembler
 			operation = EQueueOperationType.valueOf(row.operation());
 		}
 		catch(IllegalArgumentException |
-		      NullPointerException exception)
+			  NullPointerException exception)
 		{
 			throw new IllegalStateException("outbox operation is invalid", exception);
 		}

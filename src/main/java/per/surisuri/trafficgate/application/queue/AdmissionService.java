@@ -98,10 +98,10 @@ public class AdmissionService
 	 */
 	public AdmissionService(AdmissionStatePort admissions, AdmissionSecretPort secrets, QueueStatePort state, QueueProjectionPort projection, QueueRecoveryService recovery, @Value("${trafficgate.admission.exchange-seconds:30}") int exchangeSeconds)
 	{
-        if(exchangeSeconds < 1 || exchangeSeconds > 3600)
-        {
-            throw new IllegalArgumentException("invalid exchange window");
-        }
+		if(exchangeSeconds < 1 || exchangeSeconds > 3600)
+		{
+			throw new IllegalArgumentException("invalid exchange window");
+		}
 		this.admissions = admissions;
 		this.secrets = secrets;
 		this.state = state;
@@ -143,31 +143,31 @@ public class AdmissionService
 		requireId(admissionId);
 		QueueGuard guard = guard(tenant, target);
 		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
-        if(!entry.visitorId().equals(visitor) || entry.status() != EQueueStatus.RESERVED)
-        {
-            throw unavailable();
-        }
+		if(!entry.visitorId().equals(visitor) || entry.status() != EQueueStatus.RESERVED)
+		{
+			throw unavailable();
+		}
 		String code;
 		if(entry.claimedAt() == null)
 		{
 			code = secrets.newCode();
 			String encrypted = secrets.seal(code, tenant, target, guard.epoch(), entry.id());
-            if(!admissions.claim(tenant, target, entry.id(), visitor, guard.epoch(), secrets.digest(code), encrypted, secrets.digest(idempotencyKey), exchangeSeconds))
-            {
-                throw unavailable();
-            }
+			if(!admissions.claim(tenant, target, entry.id(), visitor, guard.epoch(), secrets.digest(code), encrypted, secrets.digest(idempotencyKey), exchangeSeconds))
+			{
+				throw unavailable();
+			}
 			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
 		}
 		else
 		{
-            if(!secrets.matches(entry.claimKeyHash(), idempotencyKey))
-            {
-                throw new AdmissionConflictException();
-            }
-            if(entry.codeCiphertext() == null)
-            {
-                throw unavailable();
-            }
+			if(!secrets.matches(entry.claimKeyHash(), idempotencyKey))
+			{
+				throw new AdmissionConflictException();
+			}
+			if(entry.codeCiphertext() == null)
+			{
+				throw unavailable();
+			}
 			code = secrets.open(entry.codeCiphertext(), tenant, target, guard.epoch(), entry.id());
 		}
 		requireValid(tenant, target, guard, entry.id(), EAdmissionEligibility.CLAIM);
@@ -205,34 +205,34 @@ public class AdmissionService
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
 		AdmissionRecord entry = admissions.findByCode(tenant, target, secrets.digest(code), guard.epoch()).orElseThrow(AdmissionDeniedException::new);
 		EAdmissionEligibility eligibility;
-        if(entry.status() == EQueueStatus.RESERVED)
-        {
-            if(!admissions.exchange(tenant, target, entry.id(), guard.epoch(), serviceId, secrets.digest(idempotencyKey)))
-            {
-                throw new AdmissionDeniedException();
-            }
-            entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
-            eligibility = EAdmissionEligibility.ACTIVE;
-        }
-        else
-        {
-            if(entry.status() == EQueueStatus.ACTIVE && serviceId.equals(entry.exchangeServiceId())
-                    && secrets.matches(entry.exchangeKeyHash(), idempotencyKey))
-            {
-                eligibility = EAdmissionEligibility.RETRY;
-            }
-            else
-            {
-                if(entry.status() == EQueueStatus.ACTIVE)
-                {
-                    throw new AdmissionConflictException();
-                }
-                else
-                {
-                    throw new AdmissionDeniedException();
-                }
-            }
-        }
+		if(entry.status() == EQueueStatus.RESERVED)
+		{
+			if(!admissions.exchange(tenant, target, entry.id(), guard.epoch(), serviceId, secrets.digest(idempotencyKey)))
+			{
+				throw new AdmissionDeniedException();
+			}
+			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
+			eligibility = EAdmissionEligibility.ACTIVE;
+		}
+		else
+		{
+			if(entry.status() == EQueueStatus.ACTIVE && serviceId.equals(entry.exchangeServiceId())
+					&& secrets.matches(entry.exchangeKeyHash(), idempotencyKey))
+			{
+				eligibility = EAdmissionEligibility.RETRY;
+			}
+			else
+			{
+				if(entry.status() == EQueueStatus.ACTIVE)
+				{
+					throw new AdmissionConflictException();
+				}
+				else
+				{
+					throw new AdmissionDeniedException();
+				}
+			}
+		}
 		requireValid(tenant, target, guard, entry.id(), eligibility);
 		return result(entry);
 	}
@@ -290,20 +290,20 @@ public class AdmissionService
 		secret(serviceSecret);
 		requireId(admissionId);
 		QueueGuard guard = state.lock(tenant, target).orElseThrow(AdmissionService::unavailable);
-        if(guard.state() != ETargetGuardState.RUNNING)
-        {
-            throw unavailable();
-        }
+		if(guard.state() != ETargetGuardState.RUNNING)
+		{
+			throw unavailable();
+		}
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
 		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true).orElseThrow(AdmissionDeniedException::new);
-        if(entry.status() == EQueueStatus.RELEASED)
-        {
-            return;
-        }
-        if(entry.status() != EQueueStatus.ACTIVE || !admissions.release(tenant, target, entry.id(), guard.epoch()))
-        {
-            throw new AdmissionDeniedException();
-        }
+		if(entry.status() == EQueueStatus.RELEASED)
+		{
+			return;
+		}
+		if(entry.status() != EQueueStatus.ACTIVE || !admissions.release(tenant, target, entry.id(), guard.epoch()))
+		{
+			throw new AdmissionDeniedException();
+		}
 	}
 
 	/**
@@ -320,15 +320,15 @@ public class AdmissionService
 		String tenant = TenantContext.requireTenantId();
 		identifier(target);
 		QueueGuard guard = state.lock(tenant, target).orElseThrow(AdmissionService::unavailable);
-        if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy())
-        {
-            throw unavailable();
-        }
+		if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy())
+		{
+			throw unavailable();
+		}
 		int expired = admissions.expireDue(tenant, target, guard.epoch());
-        if(!state.isHealthy(tenant, target, guard.epoch()))
-        {
-            throw unavailable();
-        }
+		if(!state.isHealthy(tenant, target, guard.epoch()))
+		{
+			throw unavailable();
+		}
 		return expired;
 	}
 
@@ -343,10 +343,11 @@ public class AdmissionService
 	private QueueGuard guard(String tenant, String target)
 	{
 		QueueGuard guard = state.lock(tenant, target).orElseThrow(AdmissionService::unavailable);
-        if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy() || guard.nextOperationSequence() != guard.appliedSequence())
-        {
-            throw unavailable();
-        }
+		if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy()
+				|| guard.nextOperationSequence() != guard.appliedSequence())
+		{
+			throw unavailable();
+		}
 		try
 		{
 			var redisHead = projection.head(tenant, target, guard.epoch(), guard.appliedSequence());
@@ -377,10 +378,10 @@ public class AdmissionService
 	private void authenticate(String tenant, String target, String serviceId, String keyId, String serviceSecret)
 	{
 		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId).orElseThrow(TargetAuthenticationException::new);
-        if(!secrets.matches(expected, serviceSecret))
-        {
-            throw new TargetAuthenticationException();
-        }
+		if(!secrets.matches(expected, serviceSecret))
+		{
+			throw new TargetAuthenticationException();
+		}
 	}
 
 	/**
@@ -398,10 +399,10 @@ public class AdmissionService
 	{
 		if(!admissions.eligible(tenant, target, id, guard.epoch(), eligibility))
 		{
-            if(!state.isHealthy(tenant, target, guard.epoch()))
-            {
-                throw unavailable();
-            }
+			if(!state.isHealthy(tenant, target, guard.epoch()))
+			{
+				throw unavailable();
+			}
 			throw new AdmissionDeniedException();
 		}
 	}
@@ -433,10 +434,10 @@ public class AdmissionService
 	 */
 	private static void requireId(UUID value)
 	{
-        if(value == null)
-        {
-            throw new IllegalArgumentException("admission id required");
-        }
+		if(value == null)
+		{
+			throw new IllegalArgumentException("admission id required");
+		}
 	}
 
 	/**
@@ -447,10 +448,10 @@ public class AdmissionService
 	 */
 	private static void identifier(String value)
 	{
-        if(value == null || value.isBlank() || value.length() > 128)
-        {
-            throw new IllegalArgumentException("invalid identifier");
-        }
+		if(value == null || value.isBlank() || value.length() > 128)
+		{
+			throw new IllegalArgumentException("invalid identifier");
+		}
 	}
 
 	/**
@@ -462,6 +463,8 @@ public class AdmissionService
 	private static void secret(String value)
 	{
 		if(value == null || value.length() < 32 || value.length() > 256)
+		{
 			throw new IllegalArgumentException("invalid credential");
+		}
 	}
 }

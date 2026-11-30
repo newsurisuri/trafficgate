@@ -43,9 +43,9 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-05
  */
 public record ClockIncidentRow(String id,
-                               String previousState,
-                               long epoch,
-                               Timestamp checkedAt,
-                               Timestamp blockedAt)
+							   String previousState,
+							   long epoch,
+							   Timestamp checkedAt,
+							   Timestamp blockedAt)
 {
 }

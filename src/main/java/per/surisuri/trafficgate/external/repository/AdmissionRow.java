@@ -43,16 +43,16 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-03
  */
 public record AdmissionRow(String id,
-                           String visitorId,
-                           String status,
-                           Timestamp claimUntil,
-                           Timestamp claimedAt,
+						   String visitorId,
+						   String status,
+						   Timestamp claimUntil,
+						   Timestamp claimedAt,
 						   Timestamp exchangeUntil,
-                           Timestamp activeUntil,
-                           String codeCiphertext,
-                           String claimKeyHash,
+						   Timestamp activeUntil,
+						   String codeCiphertext,
+						   String claimKeyHash,
 						   String exchangeKeyHash,
-                           String exchangeServiceId,
-                           Timestamp exchangeResultUntil)
+						   String exchangeServiceId,
+						   Timestamp exchangeResultUntil)
 {
 }

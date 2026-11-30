@@ -212,9 +212,9 @@ class AdminRegistrationLoadIntegrationTest
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,next_queue_sequence,epoch) VALUES (?,?,10,?,2)", TENANT, target, WAITING);
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'http://127.0.0.1:8787/landing')", TENANT, target, route);
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-					            + "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END, "
-					            + "n,CASE WHEN n<=? THEN 2 ELSE 1 END FROM generate_series(1,?) n", TENANT, target, WAITING, WAITING,
-			            WAITING * 2);
+								+ "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END, "
+								+ "n,CASE WHEN n<=? THEN 2 ELSE 1 END FROM generate_series(1,?) n", TENANT, target, WAITING, WAITING,
+						WAITING * 2);
 			if(i < 4)
 			{
 				var keys = QueueRedisKeys.of(TENANT, target, 2);
@@ -305,13 +305,14 @@ class AdminRegistrationLoadIntegrationTest
 																							 reads.add(adminStatus());
 																							 if(registrationsDone.getCount()
 																									 == 0
-																									 || reads.size() >= 50)
+																									 || reads.size()
+							                                                                         >= 50)
 																							 {
 																								 break;
 																							 }
 																							 Thread.sleep(100);
 																						 }
-				                                                                         while(true);
+																						 while(true);
 																						 return reads;
 																					 }) : null;
 			assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
@@ -334,11 +335,11 @@ class AdminRegistrationLoadIntegrationTest
 			}
 			synchronizeAndCheck(targets.get(targetIndex), accepted);
 			long overlapping = adminReads.stream().filter(read -> responses.stream().anyMatch(registration ->
-					                                                                                  read.start()
-							                                                                                  < registration.end()
-							                                                                                  &&
-							                                                                                  registration.start()
-									                                                                                  < read.end())).count();
+																									  read.start()
+																											  < registration.end()
+																											  &&
+																											  registration.start()
+																													  < read.end())).count();
 			if(withAdmin)
 			{
 				assertThat(overlapping).isPositive();
@@ -432,9 +433,9 @@ class AdminRegistrationLoadIntegrationTest
 	private Timed register(String route, Visitor visitor) throws Exception
 	{
 		return timed(HttpRequest.newBuilder(uri(route, "/entries")).header("Origin", ORIGIN).header("Cookie",
-		                                                                                            visitor.visitor()
-				                                                                                            + "; "
-				                                                                                            + visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
+																									visitor.visitor()
+																											+ "; "
+																											+ visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -448,7 +449,7 @@ class AdminRegistrationLoadIntegrationTest
 		String query = String.join("&", targets.stream().map(target -> "targetId=" + target).toList());
 		var request = HttpRequest.newBuilder(URI.create(
 				ORIGIN + "/api/v1/admin/queue-status?" + query)).header("Authorization",
-		                                                                "Bearer " + TOKEN).GET().build();
+																		"Bearer " + TOKEN).GET().build();
 		long start = System.nanoTime();
 		var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 		long end = System.nanoTime();
@@ -564,8 +565,8 @@ class AdminRegistrationLoadIntegrationTest
 	 * @version 1.0 2026-11-07
 	 */
 	private record Visitor(String visitor,
-	                       String csrfCookie,
-	                       String csrf)
+						   String csrfCookie,
+						   String csrf)
 	{
 	}
 
@@ -579,8 +580,8 @@ class AdminRegistrationLoadIntegrationTest
 	 * @version 1.0 2026-11-07
 	 */
 	private record Timed(int status,
-	                     long start,
-	                     long end)
+						 long start,
+						 long end)
 	{
 	}
 }

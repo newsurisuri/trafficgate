@@ -198,7 +198,7 @@ public class GateRouteSigner
 			return new GateRoute(tenant, target, routeId);
 		}
 		catch(IOException |
-		      IllegalArgumentException exception)
+			  IllegalArgumentException exception)
 		{
 			throw invalid();
 		}

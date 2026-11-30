@@ -215,7 +215,7 @@ class QueueEtaScaleIntegrationTest
 			assertThat(PREPARES_BY_ID).containsKeys("per.surisuri.trafficgate.external.repository.QueueMapper.share", "per.surisuri.trafficgate.external.repository.QueueMapper.live", "per.surisuri.trafficgate.external.repository.QueueMapper.waitingAhead", "per.surisuri.trafficgate.external.repository.QueueMapper.recentPromotionAges", "per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot", "per.surisuri.trafficgate.external.repository.QueueMapper.healthy");
 			assertThat(PREPARES_BY_ID.get("per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot").get()).isEqualTo(1);
 			System.out.println("ETA_SCALE waiters=" + count + " prepares=" + prepares + " statements="
-					                   + PREPARES_BY_ID.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> e.getValue().get())));
+									   + PREPARES_BY_ID.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> e.getValue().get())));
 		}
 		assertThat(observed).containsOnly(observed.get(0));
 	}

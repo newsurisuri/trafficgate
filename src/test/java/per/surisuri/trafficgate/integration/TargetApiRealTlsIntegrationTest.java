@@ -331,9 +331,9 @@ class TargetApiRealTlsIntegrationTest
 	private HttpResponse<String> post(HttpClient client, String suffix, String body, boolean exchange) throws Exception
 	{
 		var request = HttpRequest.newBuilder(URI.create("https://localhost:" + port + targetPath
-				                                                + suffix)).timeout(Duration.ofSeconds(5)).header("Authorization",
-		                                                                                                         "Bearer "
-				                                                                                                         + SERVICE_SECRET).header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1").header("Content-Type", "application/json");
+																+ suffix)).timeout(Duration.ofSeconds(5)).header("Authorization",
+																												 "Bearer "
+																														 + SERVICE_SECRET).header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1").header("Content-Type", "application/json");
 		if(exchange)
 		{
 			request.header("Idempotency-Key", "tls-exchange-key");

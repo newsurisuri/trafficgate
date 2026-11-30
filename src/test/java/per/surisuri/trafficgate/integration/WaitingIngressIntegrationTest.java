@@ -222,14 +222,14 @@ class WaitingIngressIntegrationTest
 		assertThat(visitor).isNotNull();
 		assertThat(csrfCookie).isNotNull();
 		mvc.perform(post(path
-				                 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
+								 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
 		mvc.perform(post(path
-				                 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
+								 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
 		worker.runTenantOnce(tenant);
 		mvc.perform(get(path + "/entries/me").cookie(visitor)).andExpect(status().isForbidden());
 		mvc.perform(get(path + "/entries/me").cookie(visitor).header(HEADER, TOKEN)).andExpect(status().isOk());
 		mvc.perform(post(path + "/admissions/" + UUID.randomUUID()
-				                 + "/claim").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
+								 + "/claim").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
 
 		URI ws = URI.create("ws://127.0.0.1:" + port + path + "/ws");
 		String cookie = visitor.getName() + "=" + visitor.getValue();
@@ -282,7 +282,7 @@ class WaitingIngressIntegrationTest
 		String endpoint = "/api/v1/admin/waiting-ingress";
 		mvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
 		var beforeResult = mvc.perform(get(endpoint).header("Authorization",
-		                                                    "Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+															"Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
 		var before = json.readTree(beforeResult.getResponse().getContentAsString()).path("data").path("metrics");
 		long primary = before.path("primaryAccepted").asLong(), alternate = before.path("alternateAccepted").asLong();
 		mvc.perform(get(path + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk());

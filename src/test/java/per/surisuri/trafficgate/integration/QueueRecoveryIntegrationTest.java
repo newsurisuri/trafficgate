@@ -147,7 +147,7 @@ class QueueRecoveryIntegrationTest
 		assertThatThrownBy(TenantContext::requireTenantId).isInstanceOf(IllegalStateException.class);
 		assertThat(state()).isEqualTo("RUNNING");
 		Double remaining = jdbc.queryForObject("SELECT extract(epoch FROM (health_valid_until - clock_timestamp())) "
-				                                       + "FROM target_guard WHERE tenant_id = ? AND target_id = ?", Double.class, tenantId, targetId);
+													   + "FROM target_guard WHERE tenant_id = ? AND target_id = ?", Double.class, tenantId, targetId);
 		assertThat(remaining).isPositive().isLessThanOrEqualTo(5.0);
 		long epoch = epoch();
 		TenantContext.set(tenantId);
@@ -325,8 +325,8 @@ class QueueRecoveryIntegrationTest
 																  assertThat(epoch()).isGreaterThan(1);
 																  assertThat(state()).isEqualTo("RUNNING");
 																  assertThat(jdbc.queryForObject(
-						                                                  "SELECT health_valid_until > clock_timestamp() FROM target_guard "
-								                                                  + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenantId, targetId)).isTrue();
+																		  "SELECT health_valid_until > clock_timestamp() FROM target_guard "
+																				  + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenantId, targetId)).isTrue();
 															  });
 		}
 	}

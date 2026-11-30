@@ -203,9 +203,9 @@ class PublicQueueApiIntegrationTest
 		register(second);
 		worker.runTenantOnce(tenant);
 		mvc.perform(get(path
-				                + "/entries/me").cookie(first.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.position").value(1)).andExpect(jsonPath("$.data.peopleAhead").value(0));
+								+ "/entries/me").cookie(first.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.position").value(1)).andExpect(jsonPath("$.data.peopleAhead").value(0));
 		mvc.perform(get(path
-				                + "/entries/me").cookie(second.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.position").value(2)).andExpect(jsonPath("$.data.peopleAhead").value(1)).andExpect(jsonPath("$.data.estimatedWaitSeconds").doesNotExist());
+								+ "/entries/me").cookie(second.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.position").value(2)).andExpect(jsonPath("$.data.peopleAhead").value(1)).andExpect(jsonPath("$.data.estimatedWaitSeconds").doesNotExist());
 	}
 
 	/**
@@ -223,7 +223,7 @@ class PublicQueueApiIntegrationTest
 		assertThat(register(first)).isEqualTo(entry);
 		Visitor second = visitor();
 		mvc.perform(post(path
-				                 + "/entries").cookie(second.cookie(), second.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", second.csrf())).andExpect(status().isConflict()).andExpect(jsonPath("$.success").value(false)).andExpect(jsonPath("$.message").value("대기 인원이 가득 찼습니다.")).andExpect(jsonPath("$.details").value("QUEUE_FULL"));
+								 + "/entries").cookie(second.cookie(), second.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", second.csrf())).andExpect(status().isConflict()).andExpect(jsonPath("$.success").value(false)).andExpect(jsonPath("$.message").value("대기 인원이 가득 찼습니다.")).andExpect(jsonPath("$.details").value("QUEUE_FULL"));
 		TenantContext.set(tenant);
 		try
 		{
@@ -247,7 +247,7 @@ class PublicQueueApiIntegrationTest
 	{
 		jdbc.update("UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?", "https://freetour.example/trafficgate/landing", tenant, target, routeId);
 		mvc.perform(get(path
-				                + "/visitor")).andExpect(status().isOk()).andExpect(jsonPath("$.data.landingUrl").value("https://freetour.example/trafficgate/landing"));
+								+ "/visitor")).andExpect(status().isOk()).andExpect(jsonPath("$.data.landingUrl").value("https://freetour.example/trafficgate/landing"));
 		jdbc.update("UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?", "https://attacker.example/path?code=preexisting", tenant, target, routeId);
 		mvc.perform(get(path + "/visitor")).andExpect(status().isServiceUnavailable());
 	}
@@ -297,14 +297,14 @@ class PublicQueueApiIntegrationTest
 	{
 		mvc.perform(get(path + "/entries/me")).andExpect(status().isUnauthorized());
 		mvc.perform(get(path
-				                + "/entries")).andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.success").value(false));
+								+ "/entries")).andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.success").value(false));
 		Visitor visitor = visitor();
 		mvc.perform(post(path
-				                 + "/entries").cookie(visitor.cookie()).header("Origin", "https://gate.test")).andExpect(status().isForbidden()).andExpect(jsonPath("$.success").value(false));
+								 + "/entries").cookie(visitor.cookie()).header("Origin", "https://gate.test")).andExpect(status().isForbidden()).andExpect(jsonPath("$.success").value(false));
 		mvc.perform(post(path
-				                 + "/entries").cookie(visitor.cookie(), visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://attacker.test")).andExpect(status().isForbidden());
+								 + "/entries").cookie(visitor.cookie(), visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://attacker.test")).andExpect(status().isForbidden());
 		mvc.perform(post(path
-				                 + "/entries").cookie(visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://gate.test")).andExpect(status().isUnauthorized());
+								 + "/entries").cookie(visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://gate.test")).andExpect(status().isUnauthorized());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isZero();
 		assertThatThrownBy(TenantContext::requireTenantId).isInstanceOf(IllegalStateException.class);
 	}
@@ -374,20 +374,20 @@ class PublicQueueApiIntegrationTest
 			second.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}
 		mvc.perform(get(path
-				                + "/entries/me").cookie(owner.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RESERVED"));
+								+ "/entries/me").cookie(owner.cookie())).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RESERVED"));
 		Visitor stranger = visitor();
 		mvc.perform(post(path + "/admissions/" + entry
-				                 + "/claim").cookie(stranger.cookie(), stranger.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", stranger.csrf()).header("Idempotency-Key", "claim-key")).andExpect(status().isNotFound());
+								 + "/claim").cookie(stranger.cookie(), stranger.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", stranger.csrf()).header("Idempotency-Key", "claim-key")).andExpect(status().isNotFound());
 		mvc.perform(post(path + "/admissions/" + entry
-				                 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())).andExpect(status().isBadRequest());
+								 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())).andExpect(status().isBadRequest());
 		mvc.perform(post(path + "/admissions/" + entry
-				                 + "/claim").cookie(owner.cookie()).header("Origin", "https://gate.test").header("Idempotency-Key", "claim-key")).andExpect(status().isForbidden());
+								 + "/claim").cookie(owner.cookie()).header("Origin", "https://gate.test").header("Idempotency-Key", "claim-key")).andExpect(status().isForbidden());
 		mvc.perform(post(path + "/admissions/" + entry
-				                 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key", "invalid key")).andExpect(status().isBadRequest());
+								 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key", "invalid key")).andExpect(status().isBadRequest());
 		String first = claim(owner, entry, "claim-key");
 		assertThat(claim(owner, entry, "claim-key")).isEqualTo(first);
 		mvc.perform(post(path + "/admissions/" + entry
-				                 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key", "other-key")).andExpect(status().isConflict());
+								 + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key", "other-key")).andExpect(status().isConflict());
 	}
 
 	/**
@@ -403,7 +403,7 @@ class PublicQueueApiIntegrationTest
 			mvc.perform(get(path + "/visitor")).andExpect(status().isOk());
 		}
 		var response = mvc.perform(get(path
-				                               + "/visitor")).andExpect(status().isTooManyRequests()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After")).andReturn();
+											   + "/visitor")).andExpect(status().isTooManyRequests()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After")).andReturn();
 		assertThat(Long.parseLong(response.getResponse().getHeader("Retry-After"))).isBetween(1L, 60L);
 	}
 
@@ -418,10 +418,10 @@ class PublicQueueApiIntegrationTest
 		for(int i = 0; i < 25; i++)
 		{
 			mvc.perform(get(path + "/visitor").header("X-Forwarded-For",
-			                                          "192.0.2." + (i + 1))).andExpect(status().isOk());
+													  "192.0.2." + (i + 1))).andExpect(status().isOk());
 		}
 		mvc.perform(get(path
-				                + "/visitor").header("X-Forwarded-For", "198.51.100.1")).andExpect(status().isTooManyRequests()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
+								+ "/visitor").header("X-Forwarded-For", "198.51.100.1")).andExpect(status().isTooManyRequests()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
 	}
 
 	/**
@@ -440,7 +440,7 @@ class PublicQueueApiIntegrationTest
 		String csrf = json.readTree(visitorResponse.body()).path("data").path("csrfToken").asText();
 		String cookies = visitorResponse.headers().allValues("Set-Cookie").stream().map(value -> value.split(";", 2)[0]).filter(value -> value.startsWith("__Host-trafficgate-")).collect(java.util.stream.Collectors.joining("; "));
 		var registerResponse = client.send(HttpRequest.newBuilder(URI.create(base
-				                                                                     + "/entries")).header("Cookie", cookies).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", csrf).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+																					 + "/entries")).header("Cookie", cookies).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", csrf).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(registerResponse.statusCode()).isEqualTo(200);
 		worker.runTenantOnce(tenant);
 		var statusResponse = client.send(HttpRequest.newBuilder(URI.create(
@@ -566,8 +566,8 @@ class PublicQueueApiIntegrationTest
 					owner.cookie().getName() + "=" + owner.cookie().getValue() + "; " + owner.csrfCookie().getName()
 							+ "=" + owner.csrfCookie().getValue();
 			var request = HttpRequest.newBuilder(URI.create(base)).header("Cookie", cookies).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key",
-			                                                                                                                                                                   "auto-"
-					                                                                                                                                                                   + entry).POST(HttpRequest.BodyPublishers.noBody()).build();
+																																											   "auto-"
+																																													   + entry).POST(HttpRequest.BodyPublishers.noBody()).build();
 			HttpClient client = HttpClient.newHttpClient();
 			var first = client.send(request, HttpResponse.BodyHandlers.ofString());
 			var retry = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -1183,7 +1183,7 @@ class PublicQueueApiIntegrationTest
 	private String register(Visitor visitor) throws Exception
 	{
 		var result = mvc.perform(post(path
-				                              + "/entries").cookie(visitor.cookie(), visitor.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf())).andExpect(status().isOk()).andReturn();
+											  + "/entries").cookie(visitor.cookie(), visitor.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf())).andExpect(status().isOk()).andReturn();
 		return json.readTree(result.getResponse().getContentAsString()).path("data").path("entryId").asText();
 	}
 
@@ -1199,7 +1199,7 @@ class PublicQueueApiIntegrationTest
 	private String claim(Visitor visitor, String entry, String key) throws Exception
 	{
 		var result = mvc.perform(post(path + "/admissions/" + entry
-				                              + "/claim").cookie(visitor.cookie(), visitor.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", key)).andExpect(status().isOk()).andExpect(jsonPath("$.data.exchangeUntil").exists()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store")).andReturn();
+											  + "/claim").cookie(visitor.cookie(), visitor.csrfCookie()).header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", key)).andExpect(status().isOk()).andExpect(jsonPath("$.data.exchangeUntil").exists()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store")).andReturn();
 		return json.readTree(result.getResponse().getContentAsString()).path("data").path("code").asText();
 	}
 
@@ -1213,8 +1213,8 @@ class PublicQueueApiIntegrationTest
 	 * @version 1.0 2026-11-03
 	 */
 	private record Visitor(Cookie cookie,
-	                       Cookie csrfCookie,
-	                       String csrf)
+						   Cookie csrfCookie,
+						   String csrf)
 	{
 	}
 

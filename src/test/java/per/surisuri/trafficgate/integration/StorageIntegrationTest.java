@@ -265,7 +265,7 @@ class StorageIntegrationTest
 												  TenantContext.clear();
 												  assertThatThrownBy(() -> guardRepository.findForUpdate(targetId)).hasRootCauseInstanceOf(IllegalStateException.class);
 											  }
-			                                  finally
+											  finally
 											  {
 												  TenantContext.clear();
 												  transaction.setRollbackOnly();
@@ -357,8 +357,8 @@ class StorageIntegrationTest
 				assertThatThrownBy(() ->
 								   {
 									   try(PreparedStatement statement = connection.prepareStatement(
-							                   "INSERT INTO queue_outbox (id, tenant_id, target_id, epoch, operation_sequence, "
-									                   + "entry_id, operation, payload_digest) VALUES (?, ?, ?, 1, 1, ?, 'ADD', 'test')"))
+											   "INSERT INTO queue_outbox (id, tenant_id, target_id, epoch, operation_sequence, "
+													   + "entry_id, operation, payload_digest) VALUES (?, ?, ?, 1, 1, ?, 'ADD', 'test')"))
 									   {
 										   statement.setObject(1, UUID.randomUUID());
 										   statement.setString(2, secondTenant);
@@ -393,7 +393,7 @@ class StorageIntegrationTest
 													  TenantContext.set(tenantId);
 													  guardRepository.create(new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING, 1, 10));
 												  }
-				                                  finally
+												  finally
 												  {
 													  TenantContext.clear();
 												  }
@@ -423,17 +423,17 @@ class StorageIntegrationTest
 																					 }
 																				 }).isInstanceOf(SQLException.class).satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("55P03"));
 														  }
-						                                  finally
+														  finally
 														  {
 															  otherConnection.rollback();
 														  }
 													  }
-					                                  catch(SQLException exception)
+													  catch(SQLException exception)
 													  {
 														  throw new IllegalStateException(exception);
 													  }
 												  }
-				                                  finally
+												  finally
 												  {
 													  TenantContext.clear();
 												  }
@@ -442,7 +442,7 @@ class StorageIntegrationTest
 		finally
 		{
 			try(Connection cleanup = dataSource.getConnection();
-			    PreparedStatement statement = cleanup.prepareStatement("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
+				PreparedStatement statement = cleanup.prepareStatement("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
 			{
 				statement.setString(1, tenantId);
 				statement.setString(2, targetId);

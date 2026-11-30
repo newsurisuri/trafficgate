@@ -44,9 +44,9 @@ import java.util.UUID;
  * @version 1.0 2026-11-05
  */
 public record ClockIncident(UUID id,
-                            ETargetGuardState previousState,
-                            long epoch,
-                            Instant checkedAt,
-                            Instant blockedAt)
+							ETargetGuardState previousState,
+							long epoch,
+							Instant checkedAt,
+							Instant blockedAt)
 {
 }

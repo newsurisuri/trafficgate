@@ -343,7 +343,7 @@ public class PresenceWebSocketHandler
 						peer.lastValidation = System.nanoTime();
 					}
 					catch(QueueSynchronizationPendingException |
-					      TransactionTimedOutException |
+						  TransactionTimedOutException |
 						  TargetHealthUnavailableException transientFailure)
 					{
 						// 실패한 검증으로 리스를 늘리지 않고, 제한된 시간에만 다음 검사에서 재시도한다.

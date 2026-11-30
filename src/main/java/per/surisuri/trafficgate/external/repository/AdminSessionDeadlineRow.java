@@ -43,12 +43,12 @@ import java.sql.Timestamp;
  * @version 1.0 2026-11-07
  */
 public record AdminSessionDeadlineRow(String targetId,
-                                      Timestamp observedAt,
-                                      long currentEpoch,
-                                      long currentSequence,
+									  Timestamp observedAt,
+									  long currentEpoch,
+									  long currentSequence,
 									  boolean baselineReady,
-                                      long activeCount,
-                                      long missingDeadlineCount,
+									  long activeCount,
+									  long missingDeadlineCount,
 									  Timestamp latestActiveUntil)
 {
 }

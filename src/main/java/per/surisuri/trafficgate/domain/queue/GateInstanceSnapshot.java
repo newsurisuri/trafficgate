@@ -56,16 +56,16 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 public record GateInstanceSnapshot(UUID instanceId,
-                                   String applicationVersion,
-                                   String recoveryProtocol,
+								   String applicationVersion,
+								   String recoveryProtocol,
 								   boolean preserveEnabled,
-                                   boolean workerConfigured,
-                                   Instant workerStartedAt,
+								   boolean workerConfigured,
+								   Instant workerStartedAt,
 								   Instant workerFinishedAt,
-                                   Instant firstSeenAt,
-                                   Instant lastSeenAt,
-                                   boolean recent,
+								   Instant firstSeenAt,
+								   Instant lastSeenAt,
+								   boolean recent,
 								   String deploymentSlot,
-                                   Boolean waitingLeasesEnabled)
+								   Boolean waitingLeasesEnabled)
 {
 }

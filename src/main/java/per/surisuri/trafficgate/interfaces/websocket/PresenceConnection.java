@@ -43,7 +43,7 @@ import per.surisuri.trafficgate.domain.queue.GateRoute;
  * @version 1.0 2026-11-04
  */
 record PresenceConnection(GateRoute route,
-                          String routeToken,
-                          String origin)
+						  String routeToken,
+						  String origin)
 {
 }

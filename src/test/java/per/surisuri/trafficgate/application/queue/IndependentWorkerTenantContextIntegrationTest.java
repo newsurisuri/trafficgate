@@ -133,8 +133,8 @@ class IndependentWorkerTenantContextIntegrationTest
 			assertThat(TenantContext.requireTenantId()).isEqualTo(a);
 			// 다음 실행이 두 작업자 스레드를 실제로 다시 사용하도록 합성 상태를 준비한다.
 			jdbc.update("UPDATE target_guard SET state='RUNNING', clock_checked_at=clock_timestamp(), "
-					            + "clock_blocked_at=NULL, clock_previous_state=NULL, clock_incident_id=NULL, "
-					            + "health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", b);
+								+ "clock_blocked_at=NULL, clock_previous_state=NULL, clock_incident_id=NULL, "
+								+ "health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", b);
 			worker.runTenantOnce(b);
 			assertThat(TenantContext.requireTenantId()).isEqualTo(a);
 			assertThat(probe(pool, null)).containsExactly("empty", "empty");

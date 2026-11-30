@@ -551,8 +551,8 @@ public class QueueRecoveryService
 		// 항목 수가 같은 대체 ID나 점수 변조도 전체 페이지 증명으로 탐지한다.
 		// 불일치 자료를 자동 덮어쓰지 않고 기존 epoch와 DB 순번을 보존한 채 차단한다.
 		if(!projection.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(),
-		                            snapshot.waitingHead() == null ? after -> List.of()
-		                                                           : after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
+									snapshot.waitingHead() == null ? after -> List.of()
+																   : after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
 		{
 			maintenance.blockRedis(tenant, target, guard.epoch());
 			return EQueueHealthRefresh.NOT_REFRESHED;

@@ -41,7 +41,7 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-03
  */
 public record QueueItemRow(String id,
-                           long queueSequence,
-                           String status)
+						   long queueSequence,
+						   String status)
 {
 }

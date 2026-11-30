@@ -43,7 +43,7 @@ import per.surisuri.trafficgate.domain.queue.GateRoute;
  * @version 1.0 2026-11-03
  */
 record WaitingConnection(GateRoute route,
-                         String routeToken,
-                         String visitorId)
+						 String routeToken,
+						 String visitorId)
 {
 }

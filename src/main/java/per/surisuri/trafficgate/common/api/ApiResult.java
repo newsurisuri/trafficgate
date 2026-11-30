@@ -47,10 +47,10 @@ package per.surisuri.trafficgate.common.api;
  * @version 1.0 2026-11-03
  */
 public record ApiResult<T>(boolean success,
-                           T data,
-                           String message,
-                           String details,
-                           Long total)
+						   T data,
+						   String message,
+						   String details,
+						   Long total)
 {
 	/**
 	 * 성공 응답을 생성한다.

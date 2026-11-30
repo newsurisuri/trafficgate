@@ -95,7 +95,7 @@ public class AdmissionStateRepository
 	{
 		validate(tenant);
 		return Optional.ofNullable(lock ? mapper.findForUpdate(tenant, target, id, epoch)
-		                                : mapper.find(tenant, target, id, epoch)).map(AdmissionAssembler::toDomain);
+										: mapper.find(tenant, target, id, epoch)).map(AdmissionAssembler::toDomain);
 	}
 
 	/**

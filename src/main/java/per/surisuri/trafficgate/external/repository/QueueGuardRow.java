@@ -41,13 +41,13 @@ package per.surisuri.trafficgate.external.repository;
  * @version 1.0 2026-11-03
  */
 public record QueueGuardRow(String state,
-                            long epoch,
-                            int capacity,
-                            int maxWaiting,
-                            boolean waitingLimitEnabled,
+							long epoch,
+							int capacity,
+							int maxWaiting,
+							boolean waitingLimitEnabled,
 							long nextQueueSequence,
-                            long nextOperationSequence,
-                            long appliedSequence,
-                            boolean healthy)
+							long nextOperationSequence,
+							long appliedSequence,
+							boolean healthy)
 {
 }

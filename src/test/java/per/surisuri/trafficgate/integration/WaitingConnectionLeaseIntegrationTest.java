@@ -183,7 +183,7 @@ class WaitingConnectionLeaseIntegrationTest
 				"UPDATE waiting_connection SET lease_until=clock_timestamp()-interval '2 hours', closed_at=clock_timestamp()-interval '2 hours' "
 						+ "WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", tenant, target, entry, closed.connectionId());
 		jdbc.update("UPDATE queue_entry SET waiting_liveness_anchor_at=clock_timestamp()-interval '2 hours' "
-				            + "WHERE tenant_id=? AND target_id=? AND id=?", tenant, target, entry);
+							+ "WHERE tenant_id=? AND target_id=? AND id=?", tenant, target, entry);
 		UUID following = queue.register(target, "visitor-b");
 		worker.runTenantOnce(tenant);
 
@@ -230,7 +230,7 @@ class WaitingConnectionLeaseIntegrationTest
 			assertThat(leases.close(route, first)).isFalse();
 			assertThat(other.renew(route, first.epoch(), List.of(first, next), 60)).containsExactly(next.connectionId());
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? "
-					                               + "AND closed_at IS NULL AND lease_until>clock_timestamp()", Integer.class, tenant, target)).isEqualTo(1);
+												   + "AND closed_at IS NULL AND lease_until>clock_timestamp()", Integer.class, tenant, target)).isEqualTo(1);
 		}
 	}
 
@@ -385,7 +385,7 @@ class WaitingConnectionLeaseIntegrationTest
 		WaitingConnectionLease mismatched = new WaitingConnectionLease(secondEntry, first.connectionId(), first.epoch());
 		assertThat(leases.renew(route, first.epoch(), List.of(mismatched, second), 60)).containsExactly(second.connectionId());
 		WaitingConnectionLease wrongEpoch = new WaitingConnectionLease(first.entryId(), first.connectionId(),
-		                                                               first.epoch() + 1);
+																	   first.epoch() + 1);
 		assertThatThrownBy(() -> leases.renew(route, wrongEpoch.epoch(), List.of(wrongEpoch), 60)).isInstanceOf(IllegalStateException.class);
 		assertThatThrownBy(() -> leases.close(route, wrongEpoch)).isInstanceOf(IllegalStateException.class);
 	}
@@ -543,7 +543,7 @@ class WaitingConnectionLeaseIntegrationTest
 																							   throw new IllegalStateException("test synchronization timed out");
 																						   }
 																					   }
-						                                                               catch(InterruptedException exception)
+																					   catch(InterruptedException exception)
 																					   {
 																						   Thread.currentThread().interrupt();
 																						   throw new IllegalStateException(exception);
@@ -555,7 +555,7 @@ class WaitingConnectionLeaseIntegrationTest
 																					   assertThat(state.isHealthy(tenant, target, guard.epoch())).isTrue();
 																				   });
 											 }
-				                             finally
+											 finally
 											 {
 												 TenantContext.clear();
 											 }
@@ -570,7 +570,7 @@ class WaitingConnectionLeaseIntegrationTest
 											  {
 												  return other.open(route, "visitor-a", 60);
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }
@@ -621,7 +621,7 @@ class WaitingConnectionLeaseIntegrationTest
 																					   throw new IllegalStateException("test synchronization timed out");
 																				   }
 																			   }
-						                                                       catch(InterruptedException exception)
+																			   catch(InterruptedException exception)
 																			   {
 																				   Thread.currentThread().interrupt();
 																				   throw new IllegalStateException(exception);
@@ -629,7 +629,7 @@ class WaitingConnectionLeaseIntegrationTest
 																			   return connection;
 																		   });
 										   }
-				                           finally
+										   finally
 										   {
 											   TenantContext.clear();
 										   }
@@ -643,7 +643,7 @@ class WaitingConnectionLeaseIntegrationTest
 											  {
 												  return other.inspect(route, List.of(entry));
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }
@@ -715,7 +715,7 @@ class WaitingConnectionLeaseIntegrationTest
 											{
 												return leases.close(route, connection);
 											}
-				                            finally
+											finally
 											{
 												TenantContext.clear();
 											}
@@ -728,7 +728,7 @@ class WaitingConnectionLeaseIntegrationTest
 											{
 												return leases.renew(route, connection.epoch(), List.of(connection), 60);
 											}
-				                            finally
+											finally
 											{
 												TenantContext.clear();
 											}
@@ -769,12 +769,12 @@ class WaitingConnectionLeaseIntegrationTest
 											   {
 												   return leases.open(route, "visitor-a", 60);
 											   }
-					                           catch(IllegalStateException exception)
+											   catch(IllegalStateException exception)
 											   {
 												   return null;
 											   }
 										   }
-				                           finally
+										   finally
 										   {
 											   TenantContext.clear();
 										   }
@@ -787,7 +787,7 @@ class WaitingConnectionLeaseIntegrationTest
 											  {
 												  return queue.promoteNext(target);
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }
@@ -824,8 +824,8 @@ class WaitingConnectionLeaseIntegrationTest
 		assertThat(leases.close(route, closed)).isTrue();
 		UUID oldEpochConnection = UUID.randomUUID();
 		jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '120 seconds')", tenant, target, waiting.entryId(),
-		            waiting.epoch() + 1, oldEpochConnection);
+							+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '120 seconds')", tenant, target, waiting.entryId(),
+					waiting.epoch() + 1, oldEpochConnection);
 		assertThat(queue.promoteNext(target)).contains(entry);
 		queue.dispatchNext(target);
 		jdbc.update("UPDATE waiting_connection SET lease_until=clock_timestamp()-interval '120 seconds' WHERE tenant_id=? AND target_id=? AND connection_id IN (?,?)", tenant, target, waiting.connectionId(), reservedLease.connectionId());
@@ -891,8 +891,8 @@ class WaitingConnectionLeaseIntegrationTest
 		WaitingConnectionLease live = leases.open(route, "visitor-a", 60);
 		UUID stale = UUID.randomUUID();
 		jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", tenant, target, entry,
-		            live.epoch() + 1, stale);
+							+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", tenant, target, entry,
+					live.epoch() + 1, stale);
 		assertThatThrownBy(() -> leases.pruneInactive(route, 0)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.pruneInactive(route, 201)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.pruneInactive(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), 2)).isInstanceOf(IllegalArgumentException.class);
@@ -977,8 +977,8 @@ class WaitingConnectionLeaseIntegrationTest
 		assertThat(leases.close(route, own)).isTrue();
 		UUID otherEpoch = UUID.randomUUID();
 		jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 minute')", tenant, target, entry,
-		            own.epoch() + 1, otherEpoch);
+							+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 minute')", tenant, target, entry,
+					own.epoch() + 1, otherEpoch);
 		assertThatThrownBy(() -> leases.compactWaiting(route, 0)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.compactWaiting(route, 201)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.compactWaiting(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), 10)).isInstanceOf(IllegalArgumentException.class);
@@ -1010,7 +1010,7 @@ class WaitingConnectionLeaseIntegrationTest
 											{
 												return leases.close(route, old);
 											}
-				                            finally
+											finally
 											{
 												TenantContext.clear();
 											}
@@ -1023,7 +1023,7 @@ class WaitingConnectionLeaseIntegrationTest
 											  {
 												  return leases.compactWaiting(route, 10);
 											  }
-				                              finally
+											  finally
 											  {
 												  TenantContext.clear();
 											  }
@@ -1062,7 +1062,7 @@ class WaitingConnectionLeaseIntegrationTest
 		queue.dispatchNext(target);
 		UUID stale = UUID.randomUUID();
 		jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", tenant, target, first.entryId(), first.epoch(), stale);
+							+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", tenant, target, first.entryId(), first.epoch(), stale);
 		assertThat(leases.pruneInactive(route, 2)).isEqualTo(2);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isZero();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
@@ -1081,8 +1081,8 @@ class WaitingConnectionLeaseIntegrationTest
 		jdbc.update("UPDATE waiting_connection_checkpoint SET last_ended_at=clock_timestamp()-interval '140 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
 		var before = checkpointTime(entry, closed.epoch());
 		jdbc.update("INSERT INTO waiting_connection_checkpoint (tenant_id,target_id,entry_id,epoch,last_ended_at) "
-				            + "VALUES (?,?,?,?,clock_timestamp()-interval '150 seconds')", tenant, target, entry,
-		            closed.epoch() + 1);
+							+ "VALUES (?,?,?,?,clock_timestamp()-interval '150 seconds')", tenant, target, entry,
+					closed.epoch() + 1);
 		var otherEpochBefore = checkpointTime(entry, closed.epoch() + 1);
 		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
 		worker.runTenantOnce(tenant);
@@ -1130,9 +1130,9 @@ class WaitingConnectionLeaseIntegrationTest
 					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,waiting_liveness_anchor_at) "
 							+ "VALUES (?,?,?,'other','WAITING',1,?,clock_timestamp()-interval '120 seconds')", otherEntry, otherTenant, target, own.epoch());
 			jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-					            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '120 seconds')", otherTenant, target, otherEntry, own.epoch(), otherConnection);
+								+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '120 seconds')", otherTenant, target, otherEntry, own.epoch(), otherConnection);
 			jdbc.update("INSERT INTO waiting_connection_checkpoint (tenant_id,target_id,entry_id,epoch,last_ended_at) "
-					            + "VALUES (?,?,?,?,clock_timestamp()-interval '140 seconds')", otherTenant, target, otherEntry, own.epoch());
+								+ "VALUES (?,?,?,?,clock_timestamp()-interval '140 seconds')", otherTenant, target, otherEntry, own.epoch());
 			assertThatThrownBy(() -> evidence.inspect(route, List.of(otherEntry))).isInstanceOf(IllegalStateException.class);
 			var otherBefore = jdbc.queryForObject("SELECT lease_until FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", java.sql.Timestamp.class, otherTenant, target, otherConnection);
 			var otherCheckpointBefore = jdbc.queryForObject("SELECT last_ended_at FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=? AND entry_id=?", java.sql.Timestamp.class, otherTenant, target, otherEntry);
@@ -1170,11 +1170,11 @@ class WaitingConnectionLeaseIntegrationTest
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", otherTenant, target);
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-					            + "VALUES (?,?,?,'other','EXPIRED',1,?)", otherEntry, otherTenant, target, own.epoch());
+								+ "VALUES (?,?,?,'other','EXPIRED',1,?)", otherEntry, otherTenant, target, own.epoch());
 			jdbc.update("INSERT INTO waiting_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-					            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", otherTenant, target, otherEntry, own.epoch(), otherConnection);
+								+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 second')", otherTenant, target, otherEntry, own.epoch(), otherConnection);
 			jdbc.update("INSERT INTO waiting_connection_checkpoint (tenant_id,target_id,entry_id,epoch,last_ended_at) "
-					            + "VALUES (?,?,?,?,clock_timestamp()-interval '2 seconds')", otherTenant, target, otherEntry, own.epoch());
+								+ "VALUES (?,?,?,?,clock_timestamp()-interval '2 seconds')", otherTenant, target, otherEntry, own.epoch());
 			assertThat(leases.pruneInactive(route, 10)).isEqualTo(1);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", Integer.class, otherTenant, target, otherConnection)).isEqualTo(1);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=? AND entry_id=?", Integer.class, otherTenant, target, otherEntry)).isEqualTo(1);

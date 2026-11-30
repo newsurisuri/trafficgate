@@ -396,7 +396,7 @@ class PresenceWebSocketIntegrationTest
 	private String credential() throws Exception
 	{
 		var response = mvc.perform(auth(post(gatePath + "/target/admissions/" + entry
-				                                     + "/presence-credential"))).andExpect(status().isOk()).andReturn();
+													 + "/presence-credential"))).andExpect(status().isOk()).andReturn();
 		return json.readTree(response.getResponse().getContentAsString()).path("data").path("credential").asText();
 	}
 

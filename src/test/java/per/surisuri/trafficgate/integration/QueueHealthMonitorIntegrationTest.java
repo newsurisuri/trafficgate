@@ -249,7 +249,7 @@ class QueueHealthMonitorIntegrationTest
 				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) "
 						+ "VALUES (?,?,?,'active-visitor','ACTIVE',2,?,clock_timestamp()-interval '1 second')", activeEntry, tenant, TARGET, currentEpoch);
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second', "
-				            + "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
+							+ "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
 		assertThat(candidates(tenant, false)).contains(TARGET); // health probe가 만료 예약과 함께 처리되기 시작한다.
 		assertThat(workerCandidates(tenant, false)).contains(TARGET);
 		// The health probe and worker race on the same target while its queue work remains due.
@@ -297,11 +297,11 @@ class QueueHealthMonitorIntegrationTest
 		UUID entry = UUID.randomUUID();
 		UUID connection = UUID.randomUUID();
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-				            + "VALUES (?,?,?,'legacy-visitor','RELEASED',1,?)", entry, tenant, TARGET, currentEpoch);
+							+ "VALUES (?,?,?,'legacy-visitor','RELEASED',1,?)", entry, tenant, TARGET, currentEpoch);
 		jdbc.update("INSERT INTO presence_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) "
-				            + "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 minute')", tenant, TARGET, entry, currentEpoch, connection);
+							+ "VALUES (?,?,?,?,?,clock_timestamp()-interval '1 minute')", tenant, TARGET, entry, currentEpoch, connection);
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '1 hour', "
-				            + "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
+							+ "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
 
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=?", Integer.class, tenant, TARGET)).isEqualTo(1);
 		assertThat(workerCandidates(tenant, false)).contains(TARGET);
@@ -386,7 +386,7 @@ class QueueHealthMonitorIntegrationTest
 		}
 
 		assertThat(jdbc.queryForList("SELECT state FROM queue_outbox WHERE tenant_id=? AND target_id=? AND epoch=? "
-				                             + "ORDER BY operation_sequence", String.class, tenant, TARGET, currentEpoch)).containsExactly("COMPLETED", "COMPLETED");
+											 + "ORDER BY operation_sequence", String.class, tenant, TARGET, currentEpoch)).containsExactly("COMPLETED", "COMPLETED");
 		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, TARGET)).isEqualTo(2L);
 		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, TARGET, currentEpoch).waiting(), 0, -1)).containsExactly(enqueued.get(0).toString(), enqueued.get(1).toString());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", Integer.class, tenant, TARGET)).isEqualTo(1);
@@ -394,9 +394,9 @@ class QueueHealthMonitorIntegrationTest
 
 		UUID foreignEntry = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,health_valid_until,clock_checked_at) "
-				            + "VALUES (?, ?, 1, clock_timestamp()+interval '1 hour', clock_timestamp())", otherTenant, TARGET);
+							+ "VALUES (?, ?, 1, clock_timestamp()+interval '1 hour', clock_timestamp())", otherTenant, TARGET);
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-				            + "VALUES (?,?,?,'foreign-pending','WAITING',1,1)", foreignEntry, otherTenant, TARGET);
+							+ "VALUES (?,?,?,'foreign-pending','WAITING',1,1)", foreignEntry, otherTenant, TARGET);
 		jdbc.update(
 				"INSERT INTO queue_outbox (id,tenant_id,target_id,epoch,operation_sequence,entry_id,operation,payload_digest) "
 						+ "VALUES (?,?,?,1,1,?,'ENQUEUE','synthetic')", UUID.randomUUID(), otherTenant, TARGET, foreignEntry);
@@ -405,7 +405,7 @@ class QueueHealthMonitorIntegrationTest
 						+ "VALUES (?, 'old-epoch-pending', 1, 2, 'RUNNING', clock_timestamp()+interval '1 hour', clock_timestamp())", tenant);
 		UUID staleEpochEntry = UUID.randomUUID();
 		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
-				            + "VALUES (?,?,'old-epoch-pending','stale-pending','WAITING',1,1)", staleEpochEntry, tenant);
+							+ "VALUES (?,?,'old-epoch-pending','stale-pending','WAITING',1,1)", staleEpochEntry, tenant);
 		jdbc.update(
 				"INSERT INTO queue_outbox (id,tenant_id,target_id,epoch,operation_sequence,entry_id,operation,payload_digest) "
 						+ "VALUES (?,?, 'old-epoch-pending',1,1,?,'ENQUEUE','synthetic')", UUID.randomUUID(), tenant, staleEpochEntry);
@@ -431,7 +431,7 @@ class QueueHealthMonitorIntegrationTest
 			per.surisuri.trafficgate.common.tenant.TenantContext.clear();
 		}
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '1 hour', "
-				            + "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
+							+ "clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, TARGET);
 		runMonitor(tenant);
 		assertThat(healthy(tenant)).isTrue();
 		assertThat(candidates(tenant, false)).isEmpty();
@@ -451,7 +451,7 @@ class QueueHealthMonitorIntegrationTest
 	{
 		initialize(tenant);
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '1 hour' "
-				            + "WHERE tenant_id=? AND target_id=?", tenant, TARGET);
+							+ "WHERE tenant_id=? AND target_id=?", tenant, TARGET);
 		per.surisuri.trafficgate.common.tenant.TenantContext.set(tenant);
 		UUID pendingEntry;
 		try
@@ -476,7 +476,7 @@ class QueueHealthMonitorIntegrationTest
 																												  {
 																													  return recovery.checkClockSnapshot(TARGET, false).isEmpty();
 																												  }
-					                                                                                              finally
+																												  finally
 																												  {
 																													  per.surisuri.trafficgate.common.tenant.TenantContext.clear();
 																												  }
@@ -485,7 +485,7 @@ class QueueHealthMonitorIntegrationTest
 																	{
 																		assertThat(skipped.get(2, TimeUnit.SECONDS)).isTrue();
 																	}
-				                                                    catch(Exception exception)
+																	catch(Exception exception)
 																	{
 																		throw new IllegalStateException(exception);
 																	}
@@ -520,13 +520,13 @@ class QueueHealthMonitorIntegrationTest
 		{
 			String targetId = String.format("page-%03d", i);
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,health_valid_until) "
-					            + "VALUES (?,?,1,clock_timestamp()+interval '1 hour')", tenant, targetId);
+								+ "VALUES (?,?,1,clock_timestamp()+interval '1 hour')", tenant, targetId);
 			jdbc.update(
 					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,claim_until) "
 							+ "VALUES (?,?,?,'visitor','RESERVED',1,1,clock_timestamp()-interval '1 second')", UUID.randomUUID(), tenant, targetId);
 		}
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,health_valid_until) "
-				            + "VALUES (?, 'page-999-other', 1, clock_timestamp()+interval '1 hour')", otherTenant);
+							+ "VALUES (?, 'page-999-other', 1, clock_timestamp()+interval '1 hour')", otherTenant);
 		jdbc.update(
 				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,claim_until) "
 						+ "VALUES (?,?, 'page-999-other','visitor','RESERVED',1,1,clock_timestamp()-interval '1 second')", UUID.randomUUID(), otherTenant);
@@ -549,7 +549,7 @@ class QueueHealthMonitorIntegrationTest
 			{
 				// A target that becomes due behind the cursor is picked up when the next worker pass resets it.
 				jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,health_valid_until) "
-						            + "VALUES (?, 'page-100-new', 1, clock_timestamp()+interval '1 hour')", tenant);
+									+ "VALUES (?, 'page-100-new', 1, clock_timestamp()+interval '1 hour')", tenant);
 				jdbc.update(
 						"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,claim_until) "
 								+ "VALUES (?,?, 'page-100-new','visitor','RESERVED',1,1,clock_timestamp()-interval '1 second')", UUID.randomUUID(), tenant);
