@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-public class TargetHealthUnavailableException
-		extends IllegalStateException
+public class TargetHealthUnavailableException extends IllegalStateException
 {
 	/**
 	 * 대상의 건강 상태를 확인할 수 없음을 나타내는 예외를 만든다.

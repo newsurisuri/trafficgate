@@ -51,8 +51,7 @@ import java.util.Optional;
  * @version 1.0 2026-11-03
  */
 @Repository
-public class TargetGuardRepositoryImpl
-		implements TargetGuardRepository
+public class TargetGuardRepositoryImpl implements TargetGuardRepository
 {
 	/**
 	 * JPA 영속성 컨텍스트 관리자.

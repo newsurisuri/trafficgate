@@ -50,8 +50,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminTarg
  * @version 1.0 2026-11-06
  */
 @RestController
-public class LocalAdminTargetPageController
-		implements LocalAdminTargetPageApi
+public class LocalAdminTargetPageController implements LocalAdminTargetPageApi
 {
 	/**
 	 * 관리 대상과 서비스 키 처리 서비스.

@@ -110,8 +110,7 @@ class QueueWorkerSnapshotScaleIntegrationTest
 	 * @version 1.0 2026-11-14
 	 */
 	@Intercepts(@Signature(type = StatementHandler.class, method = "prepare", args = {Connection.class, Integer.class}))
-	static class Counter
-			implements Interceptor
+	static class Counter implements Interceptor
 	{
 		/**
 		 * {@inheritDoc}

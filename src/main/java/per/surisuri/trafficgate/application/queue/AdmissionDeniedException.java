@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class AdmissionDeniedException
-		extends IllegalStateException
+public class AdmissionDeniedException extends IllegalStateException
 {
 	/**
 	 * 입장 요청 거부를 나타내는 예외를 만든다.

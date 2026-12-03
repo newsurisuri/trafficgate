@@ -53,8 +53,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-05
  */
 @Repository
-public class ClockSafetyRepository
-		implements ClockSafetyPort
+public class ClockSafetyRepository implements ClockSafetyPort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

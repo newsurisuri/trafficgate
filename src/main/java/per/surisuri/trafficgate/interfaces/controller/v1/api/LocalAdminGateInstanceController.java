@@ -49,8 +49,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminGate
  */
 @RestController
 @RequestMapping("/api/v1/admin/gate-instances")
-public class LocalAdminGateInstanceController
-		implements LocalAdminGateInstanceApi
+public class LocalAdminGateInstanceController implements LocalAdminGateInstanceApi
 {
 	/**
 	 * Gate 인스턴스 보고 조회 서비스.

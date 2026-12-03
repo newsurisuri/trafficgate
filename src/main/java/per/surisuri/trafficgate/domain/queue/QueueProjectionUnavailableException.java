@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public class QueueProjectionUnavailableException
-		extends IllegalStateException
+public class QueueProjectionUnavailableException extends IllegalStateException
 {
 	/**
 	 * 대기열 투영을 이용할 수 없음을 나타내는 예외를 만든다.

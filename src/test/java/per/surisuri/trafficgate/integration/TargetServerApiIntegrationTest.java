@@ -747,7 +747,7 @@ class TargetServerApiIntegrationTest
 			try
 			{
 				if(client.send(HttpRequest.newBuilder(URI.create(origin
-						                                                 + "/styles.css")).timeout(java.time.Duration.ofSeconds(1)).GET().build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+																		 + "/styles.css")).timeout(java.time.Duration.ofSeconds(1)).GET().build(), HttpResponse.BodyHandlers.discarding()).statusCode()
 						== 200)
 				{
 					return;

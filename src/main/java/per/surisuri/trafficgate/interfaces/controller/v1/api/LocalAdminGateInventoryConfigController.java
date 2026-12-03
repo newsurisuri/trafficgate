@@ -60,8 +60,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/admin/gate-inventory/config")
-public class LocalAdminGateInventoryConfigController
-		implements LocalAdminGateInventoryConfigApi
+public class LocalAdminGateInventoryConfigController implements LocalAdminGateInventoryConfigApi
 {
 	/**
 	 * Gate 예상 구성 관리 서비스.

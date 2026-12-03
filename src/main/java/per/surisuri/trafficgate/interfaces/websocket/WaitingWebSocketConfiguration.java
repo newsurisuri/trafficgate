@@ -51,8 +51,7 @@ import per.surisuri.trafficgate.interfaces.security.PublicOriginPolicy;
 @Configuration
 @EnableWebSocket
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-public class WaitingWebSocketConfiguration
-		implements WebSocketConfigurer
+public class WaitingWebSocketConfiguration implements WebSocketConfigurer
 {
 	/**
 	 * 대기 WebSocket 연결 처리기.

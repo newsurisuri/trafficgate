@@ -50,8 +50,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.ClockSafetyApi
  * @version 1.0 2026-11-05
  */
 @RestController
-public class ClockSafetyController
-		implements ClockSafetyApi
+public class ClockSafetyController implements ClockSafetyApi
 {
 	/**
 	 * 시각 사고 검증 및 재개 서비스.

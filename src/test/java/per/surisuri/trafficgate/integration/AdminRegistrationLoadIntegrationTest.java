@@ -306,7 +306,7 @@ class AdminRegistrationLoadIntegrationTest
 																							 if(registrationsDone.getCount()
 																									 == 0
 																									 || reads.size()
-							                                                                         >= 50)
+																									 >= 50)
 																							 {
 																								 break;
 																							 }

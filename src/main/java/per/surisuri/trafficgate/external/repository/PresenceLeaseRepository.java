@@ -48,8 +48,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-04
  */
 @Repository
-public class PresenceLeaseRepository
-		implements PresenceLeasePort
+public class PresenceLeaseRepository implements PresenceLeasePort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

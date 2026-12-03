@@ -66,8 +66,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-03
  */
 @RestController
-public class GateQueueController
-		implements GateQueueApi
+public class GateQueueController implements GateQueueApi
 {
 	/**
 	 * 대기열 등록·조회·승격 조정자.

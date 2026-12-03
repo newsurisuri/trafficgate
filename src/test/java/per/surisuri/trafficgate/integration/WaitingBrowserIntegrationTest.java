@@ -828,8 +828,7 @@ class WaitingBrowserIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private interface IngressTestGate
-			extends AutoCloseable
+	private interface IngressTestGate extends AutoCloseable
 	{
 		/**
 		 * 테스트 Gate의 비정상 종료를 실행한다.
@@ -3882,8 +3881,7 @@ class WaitingBrowserIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private final class DevTools
-			implements AutoCloseable, WebSocket.Listener
+	private final class DevTools implements AutoCloseable, WebSocket.Listener
 	{
 		/**
 		 * DevTools 명령 식별자 생성 순번.

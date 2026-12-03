@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class TargetAuthenticationException
-		extends IllegalStateException
+public class TargetAuthenticationException extends IllegalStateException
 {
 	/**
 	 * 대상 서버 인증 실패를 나타내는 예외를 만든다.

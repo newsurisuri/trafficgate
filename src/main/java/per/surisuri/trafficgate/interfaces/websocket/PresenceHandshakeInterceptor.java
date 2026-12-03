@@ -53,8 +53,7 @@ import java.util.Map;
  * @version 1.0 2026-11-04
  */
 @Component
-public class PresenceHandshakeInterceptor
-		implements HandshakeInterceptor
+public class PresenceHandshakeInterceptor implements HandshakeInterceptor
 {
 	/**
 	 * 검증된 입장 연결 정보를 전달할 세션 속성 이름.

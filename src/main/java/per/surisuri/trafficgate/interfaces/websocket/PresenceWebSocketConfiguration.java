@@ -47,8 +47,7 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
  */
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-public class PresenceWebSocketConfiguration
-		implements WebSocketConfigurer
+public class PresenceWebSocketConfiguration implements WebSocketConfigurer
 {
 	/**
 	 * 입장 WebSocket 연결 처리기.

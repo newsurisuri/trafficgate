@@ -481,8 +481,7 @@ public class QueueHealthMonitor
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-05
 	 */
-	private final class HealthTask
-			implements Runnable
+	private final class HealthTask implements Runnable
 	{
 		/**
 		 * 해당 건강 확인 작업의 테넌트별 대상.

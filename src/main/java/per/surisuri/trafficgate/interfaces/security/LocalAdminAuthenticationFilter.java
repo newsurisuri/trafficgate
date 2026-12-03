@@ -58,8 +58,7 @@ import java.util.Set;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class LocalAdminAuthenticationFilter
-		extends OncePerRequestFilter
+public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 {
 	/**
 	 * 로컬 관리자 접속에 허용된 호스트 집합.

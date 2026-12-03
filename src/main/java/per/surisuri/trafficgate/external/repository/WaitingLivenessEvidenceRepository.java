@@ -52,8 +52,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 @Repository
-public class WaitingLivenessEvidenceRepository
-		implements WaitingLivenessEvidencePort
+public class WaitingLivenessEvidenceRepository implements WaitingLivenessEvidencePort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

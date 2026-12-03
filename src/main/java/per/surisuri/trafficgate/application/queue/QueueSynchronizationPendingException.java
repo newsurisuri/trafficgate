@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class QueueSynchronizationPendingException
-		extends IllegalStateException
+public class QueueSynchronizationPendingException extends IllegalStateException
 {
 	/**
 	 * 대기열 투영 반영 대기를 나타내는 예외를 만든다.

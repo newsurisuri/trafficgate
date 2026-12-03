@@ -58,8 +58,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class TargetServiceAuthenticationFilter
-		extends OncePerRequestFilter
+public class TargetServiceAuthenticationFilter extends OncePerRequestFilter
 {
 	/**
 	 * 검증된 대상 자격을 전달하는 요청 속성의 이름이다.

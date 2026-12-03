@@ -47,8 +47,7 @@ import per.surisuri.trafficgate.domain.queue.GateRoutePort;
  * @version 1.0 2026-11-03
  */
 @Repository
-public class GateRouteRepository
-		implements GateRoutePort
+public class GateRouteRepository implements GateRoutePort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

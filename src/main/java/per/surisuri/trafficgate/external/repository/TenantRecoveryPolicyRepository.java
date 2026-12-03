@@ -51,8 +51,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 @Repository
-public class TenantRecoveryPolicyRepository
-		implements TenantRecoveryPolicyPort
+public class TenantRecoveryPolicyRepository implements TenantRecoveryPolicyPort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

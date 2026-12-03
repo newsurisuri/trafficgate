@@ -37,8 +37,7 @@ package per.surisuri.trafficgate.application.queue;
 /**
  * 공개 별칭 요청 제한 응답 사유다.
  */
-public final class RouteAliasRateLimitException
-		extends RuntimeException
+public final class RouteAliasRateLimitException extends RuntimeException
 {
 	/**
 	 * 재시도까지 기다릴 초.

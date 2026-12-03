@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class AdmissionConflictException
-		extends IllegalStateException
+public class AdmissionConflictException extends IllegalStateException
 {
 	/**
 	 * 입장 상태의 충돌을 나타내는 예외를 만든다.

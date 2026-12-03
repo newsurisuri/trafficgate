@@ -907,8 +907,7 @@ class QueueLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private final class ResourceSamples
-			implements AutoCloseable
+	private final class ResourceSamples implements AutoCloseable
 	{
 		/**
 		 * 첫 번째 Gate의 DB 연결 풀.
@@ -1609,8 +1608,7 @@ class QueueLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private final class SocketProbe
-			implements WebSocket.Listener
+	private final class SocketProbe implements WebSocket.Listener
 	{
 		/**
 		 * 관찰자가 확인할 예상 대기 항목 식별자.

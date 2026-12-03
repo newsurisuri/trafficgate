@@ -47,8 +47,7 @@ import java.util.Objects;
  * @version 1.0 2026-11-03
  */
 @Embeddable
-public class TargetGuardId
-		implements Serializable
+public class TargetGuardId implements Serializable
 {
 	/**
 	 * 대상이 속한 테넌트 식별자다.

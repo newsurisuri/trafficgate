@@ -1079,8 +1079,7 @@ public class QueueWorker
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-15
 	 */
-	private static final class IntegrityScanPageDeferredException
-			extends IllegalStateException
+	private static final class IntegrityScanPageDeferredException extends IllegalStateException
 	{
 		/**
 		 * 실패한 페이지의 대상 식별자.

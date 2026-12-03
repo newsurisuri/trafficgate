@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class QueueFullException
-		extends RuntimeException
+public class QueueFullException extends RuntimeException
 {
 	/**
 	 * 대기 정원 초과를 나타내는 예외를 만든다.

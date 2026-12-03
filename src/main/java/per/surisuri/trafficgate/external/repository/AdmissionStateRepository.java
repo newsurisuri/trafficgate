@@ -50,8 +50,7 @@ import java.util.Optional;
  * @version 1.0 2026-11-03
  */
 @Repository
-public class AdmissionStateRepository
-		implements AdmissionStatePort
+public class AdmissionStateRepository implements AdmissionStatePort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

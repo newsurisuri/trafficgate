@@ -4066,8 +4066,7 @@ class QueueMultiprocessIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	private static final class PresenceProbe
-			implements WebSocket.Listener
+	private static final class PresenceProbe implements WebSocket.Listener
 	{
 		/**
 		 * 연결 준비 결과를 전달할 비동기 값.
@@ -4123,8 +4122,7 @@ class QueueMultiprocessIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	private static final class WaitingProbe
-			implements WebSocket.Listener
+	private static final class WaitingProbe implements WebSocket.Listener
 	{
 		/**
 		 * 연결 준비 결과를 전달할 비동기 값.
@@ -4199,8 +4197,7 @@ class QueueMultiprocessIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	private static final class QueueEventProbe
-			implements WebSocket.Listener
+	private static final class QueueEventProbe implements WebSocket.Listener
 	{
 		/**
 		 * 수신한 WebSocket 메시지 대기열.
@@ -4270,8 +4267,7 @@ class QueueMultiprocessIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	private static final class LoadPresenceProbe
-			implements WebSocket.Listener
+	private static final class LoadPresenceProbe implements WebSocket.Listener
 	{
 		/**
 		 * 연결 준비 결과를 전달할 비동기 값.
@@ -4383,8 +4379,7 @@ class QueueMultiprocessIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	static final class RedisProxy
-			implements AutoCloseable
+	static final class RedisProxy implements AutoCloseable
 	{
 		/**
 		 * Redis 프록시의 로컬 수신 소켓.

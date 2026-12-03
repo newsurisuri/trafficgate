@@ -119,8 +119,7 @@ class QueueEtaScaleIntegrationTest
 	 * @version 1.0 2026-11-15
 	 */
 	@Intercepts(@Signature(type = StatementHandler.class, method = "prepare", args = {Connection.class, Integer.class}))
-	static class PrepareCounter
-			implements Interceptor
+	static class PrepareCounter implements Interceptor
 	{
 		@Override
 		public Object intercept(Invocation invocation) throws Throwable

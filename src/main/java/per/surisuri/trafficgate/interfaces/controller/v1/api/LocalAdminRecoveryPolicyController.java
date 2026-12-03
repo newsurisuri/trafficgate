@@ -54,8 +54,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminReco
  */
 @RestController
 @RequestMapping("/api/v1/admin/recovery-policy")
-public class LocalAdminRecoveryPolicyController
-		implements LocalAdminRecoveryPolicyApi
+public class LocalAdminRecoveryPolicyController implements LocalAdminRecoveryPolicyApi
 {
 	/**
 	 * 테넌트 복구 보호 정책 서비스.

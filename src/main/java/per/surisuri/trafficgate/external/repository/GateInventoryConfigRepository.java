@@ -56,8 +56,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 @Repository
-public class GateInventoryConfigRepository
-		implements GateInventoryConfigPort
+public class GateInventoryConfigRepository implements GateInventoryConfigPort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

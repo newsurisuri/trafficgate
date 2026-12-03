@@ -57,8 +57,7 @@ import java.util.Optional;
  * @version 1.0 2026-11-03
  */
 @Repository
-public class QueueMaintenanceRepository
-		implements QueueMaintenancePort
+public class QueueMaintenanceRepository implements QueueMaintenancePort
 {
 	/**
 	 * 운영 이벤트와 실패 유형을 기록하는 로거.

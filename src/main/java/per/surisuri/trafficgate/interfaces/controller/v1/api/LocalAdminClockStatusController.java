@@ -53,8 +53,7 @@ import java.util.List;
  * @version 1.0 2026-11-06
  */
 @RestController
-public class LocalAdminClockStatusController
-		implements LocalAdminClockStatusApi
+public class LocalAdminClockStatusController implements LocalAdminClockStatusApi
 {
 	/**
 	 * 관리 대상과 서비스 키 처리 서비스.

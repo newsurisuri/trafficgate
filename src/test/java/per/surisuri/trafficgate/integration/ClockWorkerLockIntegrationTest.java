@@ -461,7 +461,7 @@ class ClockWorkerLockIntegrationTest
 					 @SuppressWarnings("unchecked") List<String> targets = invocation.getArgument(0);
 					 @SuppressWarnings("unchecked") List<QueueWorkerSnapshot> result = (List<QueueWorkerSnapshot>) invocation.callRealMethod();
 					 if(targets.contains(LOCKED)
-					         && result.stream().noneMatch(snapshot -> LOCKED.equals(snapshot.targetId())))
+							 && result.stream().noneMatch(snapshot -> LOCKED.equals(snapshot.targetId())))
 					 {
 						 skipped.countDown();
 					 }

@@ -56,8 +56,7 @@ import java.util.HexFormat;
  * @version 1.0 2026-11-03
  */
 @Component
-public class AdmissionSecrets
-		implements AdmissionSecretPort
+public class AdmissionSecrets implements AdmissionSecretPort
 {
 	/**
 	 * 입장 코드와 nonce 생성에 사용할 보안 난수 생성기.

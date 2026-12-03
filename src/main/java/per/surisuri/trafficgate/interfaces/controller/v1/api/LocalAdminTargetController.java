@@ -60,8 +60,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/admin/targets")
-public class LocalAdminTargetController
-		implements LocalAdminTargetApi
+public class LocalAdminTargetController implements LocalAdminTargetApi
 {
 	/**
 	 * 관리 대상과 서비스 키 처리 서비스.

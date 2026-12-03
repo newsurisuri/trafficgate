@@ -48,8 +48,7 @@ import java.util.List;
  * @version 1.0 2026-11-03
  */
 @Component
-public class RedisRecoveryProjection
-		implements QueueRecoveryProjectionPort
+public class RedisRecoveryProjection implements QueueRecoveryProjectionPort
 {
 	/**
 	 * 복구 세대의 Redis 투영을 원자적으로 초기화하는 스크립트.

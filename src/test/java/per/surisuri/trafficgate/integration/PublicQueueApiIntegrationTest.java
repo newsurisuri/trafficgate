@@ -1042,8 +1042,7 @@ class PublicQueueApiIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private final class SocketListener
-			implements WebSocket.Listener
+	private final class SocketListener implements WebSocket.Listener
 	{
 		/**
 		 * 수신한 WebSocket 메시지 대기열.

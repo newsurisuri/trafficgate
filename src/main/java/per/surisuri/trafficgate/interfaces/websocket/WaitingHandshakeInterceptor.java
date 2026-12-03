@@ -59,8 +59,7 @@ import java.util.Map;
  * @version 1.0 2026-11-03
  */
 @Component
-public class WaitingHandshakeInterceptor
-		implements HandshakeInterceptor
+public class WaitingHandshakeInterceptor implements HandshakeInterceptor
 {
 	/**
 	 * 검증된 대기 연결 정보를 전달할 세션 속성 이름.

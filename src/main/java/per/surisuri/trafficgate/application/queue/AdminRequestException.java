@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public class AdminRequestException
-		extends RuntimeException
+public class AdminRequestException extends RuntimeException
 {
 	/**
 	 * 요청 거부 사유에 따라 관리자 API의 응답 상태를 구분한다.

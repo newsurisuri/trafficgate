@@ -82,8 +82,7 @@ import java.util.function.Supplier;
  * @version 1.0 2026-11-03
  */
 @Component
-public class WaitingWebSocketHandler
-		extends TextWebSocketHandler
+public class WaitingWebSocketHandler extends TextWebSocketHandler
 {
 	/**
 	 * 운영 이벤트와 실패 유형을 기록하는 로거.

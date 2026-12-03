@@ -50,8 +50,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminRout
  * @version 1.0 2026-11-07
  */
 @RestController
-public class LocalAdminRouteInspectionController
-		implements LocalAdminRouteInspectionApi
+public class LocalAdminRouteInspectionController implements LocalAdminRouteInspectionApi
 {
 	/**
 	 * 관리자 공개 경로 확인 서비스.

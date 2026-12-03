@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public class QueueProjectionInconsistentException
-		extends IllegalStateException
+public class QueueProjectionInconsistentException extends IllegalStateException
 {
 	/**
 	 * 대기열 투영 불일치를 나타내는 예외를 만든다.

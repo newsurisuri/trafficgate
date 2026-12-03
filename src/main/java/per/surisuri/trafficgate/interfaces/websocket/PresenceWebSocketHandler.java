@@ -71,8 +71,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @version 1.0 2026-11-04
  */
 @Component
-public class PresenceWebSocketHandler
-		extends TextWebSocketHandler
+public class PresenceWebSocketHandler extends TextWebSocketHandler
 {
 	/**
 	 * 운영 이벤트와 실패 유형을 기록하는 로거.

@@ -40,8 +40,7 @@ package per.surisuri.trafficgate.application.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-public class QueueRegistrationBusyException
-		extends IllegalStateException
+public class QueueRegistrationBusyException extends IllegalStateException
 {
 	/**
 	 * 대기 등록 처리 중임을 나타내는 예외를 만든다.

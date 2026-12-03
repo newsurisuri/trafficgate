@@ -50,8 +50,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminRout
  * @version 1.0 2026-11-07
  */
 @RestController
-public class LocalAdminRouteRenewalController
-		implements LocalAdminRouteRenewalApi
+public class LocalAdminRouteRenewalController implements LocalAdminRouteRenewalApi
 {
 	/**
 	 * 관리 대상과 서비스 키 처리 서비스.

@@ -62,8 +62,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-04
  */
 @Component
-public class PresenceCredentialSigner
-		implements PresenceCredentialPort
+public class PresenceCredentialSigner implements PresenceCredentialPort
 {
 	/**
 	 * 입장 연결 자격의 최대 유효 시간(초).

@@ -53,8 +53,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-08
  */
 @Repository
-public class GateInstanceRepository
-		implements GateInstanceReportPort
+public class GateInstanceRepository implements GateInstanceReportPort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

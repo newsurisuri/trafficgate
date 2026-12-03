@@ -47,8 +47,7 @@ import per.surisuri.trafficgate.interfaces.security.WaitingIngressObservation;
  * @version 1.0 2026-11-09
  */
 @RestController
-public class LocalAdminWaitingIngressController
-		implements LocalAdminWaitingIngressApi
+public class LocalAdminWaitingIngressController implements LocalAdminWaitingIngressApi
 {
 	/**
 	 * 대기 진입 자격 관찰 집계기.

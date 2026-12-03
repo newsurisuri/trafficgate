@@ -49,8 +49,7 @@ import java.util.List;
  * @version 1.0 2026-11-08
  */
 @Repository
-public class GateInventoryRepository
-		implements GateInventoryPort
+public class GateInventoryRepository implements GateInventoryPort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.

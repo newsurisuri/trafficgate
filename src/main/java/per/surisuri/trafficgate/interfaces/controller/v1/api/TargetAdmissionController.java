@@ -58,8 +58,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-03
  */
 @RestController
-public class TargetAdmissionController
-		implements TargetAdmissionApi
+public class TargetAdmissionController implements TargetAdmissionApi
 {
 	/**
 	 * 입장 발급·교환·검증 서비스.

@@ -49,8 +49,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminGate
  */
 @RestController
 @RequestMapping("/api/v1/admin/gate-inventory")
-public class LocalAdminGateInventoryController
-		implements LocalAdminGateInventoryApi
+public class LocalAdminGateInventoryController implements LocalAdminGateInventoryApi
 {
 	/**
 	 * 예상 Gate 구성 및 보고 비교 서비스.

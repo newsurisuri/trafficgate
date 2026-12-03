@@ -46,8 +46,7 @@ import per.surisuri.trafficgate.interfaces.controller.v1.contract.LocalAdminHeal
  * @version 1.0 2026-11-05
  */
 @RestController
-public class LocalAdminHealthMonitorController
-		implements LocalAdminHealthMonitorApi
+public class LocalAdminHealthMonitorController implements LocalAdminHealthMonitorApi
 {
 	/**
 	 * 독립 대기열 건강 확인 모니터.

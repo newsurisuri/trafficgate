@@ -61,8 +61,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-03
  */
 @Component
-public class RedisQueueProjection
-		implements QueueProjectionPort
+public class RedisQueueProjection implements QueueProjectionPort
 {
 	/**
 	 * 한 Redis 실행에서 확인할 최대 항목 수.

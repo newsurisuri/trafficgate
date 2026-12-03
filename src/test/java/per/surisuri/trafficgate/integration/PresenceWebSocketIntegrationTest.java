@@ -449,8 +449,7 @@ class PresenceWebSocketIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	private static final class Listener
-			implements WebSocket.Listener
+	private static final class Listener implements WebSocket.Listener
 	{
 		/**
 		 * 연결 준비 결과를 전달할 비동기 값.

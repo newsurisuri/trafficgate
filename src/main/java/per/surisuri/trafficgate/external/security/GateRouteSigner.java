@@ -59,9 +59,8 @@ import java.util.UUID;
  * @version 1.0 2026-11-03
  */
 @Component
-public class GateRouteSigner
-		implements per.surisuri.trafficgate.domain.queue.GateRouteIssuer,
-				   per.surisuri.trafficgate.domain.queue.GateRouteVerifier
+public class GateRouteSigner implements per.surisuri.trafficgate.domain.queue.GateRouteIssuer,
+										per.surisuri.trafficgate.domain.queue.GateRouteVerifier
 {
 	/**
 	 * 현재 경로 서명 키 식별자.

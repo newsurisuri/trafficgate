@@ -63,8 +63,7 @@ import java.util.UUID;
  * @version 1.0 2026-11-03
  */
 @Repository
-public class QueueStateRepository
-		implements QueueStatePort
+public class QueueStateRepository implements QueueStatePort
 {
 	/**
 	 * 해당 저장소의 DB SQL 매퍼.
