@@ -73,8 +73,7 @@ public class GateInstanceService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record Page(List<GateInstanceSnapshot> instances,
-					   boolean truncated)
+	public record Page(List<GateInstanceSnapshot> instances, boolean truncated)
 	{
 	}
 

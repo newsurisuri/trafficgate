@@ -157,9 +157,8 @@ public class QueueStateRepository implements QueueStatePort
 			throw new IllegalArgumentException("invalid target capacity");
 		}
 		var row = mapper.healthSnapshot(tenantId, targetId, epoch, capacity);
-		return new QueueHealthSnapshot(row.waitingHead() == null ? null
-																 : UUID.fromString(row.waitingHead()), row.hasDueWork(), row.hasCapacity(), row.observedAt()
-				                               .toInstant());
+		return new QueueHealthSnapshot(row.waitingHead() == null ? null : UUID.fromString(row.waitingHead()),
+									   row.hasDueWork(), row.hasCapacity(), row.observedAt().toInstant());
 	}
 
 	/**
@@ -224,9 +223,9 @@ public class QueueStateRepository implements QueueStatePort
 			throw new IllegalStateException("ETA snapshot target unavailable");
 		}
 		var first = rows.get(0);
-		return new QueueEtaSnapshot(first.capacity(), first.reservedCount(), first.activeCount(), rows.stream()
-				.map(QueueEtaSnapshotRow::activeUntil).filter(java.util.Objects::nonNull)
-				.map(java.sql.Timestamp::toInstant).toList(), first.observedAt().toInstant());
+		return new QueueEtaSnapshot(first.capacity(), first.reservedCount(), first.activeCount(), rows.stream().map(
+						QueueEtaSnapshotRow::activeUntil).filter(java.util.Objects::nonNull).map(java.sql.Timestamp::toInstant)
+				.toList(), first.observedAt().toInstant());
 	}
 
 	/**
@@ -255,8 +254,8 @@ public class QueueStateRepository implements QueueStatePort
 		requireOne(mapper.advance(tenantId, targetId, guard.epoch(), 1));
 		requireOne(mapper.insertEntry(tenantId, targetId, visitorId, entryId.toString(), guard.epoch(),
 									  guard.nextQueueSequence() + 1));
-		insertOperation(tenantId, targetId, guard, entryId.toString(),
-						guard.nextQueueSequence() + 1, EQueueOperationType.ENQUEUE);
+		insertOperation(tenantId, targetId, guard, entryId.toString(), guard.nextQueueSequence() + 1,
+						EQueueOperationType.ENQUEUE);
 		return entryId;
 	}
 
@@ -289,8 +288,10 @@ public class QueueStateRepository implements QueueStatePort
 		requireOperationCapacity(guard);
 		UUID operationId = UUID.randomUUID();
 		long operationSequence = guard.nextOperationSequence() + 1;
-		String digest = operationDigest(operationId.toString(), item.id(), guard.epoch(), operationSequence, item.sequence(), EQueueOperationType.EXPIRE);
-		requireOne(mapper.expireWaiting(tenantId, targetId, item.id(), guard.epoch(), item.sequence(), guard.nextOperationSequence(), operationId.toString(), digest));
+		String digest = operationDigest(operationId.toString(), item.id(), guard.epoch(), operationSequence,
+										item.sequence(), EQueueOperationType.EXPIRE);
+		requireOne(mapper.expireWaiting(tenantId, targetId, item.id(), guard.epoch(), item.sequence(),
+										guard.nextOperationSequence(), operationId.toString(), digest));
 	}
 
 	/**
@@ -300,17 +301,19 @@ public class QueueStateRepository implements QueueStatePort
 	public Optional<QueueOperation> pending(String tenantId, String targetId, long epoch)
 	{
 		validate(tenantId);
-		return Optional.ofNullable(mapper.pending(tenantId, targetId, epoch)).map(QueueAssembler::operation)
-				.map(operation ->
-					 {
-						 String expected = operationDigest(operation.id(), operation.entryId(), operation.epoch(), operation.operationSequence(), operation.queueSequence(), operation.operation());
-						 if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), operation.digest()
-							     .getBytes(StandardCharsets.US_ASCII)))
-						 {
-							 throw new IllegalStateException("outbox payload is inconsistent");
-						 }
-						 return operation;
-					 });
+		return Optional.ofNullable(mapper.pending(tenantId, targetId, epoch)).map(QueueAssembler::operation).map(
+				operation ->
+				{
+					String expected = operationDigest(operation.id(), operation.entryId(), operation.epoch(),
+													  operation.operationSequence(), operation.queueSequence(),
+													  operation.operation());
+					if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
+											  operation.digest().getBytes(StandardCharsets.US_ASCII)))
+					{
+						throw new IllegalStateException("outbox payload is inconsistent");
+					}
+					return operation;
+				});
 	}
 
 	/**
@@ -320,7 +323,8 @@ public class QueueStateRepository implements QueueStatePort
 	public void complete(String tenantId, String targetId, QueueOperation operation)
 	{
 		validate(tenantId);
-		requireOne(mapper.complete(tenantId, targetId, operation.id(), operation.epoch(), operation.operationSequence()));
+		requireOne(
+				mapper.complete(tenantId, targetId, operation.id(), operation.epoch(), operation.operationSequence()));
 		requireOne(mapper.updateWatermark(tenantId, targetId, operation.epoch(), operation.operationSequence()));
 	}
 
@@ -339,8 +343,10 @@ public class QueueStateRepository implements QueueStatePort
 	{
 		UUID operationId = UUID.randomUUID();
 		long sequence = guard.nextOperationSequence() + 1;
-		String digest = operationDigest(operationId.toString(), entryId, guard.epoch(), sequence, queueSequence, operation);
-		requireOne(mapper.insertOperation(tenantId, targetId, operationId.toString(), entryId, guard.epoch(), sequence, operation.name(), digest));
+		String digest = operationDigest(operationId.toString(), entryId, guard.epoch(), sequence, queueSequence,
+										operation);
+		requireOne(mapper.insertOperation(tenantId, targetId, operationId.toString(), entryId, guard.epoch(), sequence,
+										  operation.name(), digest));
 	}
 
 	/**
@@ -354,8 +360,8 @@ public class QueueStateRepository implements QueueStatePort
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(NoSuchAlgorithmException exception)
 		{

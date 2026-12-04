@@ -94,8 +94,8 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	{
 		validate(tenant);
 		return Optional.ofNullable(
-						lock ? mapper.findForUpdate(tenant, target, id, epoch) : mapper.find(tenant, target, id, epoch))
-				.map(AdmissionAssembler::toDomain);
+				lock ? mapper.findForUpdate(tenant, target, id, epoch) : mapper.find(tenant, target, id, epoch)).map(
+				AdmissionAssembler::toDomain);
 	}
 
 	/**
@@ -105,8 +105,8 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	public Optional<AdmissionRecord> findByCode(String tenant, String target, String codeHash, long epoch)
 	{
 		validate(tenant);
-		return Optional.ofNullable(mapper.findByCode(tenant, target, codeHash, epoch))
-				.map(AdmissionAssembler::toDomain);
+		return Optional.ofNullable(mapper.findByCode(tenant, target, codeHash, epoch)).map(
+				AdmissionAssembler::toDomain);
 	}
 
 	/**

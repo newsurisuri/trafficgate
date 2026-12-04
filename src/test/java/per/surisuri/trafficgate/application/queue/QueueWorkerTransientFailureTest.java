@@ -73,13 +73,16 @@ class QueueWorkerTransientFailureTest
 	void restoresCallerTenantAfterSuccessfulAndFailedPasses()
 	{
 		var recovery = mock(QueueRecoveryService.class);
-		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2, false);
+		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2,
+									 false);
 		when(recovery.workerCandidates("", 256, 0, false)).thenAnswer(call ->
 																	  {
-																		  assertThat(TenantContext.requireTenantId()).isEqualTo("worker-tenant");
+																		  assertThat(
+																				  TenantContext.requireTenantId()).isEqualTo(
+																				  "worker-tenant");
 																		  return List.of();
-																	  })
-				.thenThrow(new IllegalStateException("synthetic"));
+																	  }).thenThrow(
+				new IllegalStateException("synthetic"));
 		TenantContext.set("caller-tenant");
 		try
 		{
@@ -101,13 +104,18 @@ class QueueWorkerTransientFailureTest
 	@Test
 	void databaseTimeoutsAndLockFailuresDoNotStartRedisRecovery()
 	{
-		for(RuntimeException failure : List.of(new QueryTimeoutException("test"), new CannotAcquireLockException("test"), new CannotCreateTransactionException("test"), new TransactionTimedOutException("test"), new QueueSynchronizationPendingException()))
+		for(RuntimeException failure : List.of(new QueryTimeoutException("test"),
+											   new CannotAcquireLockException("test"),
+											   new CannotCreateTransactionException("test"),
+											   new TransactionTimedOutException("test"),
+											   new QueueSynchronizationPendingException()))
 		{
 			var recovery = mock(QueueRecoveryService.class);
 			var coordinator = mock(QueueCoordinator.class);
 			var admissions = mock(AdmissionService.class);
 			when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-			when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
+			when(recovery.checkClockSnapshot("target", true)).thenReturn(
+					Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
 			when(coordinator.dispatchNext("target")).thenThrow(failure);
 			var worker = new QueueWorker(recovery, coordinator, admissions, "", true, 2, false);
 			try
@@ -135,7 +143,8 @@ class QueueWorkerTransientFailureTest
 		var coordinator = mock(QueueCoordinator.class);
 		var admissions = mock(AdmissionService.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
 		when(coordinator.dispatchNext("target")).thenThrow(new QueueProjectionUnavailableException());
 		var worker = new QueueWorker(recovery, coordinator, admissions, "", true, 2, true);
 		try
@@ -161,7 +170,8 @@ class QueueWorkerTransientFailureTest
 		var recovery = mock(QueueRecoveryService.class);
 		var coordinator = mock(QueueCoordinator.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 3, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 3, null, false)));
 		when(coordinator.dispatchNext("target")).thenThrow(new QueueProjectionUnavailableException());
 		var worker = new QueueWorker(recovery, coordinator, mock(AdmissionService.class), "", true, 1, false);
 		try
@@ -185,11 +195,13 @@ class QueueWorkerTransientFailureTest
 		var recovery = mock(QueueRecoveryService.class);
 		var coordinator = mock(QueueCoordinator.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 4, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 4, null, false)));
 		when(coordinator.dispatchNext("target")).thenThrow(new QueueProjectionInconsistentException());
 		when(recovery.blockRedis("target", 4)).thenReturn(true);
 		when(recovery.reconcileRedisBlock("target", 4)).thenReturn(true);
-		when(recovery.snapshot("target")).thenReturn(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 4, null, false));
+		when(recovery.snapshot("target")).thenReturn(
+				new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 4, null, false));
 		var worker = new QueueWorker(recovery, coordinator, mock(AdmissionService.class), "", true, 1, false);
 		try
 		{
@@ -214,7 +226,8 @@ class QueueWorkerTransientFailureTest
 		var coordinator = mock(QueueCoordinator.class);
 		var admissions = mock(AdmissionService.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false)));
 		when(coordinator.dispatchNext("target")).thenThrow(new IllegalStateException("uncertain failure"));
 		var worker = new QueueWorker(recovery, coordinator, admissions, "", true, 2, true);
 		try

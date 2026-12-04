@@ -72,7 +72,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.worker.tenants=", "trafficgate.health-monitor.enabled=false", "trafficgate.worker.auto-promote=false"})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.worker.tenants=", "trafficgate.health-monitor.enabled=false",
+							  "trafficgate.worker.auto-promote=false"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_ADMIN_QUEUE_LOAD_TESTS", matches = "true")
@@ -116,8 +118,8 @@ class AdminQueueStatusLoadIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry)
 	{
-		String db = System.getenv()
-				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL",
+												 "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redis = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redis.equals("127.0.0.1"))
 		{
@@ -176,7 +178,8 @@ class AdminQueueStatusLoadIntegrationTest
 		for(String target : targets)
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,10)", TENANT, target);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", TENANT, target, UUID.randomUUID());
+			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", TENANT, target,
+						UUID.randomUUID());
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
 								+ "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END,n,1 "
 								+ "FROM generate_series(1,?) n", TENANT, target, PER_STATUS, 2 * PER_STATUS);
@@ -254,9 +257,9 @@ class AdminQueueStatusLoadIntegrationTest
 		result.put("concurrentReadMillis", statistics(concurrentReads.samples()));
 		result.put("concurrentWriteMillis", statistics(concurrentWrites.samples()));
 		result.put("concurrentElapsedMillis", elapsed);
-		result.put("concurrentBatchOverlapMillis", TimeUnit.NANOSECONDS.toMillis(Math.max(0,
-																						  Math.min(concurrentReads.end(), concurrentWrites.end())
-																								  - Math.max(concurrentReads.start(), concurrentWrites.start()))));
+		result.put("concurrentBatchOverlapMillis", TimeUnit.NANOSECONDS.toMillis(Math.max(0, Math.min(
+				concurrentReads.end(), concurrentWrites.end()) - Math.max(concurrentReads.start(),
+																		  concurrentWrites.start()))));
 		var customPlan = explain("force_custom_plan");
 		var genericPlan = explain("force_generic_plan");
 		result.put("customPlan", customPlan);
@@ -270,7 +273,8 @@ class AdminQueueStatusLoadIntegrationTest
 			var routeNodes = nodes.stream().filter(node -> "public_gate_route".equals(node.get("Relation Name")))
 					.toList();
 			assertThat(routeNodes).isNotEmpty();
-			assertThat(routeNodes).allSatisfy(node -> assertThat(((Number) node.get("Actual Loops")).longValue()).isLessThanOrEqualTo(TARGETS));
+			assertThat(routeNodes).allSatisfy(node -> assertThat(((Number) node.get(
+					"Actual Loops")).longValue()).isLessThanOrEqualTo(TARGETS));
 		}
 	}
 
@@ -283,7 +287,7 @@ class AdminQueueStatusLoadIntegrationTest
 	private tools.jackson.databind.JsonNode readStatus() throws Exception
 	{
 		var response = mvc.perform(get("/api/v1/admin/queue-status").header("Authorization", "Bearer " + TOKEN)
-				                           .param("targetId", targets.toArray(String[]::new))).andReturn()
+										   .param("targetId", targets.toArray(String[]::new))).andReturn()
 				.getResponse();
 		assertThat(response.getStatus()).isEqualTo(200);
 		var rows = json.readTree(response.getContentAsString()).path("data");
@@ -317,8 +321,9 @@ class AdminQueueStatusLoadIntegrationTest
 		for(int i = 1; i <= WRITES; i++)
 		{
 			int sequence = 2 * PER_STATUS + offset + i;
-			samples.add(timed(() -> jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,?,'WAITING',?,1)", UUID.randomUUID(), TENANT, targets.get(0),
-												"write-" + sequence, sequence)));
+			samples.add(timed(() -> jdbc.update(
+					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,?,'WAITING',?,1)",
+					UUID.randomUUID(), TENANT, targets.get(0), "write-" + sequence, sequence)));
 		}
 		return samples;
 	}
@@ -346,9 +351,7 @@ class AdminQueueStatusLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-06
 	 */
-	private record TimedBatch(List<Long> samples,
-							  long start,
-							  long end)
+	private record TimedBatch(List<Long> samples, long start, long end)
 	{
 	}
 
@@ -360,8 +363,7 @@ class AdminQueueStatusLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-06
 	 */
-	private record BoundQuery(String sql,
-							  Object[] arguments)
+	private record BoundQuery(String sql, Object[] arguments)
 	{
 	}
 
@@ -373,9 +375,9 @@ class AdminQueueStatusLoadIntegrationTest
 	private BoundQuery query()
 	{
 		var params = java.util.Map.of("tenant", TENANT, "targetIds", targets);
-		var bound = mybatis.getConfiguration()
-				.getMappedStatement("per.surisuri.trafficgate.external.repository.AdminTargetMapper.listQueueStatusesFor")
-				.getBoundSql(params);
+		var bound = mybatis.getConfiguration().getMappedStatement(
+				"per.surisuri.trafficgate.external.repository.AdminTargetMapper.listQueueStatusesFor").getBoundSql(
+				params);
 		var arguments = new ArrayList<Object>();
 		for(var mapping : bound.getParameterMappings())
 		{
@@ -407,7 +409,8 @@ class AdminQueueStatusLoadIntegrationTest
 		params.add(TENANT);
 		params.addAll(targets);
 		var old = new BoundQuery(original, params.toArray());
-		assertThat(jdbc.queryForList(current.sql(), current.arguments())).isEqualTo(jdbc.queryForList(old.sql(), old.arguments()));
+		assertThat(jdbc.queryForList(current.sql(), current.arguments())).isEqualTo(
+				jdbc.queryForList(old.sql(), old.arguments()));
 		var oldSamples = new ArrayList<Long>();
 		var newSamples = new ArrayList<Long>();
 		for(int i = 0; i < 10; i++)
@@ -486,8 +489,8 @@ class AdminQueueStatusLoadIntegrationTest
 		var root = json.readTree(planJson).get(0);
 		var nodes = new ArrayList<java.util.Map<String, Object>>();
 		collectPlan(root.path("Plan"), nodes);
-		return java.util.Map.of("planningMillis", root.path("Planning Time")
-				.asDouble(), "executionMillis", root.path("Execution Time").asDouble(), "nodes", nodes);
+		return java.util.Map.of("planningMillis", root.path("Planning Time").asDouble(), "executionMillis",
+								root.path("Execution Time").asDouble(), "nodes", nodes);
 	}
 
 	/**
@@ -499,7 +502,8 @@ class AdminQueueStatusLoadIntegrationTest
 	private static void collectPlan(tools.jackson.databind.JsonNode node, List<java.util.Map<String, Object>> nodes)
 	{
 		var safe = new LinkedHashMap<String, Object>();
-		for(String name : List.of("Node Type", "Relation Name", "Index Name", "Actual Rows", "Actual Loops", "Shared Hit Blocks", "Shared Read Blocks", "Heap Fetches"))
+		for(String name : List.of("Node Type", "Relation Name", "Index Name", "Actual Rows", "Actual Loops",
+								  "Shared Hit Blocks", "Shared Read Blocks", "Heap Fetches"))
 		{
 			if(node.has(name))
 			{
@@ -522,8 +526,7 @@ class AdminQueueStatusLoadIntegrationTest
 	private static java.util.Map<String, Object> statistics(List<Long> microseconds)
 	{
 		var sorted = microseconds.stream().sorted().toList();
-		return java.util.Map.of("samples", sorted.size(), "p50",
-								sorted.get((sorted.size() - 1) / 2) / 1000.0, "p95",
+		return java.util.Map.of("samples", sorted.size(), "p50", sorted.get((sorted.size() - 1) / 2) / 1000.0, "p95",
 								sorted.get((int) Math.ceil(sorted.size() * .95) - 1) / 1000.0, "max",
 								sorted.get(sorted.size() - 1) / 1000.0);
 	}
@@ -538,8 +541,8 @@ class AdminQueueStatusLoadIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

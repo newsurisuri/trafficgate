@@ -62,6 +62,8 @@ public interface LocalAdminHealthMonitorApi
 	 */
 	@GetMapping("/api/v1/admin/health-monitor")
 	@Operation(summary = "건강 확인 작업자 조회", description = "현재 Gate 인스턴스의 건강 확인 작업자 상태와 집계를 조회합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"available\":false,\"metrics\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"available\":false,\"metrics\":null},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<QueueHealthMonitor.AdminView> status();
 }

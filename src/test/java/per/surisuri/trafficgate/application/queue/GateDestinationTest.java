@@ -53,12 +53,19 @@ class GateDestinationTest
 	@Test
 	void acceptsOnlyRegisteredSecureAbsoluteDestinations()
 	{
-		assertThat(GateDestination.validate("https://freetour.example/trafficgate/landing", false)).isEqualTo("https://freetour.example/trafficgate/landing");
-		for(String value : new String[]{"javascript:alert(1)", "//example.com/path", "https://x.test/path?next=y", "https://x.test/path#fragment", "https://user@x.test/path", "http://example.com/path", "https://x.test", "https://x.test/pa%74h", "https://x.test/path\\evil"})
+		assertThat(GateDestination.validate("https://freetour.example/trafficgate/landing", false)).isEqualTo(
+				"https://freetour.example/trafficgate/landing");
+		for(String value : new String[]{"javascript:alert(1)", "//example.com/path", "https://x.test/path?next=y",
+										"https://x.test/path#fragment", "https://user@x.test/path",
+										"http://example.com/path", "https://x.test", "https://x.test/pa%74h",
+										"https://x.test/path\\evil"})
 		{
 			assertThatThrownBy(() -> GateDestination.validate(value, true)).isInstanceOf(IllegalStateException.class);
 		}
-		assertThatThrownBy(() -> GateDestination.validate("http://127.0.0.1:8787/trafficgate/landing", false)).isInstanceOf(IllegalStateException.class);
-		assertThat(GateDestination.validate("http://127.0.0.1:8787/trafficgate/landing", true)).isEqualTo("http://127.0.0.1:8787/trafficgate/landing");
+		assertThatThrownBy(
+				() -> GateDestination.validate("http://127.0.0.1:8787/trafficgate/landing", false)).isInstanceOf(
+				IllegalStateException.class);
+		assertThat(GateDestination.validate("http://127.0.0.1:8787/trafficgate/landing", true)).isEqualTo(
+				"http://127.0.0.1:8787/trafficgate/landing");
 	}
 }

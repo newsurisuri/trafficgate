@@ -94,7 +94,7 @@ public class WaitingWebSocketConfiguration implements WebSocketConfigurer
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry)
 	{
-		registry.addHandler(handler, "/api/v1/gates/*/ws").addInterceptors(handshake)
-				.setAllowedOrigins(PublicOriginPolicy.allowedOrigins(origin, allowLocalHttp));
+		registry.addHandler(handler, "/api/v1/gates/*/ws").addInterceptors(handshake).setAllowedOrigins(
+				PublicOriginPolicy.allowedOrigins(origin, allowLocalHttp));
 	}
 }

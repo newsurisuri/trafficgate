@@ -146,8 +146,8 @@ public class PresenceLeaseTransaction
 		{
 			throw new IllegalArgumentException("tenant mismatch");
 		}
-		state.lock(route.tenantId(), route.targetId())
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		state.lock(route.tenantId(), route.targetId()).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		admission.verify(route, admissionId, epoch);
 	}
 

@@ -105,10 +105,7 @@ public class GateInventoryConfigService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record View(EGateInventoryConfigSource source,
-					   long version,
-					   List<String> slots,
-					   Instant updatedAt)
+	public record View(EGateInventoryConfigSource source, long version, List<String> slots, Instant updatedAt)
 	{
 	}
 
@@ -121,9 +118,7 @@ public class GateInventoryConfigService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record AuditPage(List<GateInventoryConfigAudit> events,
-							boolean truncated,
-							Long nextBeforeVersion)
+	public record AuditPage(List<GateInventoryConfigAudit> events, boolean truncated, Long nextBeforeVersion)
 	{
 	}
 
@@ -139,8 +134,9 @@ public class GateInventoryConfigService
 			var value = stored.orElseThrow();
 			return new View(EGateInventoryConfigSource.DATABASE, value.version(), value.slots(), value.updatedAt());
 		}
-		return new View(environmentSlots.isEmpty() ? EGateInventoryConfigSource.NONE
-												   : EGateInventoryConfigSource.ENVIRONMENT, 0, environmentSlots, null);
+		return new View(
+				environmentSlots.isEmpty() ? EGateInventoryConfigSource.NONE : EGateInventoryConfigSource.ENVIRONMENT,
+				0, environmentSlots, null);
 	}
 
 	/**
@@ -197,8 +193,9 @@ public class GateInventoryConfigService
 	 */
 	private static List<String> normalize(List<String> slots)
 	{
-		if(slots == null || slots.size() > 50 || slots.stream().anyMatch(slot -> slot == null
-				|| !slot.matches("[A-Za-z0-9._~-]{1,64}")) || slots.stream().distinct().count() != slots.size())
+		if(slots == null || slots.size() > 50 || slots.stream().anyMatch(
+				slot -> slot == null || !slot.matches("[A-Za-z0-9._~-]{1,64}"))
+				|| slots.stream().distinct().count() != slots.size())
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.INVALID);
 		}

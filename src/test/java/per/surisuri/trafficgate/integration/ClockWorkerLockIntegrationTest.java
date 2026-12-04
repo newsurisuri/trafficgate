@@ -78,7 +78,10 @@ import static org.mockito.Mockito.doAnswer;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false", "spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=4"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.worker.tenants=",
+																				   "trafficgate.worker.auto-promote=false",
+																				   "spring.datasource.hikari.minimum-idle=0",
+																				   "spring.datasource.hikari.maximum-pool-size=4"})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class ClockWorkerLockIntegrationTest
@@ -172,15 +175,24 @@ class ClockWorkerLockIntegrationTest
 		try
 		{
 			UUID entry = coordinator.register(LOCKED, "synthetic-visitor");
-			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED);
+			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+											 Long.class, tenant, LOCKED);
 			redis.delete(QueueRedisKeys.of(tenant, LOCKED, epoch).metadata());
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
 			worker.runTenantOnce(tenant);
-			UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, LOCKED);
+			UUID incident = jdbc.queryForObject(
+					"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+					LOCKED);
 			assertThatThrownBy(() -> clockSafety.resume(LOCKED, incident)).isInstanceOf(RuntimeException.class);
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, LOCKED, entry)).isEqualTo("WAITING");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, LOCKED)).isZero();
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, LOCKED, entry)).isEqualTo("WAITING");
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?",
+										Integer.class, tenant, LOCKED)).isZero();
 		}
 		finally
 		{
@@ -196,28 +208,50 @@ class ClockWorkerLockIntegrationTest
 	{
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, LOCKED);
 		worker.runTenantOnce(tenant);
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, LOCKED);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, LOCKED);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				LOCKED);
 		TenantContext.set(tenant);
 		try
 		{
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
 			assertThatThrownBy(() -> clockSafety.resume(LOCKED, incident)).isInstanceOf(RuntimeException.class);
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds', clock_blocked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
-			var originalFutureBlockedAt = jdbc.queryForObject("SELECT clock_blocked_at FROM target_guard WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, LOCKED);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds', clock_blocked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
+			var originalFutureBlockedAt = jdbc.queryForObject(
+					"SELECT clock_blocked_at FROM target_guard WHERE tenant_id=? AND target_id=?",
+					java.sql.Timestamp.class, tenant, LOCKED);
 			assertThatThrownBy(() -> clockSafety.resume(LOCKED, incident)).isInstanceOf(RuntimeException.class);
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, LOCKED)).isZero();
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?",
+										Integer.class, tenant, LOCKED)).isZero();
 
 			// Test-only simulation of externally approved DBA correction; the application does not attest to that evidence.
-			jdbc.update("UPDATE target_guard SET clock_blocked_at=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
-			var correctedBlockedAt = jdbc.queryForObject("SELECT clock_blocked_at FROM target_guard WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, LOCKED);
+			jdbc.update(
+					"UPDATE target_guard SET clock_blocked_at=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
+			var correctedBlockedAt = jdbc.queryForObject(
+					"SELECT clock_blocked_at FROM target_guard WHERE tenant_id=? AND target_id=?",
+					java.sql.Timestamp.class, tenant, LOCKED);
 			clockSafety.resume(LOCKED, incident);
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, LOCKED)).isEqualTo("RUNNING");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=? AND incident_id=?", Integer.class, tenant, LOCKED, incident)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT blocked_at FROM clock_recovery_event WHERE tenant_id=? AND target_id=? AND incident_id=?", java.sql.Timestamp.class, tenant, LOCKED, incident)).isEqualTo(correctedBlockedAt)
-					.isNotEqualTo(originalFutureBlockedAt);
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, LOCKED)).isEqualTo("RUNNING");
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=? AND incident_id=?",
+					Integer.class, tenant, LOCKED, incident)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT blocked_at FROM clock_recovery_event WHERE tenant_id=? AND target_id=? AND incident_id=?",
+					java.sql.Timestamp.class, tenant, LOCKED, incident)).isEqualTo(correctedBlockedAt).isNotEqualTo(
+					originalFutureBlockedAt);
 		}
 		finally
 		{
@@ -245,7 +279,8 @@ class ClockWorkerLockIntegrationTest
 			worker.runTenantOnce(tenant);
 			second = coordinator.register(LOCKED, "multi-outbox-second");
 			worker.runTenantOnce(tenant);
-			epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED);
+			epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										tenant, LOCKED);
 		}
 		finally
 		{
@@ -253,10 +288,15 @@ class ClockWorkerLockIntegrationTest
 		}
 
 		// Simulate a process crash after DB operations committed but before their Redis projection became durable.
-		jdbc.update("UPDATE queue_outbox SET state='PENDING', completed_at=NULL WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
-		jdbc.update("UPDATE target_guard SET applied_sequence=0, clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+		jdbc.update("UPDATE queue_outbox SET state='PENDING', completed_at=NULL WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
+		jdbc.update(
+				"UPDATE target_guard SET applied_sequence=0, clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, LOCKED);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, LOCKED);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				LOCKED);
 		QueueRedisKeys keys = QueueRedisKeys.of(tenant, LOCKED, epoch);
 		redis.delete(keys.waiting());
 		redis.opsForHash().put(keys.metadata(), "applied_sequence", "0");
@@ -277,8 +317,12 @@ class ClockWorkerLockIntegrationTest
 		try
 		{
 			assertThatThrownBy(() -> clockSafety.resume(LOCKED, incident)).isInstanceOf(RuntimeException.class);
-			assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED)).isZero();
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'", Integer.class, tenant, LOCKED)).isEqualTo(2);
+			assertThat(
+					jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+										Long.class, tenant, LOCKED)).isZero();
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'",
+					Integer.class, tenant, LOCKED)).isEqualTo(2);
 			assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo("1");
 			assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString());
 			CountDownLatch start = new CountDownLatch(1);
@@ -321,11 +365,15 @@ class ClockWorkerLockIntegrationTest
 			TenantContext.clear();
 		}
 
-		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED)).isEqualTo(2L);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, LOCKED)).isEqualTo(2);
-		assertThat(redis.opsForZSet()
-				           .range(keys.waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
-		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, LOCKED)).isEqualTo("RUNNING");
+		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+									   Long.class, tenant, LOCKED)).isEqualTo(2L);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'",
+				Integer.class, tenant, LOCKED)).isEqualTo(2);
+		assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString(),
+																					second.toString());
+		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+									   tenant, LOCKED)).isEqualTo("RUNNING");
 	}
 
 	/**
@@ -348,9 +396,13 @@ class ClockWorkerLockIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, LOCKED);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, LOCKED);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				LOCKED);
 		var executor = Executors.newFixedThreadPool(8);
 		var start = new CountDownLatch(1);
 		try
@@ -390,10 +442,14 @@ class ClockWorkerLockIntegrationTest
 				}
 			}
 			assertThat(successes).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, LOCKED)).isEqualTo(1);
-			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, LOCKED, epoch)
-					                                    .waiting(), 0, -1)).containsExactly(entry.toString());
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?",
+										Integer.class, tenant, LOCKED)).isEqualTo(1);
+			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+											 Long.class, tenant, LOCKED);
+			assertThat(redis.opsForZSet()
+							   .range(QueueRedisKeys.of(tenant, LOCKED, epoch).waiting(), 0, -1)).containsExactly(
+					entry.toString());
 		}
 		finally
 		{
@@ -409,15 +465,19 @@ class ClockWorkerLockIntegrationTest
 	@Test
 	void lockedTargetDoesNotDelayAnotherTargetsHealthRefresh() throws Exception
 	{
-		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, LOCKED, tenant, OTHER);
+		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, LOCKED,
+					tenant, OTHER);
 		worker.runTenantOnce(tenant);
-		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", tenant, OTHER);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?",
+				tenant, OTHER);
 		var executor = Executors.newSingleThreadExecutor();
 		boolean completedWhileLocked = false, otherRefreshedWhileLocked = false;
 		try(Connection connection = dataSource.getConnection())
 		{
 			connection.setAutoCommit(false);
-			try(var statement = connection.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
+			try(var statement = connection.prepareStatement(
+					"SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
 			{
 				statement.setString(1, tenant);
 				statement.setString(2, LOCKED);
@@ -432,7 +492,9 @@ class ClockWorkerLockIntegrationTest
 			catch(TimeoutException ignored)
 			{
 			}
-			otherRefreshedWhileLocked = Boolean.TRUE.equals(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, OTHER));
+			otherRefreshedWhileLocked = Boolean.TRUE.equals(jdbc.queryForObject(
+					"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, OTHER));
 			connection.rollback();
 			run.get(10, TimeUnit.SECONDS);
 		}
@@ -453,9 +515,12 @@ class ClockWorkerLockIntegrationTest
 	@Test
 	void skippedTargetRemainsUnhealthyUntilTheNextPassEvenIfTheLockIsReleased() throws Exception
 	{
-		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, LOCKED, tenant, OTHER);
+		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, LOCKED,
+					tenant, OTHER);
 		worker.runTenantOnce(tenant);
-		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", tenant);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?",
+				tenant);
 		var skipped = new CountDownLatch(1);
 		var otherStarted = new CountDownLatch(1);
 		var releaseOther = new CountDownLatch(1);
@@ -463,13 +528,13 @@ class ClockWorkerLockIntegrationTest
 				 {
 					 @SuppressWarnings("unchecked") List<String> targets = invocation.getArgument(0);
 					 @SuppressWarnings("unchecked") List<QueueWorkerSnapshot> result = (List<QueueWorkerSnapshot>) invocation.callRealMethod();
-					 if(targets.contains(LOCKED) && result.stream()
-					         .noneMatch(snapshot -> LOCKED.equals(snapshot.targetId())))
+					 if(targets.contains(LOCKED) && result.stream().noneMatch(
+							 snapshot -> LOCKED.equals(snapshot.targetId())))
 					 {
 						 skipped.countDown();
 					 }
-					 if(targets.contains(OTHER) && result.stream()
-					         .anyMatch(snapshot -> OTHER.equals(snapshot.targetId())))
+					 if(targets.contains(OTHER) && result.stream().anyMatch(
+							 snapshot -> OTHER.equals(snapshot.targetId())))
 					 {
 						 otherStarted.countDown();
 						 if(!releaseOther.await(5, TimeUnit.SECONDS))
@@ -483,7 +548,8 @@ class ClockWorkerLockIntegrationTest
 		try(Connection connection = dataSource.getConnection())
 		{
 			connection.setAutoCommit(false);
-			try(var statement = connection.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
+			try(var statement = connection.prepareStatement(
+					"SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
 			{
 				statement.setString(1, tenant);
 				statement.setString(2, LOCKED);
@@ -496,8 +562,12 @@ class ClockWorkerLockIntegrationTest
 				assertThat(otherStarted.await(5, TimeUnit.SECONDS)).isTrue();
 				releaseOther.countDown();
 				run.get(10, TimeUnit.SECONDS);
-				assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, LOCKED)).isFalse();
-				assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, OTHER)).isTrue();
+				assertThat(jdbc.queryForObject(
+						"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+						Boolean.class, tenant, LOCKED)).isFalse();
+				assertThat(jdbc.queryForObject(
+						"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+						Boolean.class, tenant, OTHER)).isTrue();
 				connection.rollback();
 			}
 			finally
@@ -511,10 +581,16 @@ class ClockWorkerLockIntegrationTest
 			executor.shutdownNow();
 			executor.awaitTermination(5, TimeUnit.SECONDS);
 		}
-		assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, LOCKED)).isFalse();
-		assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, OTHER)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Boolean.class, tenant, LOCKED)).isFalse();
+		assertThat(jdbc.queryForObject(
+				"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Boolean.class, tenant, OTHER)).isTrue();
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()", Integer.class, tenant)).isEqualTo(2);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()",
+				Integer.class, tenant)).isEqualTo(2);
 	}
 
 	/**
@@ -533,14 +609,17 @@ class ClockWorkerLockIntegrationTest
 			UUID entry = coordinator.register(LOCKED, "visitor-a");
 			assertThat(coordinator.dispatchNext(LOCKED)).isTrue();
 			assertThat(recovery.checkClock(LOCKED)).isTrue();
-			jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '2 minutes' WHERE tenant_id=? AND target_id=?", tenant, LOCKED);
+			jdbc.update(
+					"UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '2 minutes' WHERE tenant_id=? AND target_id=?",
+					tenant, LOCKED);
 			long monotonicStart = System.nanoTime();
 			long databaseStart = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).getTime();
 			long databaseElapsed, monotonicElapsed;
 			try(Connection connection = dataSource.getConnection())
 			{
 				connection.setAutoCommit(false);
-				try(var statement = connection.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
+				try(var statement = connection.prepareStatement(
+						"SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
 				{
 					statement.setString(1, tenant);
 					statement.setString(2, LOCKED);
@@ -554,16 +633,23 @@ class ClockWorkerLockIntegrationTest
 				assertThat(recovery.checkClock(LOCKED)).isFalse();
 				connection.rollback();
 			}
-			assertThat(Math.abs(databaseElapsed - monotonicElapsed)).as("DB and monotonic elapsed time")
-					.isLessThan(2000);
-			assertThatThrownBy(() -> coordinator.register(LOCKED, "visitor-b")).isInstanceOf(IllegalStateException.class)
-					.hasMessage("target health is unavailable");
+			assertThat(Math.abs(databaseElapsed - monotonicElapsed)).as("DB and monotonic elapsed time").isLessThan(
+					2000);
+			assertThatThrownBy(() -> coordinator.register(LOCKED, "visitor-b")).isInstanceOf(
+					IllegalStateException.class).hasMessage("target health is unavailable");
 			assertThat(recovery.checkClock(LOCKED)).isFalse();
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
-			long blockedGap = jdbc.queryForObject("SELECT EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at))*1000 FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED);
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, LOCKED)).isEqualTo("TIME_BLOCKED");
+			long blockedGap = jdbc.queryForObject(
+					"SELECT EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at))*1000 FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Long.class, tenant, LOCKED);
 			assertThat(blockedGap).isGreaterThanOrEqualTo(15000);
-			System.out.printf("TRAFFICGATE_CLOCK_LOCK_RESULT database_elapsed_ms=%d monotonic_elapsed_ms=%d blocked_gap_ms=%d%n", databaseElapsed, monotonicElapsed, blockedGap);
-			assertThat(jdbc.queryForList("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? ORDER BY queue_sequence", UUID.class, tenant, LOCKED)).containsExactly(entry);
+			System.out.printf(
+					"TRAFFICGATE_CLOCK_LOCK_RESULT database_elapsed_ms=%d monotonic_elapsed_ms=%d blocked_gap_ms=%d%n",
+					databaseElapsed, monotonicElapsed, blockedGap);
+			assertThat(jdbc.queryForList(
+					"SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? ORDER BY queue_sequence", UUID.class,
+					tenant, LOCKED)).containsExactly(entry);
 		}
 		finally
 		{
@@ -579,12 +665,18 @@ class ClockWorkerLockIntegrationTest
 	{
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, LOCKED);
 		worker.runTenantOnce(tenant);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, LOCKED);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, LOCKED);
 		UUID entry = UUID.randomUUID();
-		jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'visitor','RELEASED',1,?)", entry, tenant, LOCKED, epoch);
-		jdbc.update("INSERT INTO presence_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) VALUES (?,?,?,?,?,clock_timestamp()+interval '1 minute')", tenant, LOCKED, entry, epoch, UUID.randomUUID());
+		jdbc.update(
+				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'visitor','RELEASED',1,?)",
+				entry, tenant, LOCKED, epoch);
+		jdbc.update(
+				"INSERT INTO presence_connection (tenant_id,target_id,entry_id,epoch,connection_id,lease_until) VALUES (?,?,?,?,?,clock_timestamp()+interval '1 minute')",
+				tenant, LOCKED, entry, epoch, UUID.randomUUID());
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=?", Integer.class, tenant, LOCKED)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=?",
+									   Integer.class, tenant, LOCKED)).isZero();
 	}
 
 	/**
@@ -596,12 +688,20 @@ class ClockWorkerLockIntegrationTest
 		String otherTenant = "clock-lock-" + UUID.randomUUID();
 		try
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1),(?,?,1),(?,?,1)", tenant, LOCKED, tenant, OTHER, otherTenant, LOCKED, otherTenant, OTHER);
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1),(?,?,1),(?,?,1)",
+					tenant, LOCKED, tenant, OTHER, otherTenant, LOCKED, otherTenant, OTHER);
 			worker.runTenantOnce(tenant);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()", Integer.class, tenant)).isEqualTo(2);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until IS NULL", Integer.class, otherTenant)).isEqualTo(2);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()",
+					Integer.class, tenant)).isEqualTo(2);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until IS NULL", Integer.class,
+					otherTenant)).isEqualTo(2);
 			worker.runTenantOnce(otherTenant);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()", Integer.class, otherTenant)).isEqualTo(2);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM target_guard WHERE tenant_id=? AND health_valid_until > clock_timestamp()",
+					Integer.class, otherTenant)).isEqualTo(2);
 			assertThatThrownBy(TenantContext::requireTenantId).isInstanceOf(IllegalStateException.class);
 		}
 		finally

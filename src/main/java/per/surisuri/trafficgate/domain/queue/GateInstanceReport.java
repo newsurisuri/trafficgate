@@ -43,15 +43,9 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInstanceReport(UUID instanceId,
-								 String applicationVersion,
-								 String recoveryProtocol,
-								 boolean preserveEnabled,
-								 boolean workerConfigured,
-								 Instant workerStartedAt,
-								 Instant workerFinishedAt,
-								 String deploymentSlot,
-								 Boolean waitingLeasesEnabled)
+public record GateInstanceReport(UUID instanceId, String applicationVersion, String recoveryProtocol,
+								 boolean preserveEnabled, boolean workerConfigured, Instant workerStartedAt,
+								 Instant workerFinishedAt, String deploymentSlot, Boolean waitingLeasesEnabled)
 {
 	/**
 	 * 배포 슬롯과 대기 리스 설정이 없는 인스턴스 보고를 만든다.
@@ -68,6 +62,7 @@ public record GateInstanceReport(UUID instanceId,
 							  boolean preserveEnabled, boolean workerConfigured, Instant workerStartedAt,
 							  Instant workerFinishedAt)
 	{
-		this(instanceId, applicationVersion, recoveryProtocol, preserveEnabled, workerConfigured, workerStartedAt, workerFinishedAt, null, null);
+		this(instanceId, applicationVersion, recoveryProtocol, preserveEnabled, workerConfigured, workerStartedAt,
+			 workerFinishedAt, null, null);
 	}
 }

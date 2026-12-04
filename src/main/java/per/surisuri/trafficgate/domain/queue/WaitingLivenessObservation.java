@@ -44,9 +44,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-09
  */
-public record WaitingLivenessObservation(UUID entryId,
-										 long epoch,
-										 Instant observedAt,
+public record WaitingLivenessObservation(UUID entryId, long epoch, Instant observedAt,
 										 EWaitingLivenessObservationState state)
 {
 	/**
@@ -70,9 +68,9 @@ public record WaitingLivenessObservation(UUID entryId,
 		Instant ended = evidence.lastEndedAt();
 		long live = evidence.liveConnections();
 		EWaitingLivenessObservationState state;
-		if(anchor == null || anchor.isAfter(now) || live < 0 || (ended != null && (ended.isAfter(now)
-				|| ended.isBefore(anchor))) || (live == 0 && liveUntil != null) || (live > 0 && (liveUntil == null
-				|| !liveUntil.isAfter(now))))
+		if(anchor == null || anchor.isAfter(now) || live < 0 || (ended != null && (ended.isAfter(now) || ended.isBefore(
+				anchor))) || (live == 0 && liveUntil != null) || (live > 0 && (liveUntil == null || !liveUntil.isAfter(
+				now))))
 		{
 			state = EWaitingLivenessObservationState.INDETERMINATE;
 		}

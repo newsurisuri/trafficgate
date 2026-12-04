@@ -83,12 +83,15 @@ class TenantBoundRepositoriesTest
 		assertThatThrownBy(() -> instances.publish("tenant-b", report)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> instances.cleanup("tenant-b")).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> instances.list("tenant-b")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> inventory.compare("tenant-b", List.of("gate-a"))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> inventory.compare("tenant-b", List.of("gate-a"))).isInstanceOf(
+				IllegalArgumentException.class);
 		assertThatThrownBy(() -> config.find("tenant-b")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> config.save("tenant-b", 0, List.of("gate-a"), UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> config.save("tenant-b", 0, List.of("gate-a"), UUID.randomUUID())).isInstanceOf(
+				IllegalArgumentException.class);
 		assertThatThrownBy(() -> config.audit("tenant-b", null)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> policy.find("tenant-b")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> policy.activate("tenant-b", UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> policy.activate("tenant-b", UUID.randomUUID())).isInstanceOf(
+				IllegalArgumentException.class);
 		TenantContext.clear();
 		assertThatThrownBy(() -> instances.list("tenant-a")).isInstanceOf(IllegalStateException.class);
 		assertThatThrownBy(() -> inventory.compare("tenant-a", List.of())).isInstanceOf(IllegalStateException.class);

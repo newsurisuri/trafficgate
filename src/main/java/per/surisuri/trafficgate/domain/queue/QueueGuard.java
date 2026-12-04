@@ -40,14 +40,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueGuard(ETargetGuardState state,
-						 long epoch,
-						 int capacity,
-						 int maxWaiting,
-						 boolean waitingLimitEnabled,
-						 long nextQueueSequence,
-						 long nextOperationSequence,
-						 long appliedSequence,
-						 boolean healthy)
+public record QueueGuard(ETargetGuardState state, long epoch, int capacity, int maxWaiting, boolean waitingLimitEnabled,
+						 long nextQueueSequence, long nextOperationSequence, long appliedSequence, boolean healthy)
 {
 }

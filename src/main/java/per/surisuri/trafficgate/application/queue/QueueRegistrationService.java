@@ -97,7 +97,8 @@ public class QueueRegistrationService
 	@Transactional(propagation = Propagation.NEVER)
 	public UUID register(String target, String visitor)
 	{
-		return turnstile.executeWithTurn(TenantContext.requireTenantId(), target, () -> registerWithRetries(target, visitor));
+		return turnstile.executeWithTurn(TenantContext.requireTenantId(), target,
+										 () -> registerWithRetries(target, visitor));
 	}
 
 	/**

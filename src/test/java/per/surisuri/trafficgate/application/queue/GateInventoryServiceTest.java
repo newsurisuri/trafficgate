@@ -74,7 +74,8 @@ class GateInventoryServiceTest
 	{
 		var port = mock(GateInventoryPort.class);
 		TenantContext.set("tenant");
-		var result = new GateInventoryService(port, new GateInventoryConfigService(mock(GateInventoryConfigPort.class), "")).compare();
+		var result = new GateInventoryService(port, new GateInventoryConfigService(mock(GateInventoryConfigPort.class),
+																				   "")).compare();
 		assertThat(result.configured()).isFalse();
 		assertThat(result.slots()).isEmpty();
 		assertThat(result.unexpectedRecentReports()).isNull();
@@ -88,10 +89,13 @@ class GateInventoryServiceTest
 	void invalidDuplicateAndTooManySlotsAreRejected()
 	{
 		var port = mock(GateInventoryPort.class);
-		for(String value : new String[]{"gate-a,gate-a", "gate-a,,gate-b", "gate a", "a".repeat(65), IntStream.range(0, 51)
+		for(String value : new String[]{"gate-a,gate-a", "gate-a,,gate-b", "gate a", "a".repeat(65), IntStream.range(0,
+																													 51)
 				.mapToObj(i -> "gate-" + i).collect(java.util.stream.Collectors.joining(","))})
 		{
-			assertThatThrownBy(() -> new GateInventoryConfigService(mock(GateInventoryConfigPort.class), value)).isInstanceOf(IllegalArgumentException.class);
+			assertThatThrownBy(
+					() -> new GateInventoryConfigService(mock(GateInventoryConfigPort.class), value)).isInstanceOf(
+					IllegalArgumentException.class);
 		}
 	}
 
@@ -103,7 +107,10 @@ class GateInventoryServiceTest
 	{
 		var port = mock(GateInventoryPort.class);
 		TenantContext.set("tenant");
-		when(port.compare("tenant", java.util.List.of("a", "b"))).thenReturn(java.util.List.of(new GateInventoryObservation("a", 1, 1, 0, 1, null, 1, 0, 0), new GateInventoryObservation("b", 1, 1, 0, 1, null, 2, 0, 0)));
-		assertThatThrownBy(() -> new GateInventoryService(port, new GateInventoryConfigService(mock(GateInventoryConfigPort.class), "b,a")).compare()).isInstanceOf(IllegalStateException.class);
+		when(port.compare("tenant", java.util.List.of("a", "b"))).thenReturn(
+				java.util.List.of(new GateInventoryObservation("a", 1, 1, 0, 1, null, 1, 0, 0),
+								  new GateInventoryObservation("b", 1, 1, 0, 1, null, 2, 0, 0)));
+		assertThatThrownBy(() -> new GateInventoryService(port, new GateInventoryConfigService(
+				mock(GateInventoryConfigPort.class), "b,a")).compare()).isInstanceOf(IllegalStateException.class);
 	}
 }

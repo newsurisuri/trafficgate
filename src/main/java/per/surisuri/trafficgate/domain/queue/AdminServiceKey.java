@@ -40,7 +40,6 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-public record AdminServiceKey(String serviceId,
-							  String keyId)
+public record AdminServiceKey(String serviceId, String keyId)
 {
 }

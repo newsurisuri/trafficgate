@@ -55,17 +55,9 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInstanceSnapshot(UUID instanceId,
-								   String applicationVersion,
-								   String recoveryProtocol,
-								   boolean preserveEnabled,
-								   boolean workerConfigured,
-								   Instant workerStartedAt,
-								   Instant workerFinishedAt,
-								   Instant firstSeenAt,
-								   Instant lastSeenAt,
-								   boolean recent,
-								   String deploymentSlot,
-								   Boolean waitingLeasesEnabled)
+public record GateInstanceSnapshot(UUID instanceId, String applicationVersion, String recoveryProtocol,
+								   boolean preserveEnabled, boolean workerConfigured, Instant workerStartedAt,
+								   Instant workerFinishedAt, Instant firstSeenAt, Instant lastSeenAt, boolean recent,
+								   String deploymentSlot, Boolean waitingLeasesEnabled)
 {
 }

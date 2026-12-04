@@ -182,8 +182,9 @@ public class QueueRecoveryService
 			state.complete(tenant, target, operation);
 			return EClockReconcileOutcome.PROGRESSED;
 		}
-		if(pending.isPresent()
-				|| !projection.matchesPaged(tenant, target, expectedEpoch, applied, after -> state.waitingPage(tenant, target, expectedEpoch, after, 512)))
+		if(pending.isPresent() || !projection.matchesPaged(tenant, target, expectedEpoch, applied,
+														   after -> state.waitingPage(tenant, target, expectedEpoch,
+																					  after, 512)))
 		{
 			return EClockReconcileOutcome.PROOF_MISMATCH;
 		}
@@ -310,7 +311,8 @@ public class QueueRecoveryService
 		{
 			throw new IllegalArgumentException("invalid worker candidate page");
 		}
-		return maintenance.workerCandidates(TenantContext.requireTenantId(), afterTarget, limit, leadMillis, autoPromote);
+		return maintenance.workerCandidates(TenantContext.requireTenantId(), afterTarget, limit, leadMillis,
+											autoPromote);
 	}
 
 	/**
@@ -364,8 +366,8 @@ public class QueueRecoveryService
 	@Transactional(timeout = 5)
 	public Optional<RecoverySnapshot> checkClockSnapshot(String target, boolean protectRecovery)
 	{
-		return maintenance.checkClockSnapshot(TenantContext.requireTenantId(), target, UUID.randomUUID()
-				.toString(), protectRecovery);
+		return maintenance.checkClockSnapshot(TenantContext.requireTenantId(), target, UUID.randomUUID().toString(),
+											  protectRecovery);
 	}
 
 	/**
@@ -464,11 +466,13 @@ public class QueueRecoveryService
 				throw new QueueProjectionInconsistentException();
 			}
 			Timestamp started = maintenance.databaseTime();
-			if(!projection.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(), after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
+			if(!projection.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(),
+										after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
 			{
 				return true;
 			}
-			maintenance.resumeRedis(tenant, target, guard.epoch(), guard.appliedSequence(), started, healthValiditySeconds);
+			maintenance.resumeRedis(tenant, target, guard.epoch(), guard.appliedSequence(), started,
+									healthValiditySeconds);
 			return true;
 		}
 		catch(QueueProjectionInconsistentException exception)
@@ -478,8 +482,8 @@ public class QueueRecoveryService
 					&& guard.appliedSequence() == 0 && state.waitingHead(tenant, target, guard.epoch()).isEmpty()
 					&& state.occupied(tenant, target, guard.epoch()) == 0)
 			{
-				maintenance.start(tenant, target, guard.epoch(), UUID.randomUUID().toString(), UUID.randomUUID()
-						.toString());
+				maintenance.start(tenant, target, guard.epoch(), UUID.randomUUID().toString(),
+								  UUID.randomUUID().toString());
 			}
 			// 유실된 자료의 복원 근거가 없으면 새 세대로 무효화하지 않는다.
 			return true;
@@ -556,12 +560,15 @@ public class QueueRecoveryService
 		// 불일치 자료를 자동 덮어쓰지 않고 기존 epoch와 DB 순번을 보존한 채 차단한다.
 		if(!projection.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(),
 									snapshot.waitingHead() == null ? after -> List.of()
-																   : after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
+																   : after -> state.waitingPage(tenant, target,
+																								guard.epoch(), after,
+																								512)))
 		{
 			maintenance.blockRedis(tenant, target, guard.epoch());
 			return EQueueHealthRefresh.NOT_REFRESHED;
 		}
-		maintenance.refresh(tenant, target, guard.epoch(), guard.appliedSequence(), Timestamp.from(snapshot.observedAt()), healthValiditySeconds);
+		maintenance.refresh(tenant, target, guard.epoch(), guard.appliedSequence(),
+							Timestamp.from(snapshot.observedAt()), healthValiditySeconds);
 		return snapshot.noDueWork(autoPromote) ? EQueueHealthRefresh.NO_DUE_WORK : EQueueHealthRefresh.WORK_REMAINS;
 	}
 }

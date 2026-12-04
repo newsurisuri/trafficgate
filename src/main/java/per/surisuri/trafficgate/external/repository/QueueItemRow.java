@@ -40,8 +40,6 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueItemRow(String id,
-						   long queueSequence,
-						   String status)
+public record QueueItemRow(String id, long queueSequence, String status)
 {
 }

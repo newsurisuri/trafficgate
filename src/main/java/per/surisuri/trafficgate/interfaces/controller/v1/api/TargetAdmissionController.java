@@ -94,7 +94,8 @@ public class TargetAdmissionController implements TargetAdmissionApi
 		}
 		GateRoute route = route(request);
 		TargetCredentials credentials = credentials(request);
-		return ApiResult.success(admissions.exchange(route.targetId(), credentials.serviceId(), credentials.keyId(), credentials.secret(), body.code(), idempotencyKey));
+		return ApiResult.success(admissions.exchange(route.targetId(), credentials.serviceId(), credentials.keyId(),
+													 credentials.secret(), body.code(), idempotencyKey));
 	}
 
 	/**
@@ -105,7 +106,9 @@ public class TargetAdmissionController implements TargetAdmissionApi
 	{
 		GateRoute route = route(request);
 		TargetCredentials credentials = credentials(request);
-		return ApiResult.success(admissions.verify(route.targetId(), credentials.serviceId(), credentials.keyId(), credentials.secret(), admissionId));
+		return ApiResult.success(
+				admissions.verify(route.targetId(), credentials.serviceId(), credentials.keyId(), credentials.secret(),
+								  admissionId));
 	}
 
 	/**
@@ -116,7 +119,8 @@ public class TargetAdmissionController implements TargetAdmissionApi
 	{
 		GateRoute route = route(request);
 		TargetCredentials credentials = credentials(request);
-		return ApiResult.success(presence.issue(route, admissionId, credentials.serviceId(), credentials.keyId(), credentials.secret()));
+		return ApiResult.success(
+				presence.issue(route, admissionId, credentials.serviceId(), credentials.keyId(), credentials.secret()));
 	}
 
 	/**
@@ -127,7 +131,8 @@ public class TargetAdmissionController implements TargetAdmissionApi
 	{
 		GateRoute route = route(request);
 		TargetCredentials credentials = credentials(request);
-		admissions.release(route.targetId(), credentials.serviceId(), credentials.keyId(), credentials.secret(), admissionId);
+		admissions.release(route.targetId(), credentials.serviceId(), credentials.keyId(), credentials.secret(),
+						   admissionId);
 		return ApiResult.success(null);
 	}
 
@@ -154,7 +159,8 @@ public class TargetAdmissionController implements TargetAdmissionApi
 	 */
 	private static TargetCredentials credentials(HttpServletRequest request)
 	{
-		if(!(request.getAttribute(TargetServiceAuthenticationFilter.CREDENTIALS) instanceof TargetCredentials credentials))
+		if(!(request.getAttribute(
+				TargetServiceAuthenticationFilter.CREDENTIALS) instanceof TargetCredentials credentials))
 		{
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
 		}

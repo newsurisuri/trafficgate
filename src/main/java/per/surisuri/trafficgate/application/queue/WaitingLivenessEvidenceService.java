@@ -113,8 +113,8 @@ public class WaitingLivenessEvidenceService
 		{
 			throw new IllegalArgumentException("tenant mismatch");
 		}
-		if(entries == null || entries.isEmpty() || entries.size() > 200 || entries.stream()
-				.anyMatch(java.util.Objects::isNull))
+		if(entries == null || entries.isEmpty() || entries.size() > 200 || entries.stream().anyMatch(
+				java.util.Objects::isNull))
 		{
 			throw new IllegalArgumentException("invalid entries");
 		}
@@ -124,23 +124,23 @@ public class WaitingLivenessEvidenceService
 		{
 			throw new IllegalArgumentException("invalid entries");
 		}
-		var guard = state.lock(route.tenantId(), route.targetId())
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		var guard = state.lock(route.tenantId(), route.targetId()).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy()
 				|| guard.nextOperationSequence() != guard.appliedSequence() || !routes.isActive(route))
 		{
 			throw new IllegalStateException("waiting evidence unavailable");
 		}
 		var redisHead = projection.head(route.tenantId(), route.targetId(), guard.epoch(), guard.appliedSequence());
-		var databaseHead = state.waitingHead(route.tenantId(), route.targetId(), guard.epoch())
-				.map(item -> UUID.fromString(item.id()));
+		var databaseHead = state.waitingHead(route.tenantId(), route.targetId(), guard.epoch()).map(
+				item -> UUID.fromString(item.id()));
 		if(!redisHead.equals(databaseHead))
 		{
 			throw new IllegalStateException("queue heads do not match");
 		}
 		var results = evidence.inspect(route.tenantId(), route.targetId(), guard.epoch(), requested);
-		if(results.size() != requested.size() || !results.stream().map(WaitingLivenessEvidence::entryId)
-				.collect(Collectors.toSet()).equals(requestedIds))
+		if(results.size() != requested.size() || !results.stream().map(WaitingLivenessEvidence::entryId).collect(
+				Collectors.toSet()).equals(requestedIds))
 		{
 			throw new IllegalStateException("waiting evidence unavailable");
 		}

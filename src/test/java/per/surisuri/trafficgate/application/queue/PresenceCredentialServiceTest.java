@@ -52,7 +52,8 @@ class PresenceCredentialServiceTest
 	@Test
 	void targetOriginUsesBrowserCanonicalHostAndDefaultPort()
 	{
-		assertThat(PresenceCredentialService.origin("https://SHOP.example:443/landing")).isEqualTo("https://shop.example");
+		assertThat(PresenceCredentialService.origin("https://SHOP.example:443/landing")).isEqualTo(
+				"https://shop.example");
 		assertThat(PresenceCredentialService.origin("http://127.0.0.1:80/landing")).isEqualTo("http://127.0.0.1");
 		assertThat(PresenceCredentialService.origin("http://[::1]:8080/landing")).isEqualTo("http://[::1]:8080");
 	}

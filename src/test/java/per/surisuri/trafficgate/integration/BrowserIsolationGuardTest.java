@@ -53,10 +53,19 @@ class BrowserIsolationGuardTest
 	@Test
 	void rejectsHostOrImplicitBrowserExecution()
 	{
-		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Mac OS X", "true", "/tmp/chrome")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", null, "/tmp/chrome")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true", "chrome")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true", null)).isInstanceOf(IllegalStateException.class);
-		assertThatCode(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true", "/tmp/chrome")).doesNotThrowAnyException();
+		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Mac OS X", "true",
+																						  "/tmp/chrome")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", null,
+																						  "/tmp/chrome")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(
+				() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true", "chrome")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(
+				() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true", null)).isInstanceOf(
+				IllegalStateException.class);
+		assertThatCode(() -> WaitingBrowserIntegrationTest.validateBrowserEnvironment("Linux", "true",
+																					  "/tmp/chrome")).doesNotThrowAnyException();
 	}
 }

@@ -64,17 +64,20 @@ class AdminTargetServiceRedactionTest
 	{
 		String waitingUrl = "https://gate.example/waiting?route=synthetic-route";
 		String secret = "synthetic-service-secret";
-		var target = new AdminTargetService.TargetView("target", 10, 100, false, 60, 1, "RUNNING", true, "https://target.example", UUID.randomUUID(), null, waitingUrl, false, 30, 0, 0, null, null, null, 0, false);
+		var target = new AdminTargetService.TargetView("target", 10, 100, false, 60, 1, "RUNNING", true,
+													   "https://target.example", UUID.randomUUID(), null, waitingUrl,
+													   false, 30, 0, 0, null, null, null, 0, false);
 		var created = new AdminTargetService.Created(target, "service", "key", secret);
 		var issued = new AdminTargetService.IssuedKey("service", "key", secret);
 
 		assertThat(target.toString()).contains("<redacted>").doesNotContain(waitingUrl);
 		assertThat(created.toString()).contains("<redacted>").doesNotContain(secret, waitingUrl);
 		assertThat(issued.toString()).contains("<redacted>").doesNotContain(secret);
-		assertThat(new AdminTargetService.TargetList(java.util.List.of(target), false).toString()).doesNotContain(waitingUrl);
+		assertThat(new AdminTargetService.TargetList(java.util.List.of(target), false).toString()).doesNotContain(
+				waitingUrl);
 		assertThat(json.readTree(json.writeValueAsString(created)).path("serviceSecret").asText()).isEqualTo(secret);
 		assertThat(json.readTree(json.writeValueAsString(created)).path("target").path("waitingUrl")
-				           .asText()).isEqualTo(waitingUrl);
+						   .asText()).isEqualTo(waitingUrl);
 		assertThat(json.readTree(json.writeValueAsString(issued)).path("serviceSecret").asText()).isEqualTo(secret);
 	}
 }

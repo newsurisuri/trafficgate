@@ -100,9 +100,12 @@ public class GateInstanceRepository implements GateInstanceReportPort
 	public List<GateInstanceSnapshot> list(String tenant)
 	{
 		requireTenant(tenant);
-		return mapper.list(tenant).stream()
-				.map(row -> new GateInstanceSnapshot(UUID.fromString(row.instanceId()), row.applicationVersion(), row.recoveryProtocol(), row.preserveEnabled(), row.workerConfigured(), instant(row.workerStartedAt()), instant(row.workerFinishedAt()), instant(row.firstSeenAt()), instant(row.lastSeenAt()), row.recent(), row.deploymentSlot(), row.waitingLeasesEnabled()))
-				.toList();
+		return mapper.list(tenant).stream().map(
+				row -> new GateInstanceSnapshot(UUID.fromString(row.instanceId()), row.applicationVersion(),
+												row.recoveryProtocol(), row.preserveEnabled(), row.workerConfigured(),
+												instant(row.workerStartedAt()), instant(row.workerFinishedAt()),
+												instant(row.firstSeenAt()), instant(row.lastSeenAt()), row.recent(),
+												row.deploymentSlot(), row.waitingLeasesEnabled())).toList();
 	}
 
 	/**

@@ -134,8 +134,8 @@ public class TargetServiceAuthenticationFilter extends OncePerRequestFilter
 		}
 		catch(RuntimeException exception)
 		{
-			LOG.warn("Target authentication unavailable: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName());
+			LOG.warn("Target authentication unavailable: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName());
 			failures.write(response, 503, "서비스를 사용할 수 없습니다.");
 			return;
 		}
@@ -147,7 +147,9 @@ public class TargetServiceAuthenticationFilter extends OncePerRequestFilter
 			return;
 		}
 		var context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(service, null, List.of(new SimpleGrantedAuthority("TARGET_SERVICE"))));
+		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(service, null,
+																					List.of(new SimpleGrantedAuthority(
+																							"TARGET_SERVICE"))));
 		SecurityContextHolder.setContext(context);
 		request.setAttribute(CREDENTIALS, new TargetCredentials(service, keyId, secret));
 		try

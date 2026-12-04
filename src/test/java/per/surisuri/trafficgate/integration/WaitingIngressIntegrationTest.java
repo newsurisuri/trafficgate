@@ -79,7 +79,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-09
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.public.route-key-id=test-key", "trafficgate.admin.enabled=true", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.worker.auto-promote=false", "trafficgate.websocket.update-ms=100", "trafficgate.target.require-https=false", "trafficgate.websocket.waiting-leases-enabled=true", "trafficgate.waiting-ingress.enabled=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.public.route-key-id=test-key",
+		"trafficgate.admin.enabled=true",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.websocket.update-ms=100",
+		"trafficgate.target.require-https=false", "trafficgate.websocket.waiting-leases-enabled=true",
+		"trafficgate.waiting-ingress.enabled=true"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class WaitingIngressIntegrationTest
@@ -110,13 +118,13 @@ class WaitingIngressIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.waiting-ingress.token-hash", () -> hash);
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
 		registry.add("trafficgate.admin.token-hash", () -> hash);
-		String alternateHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                                .digest(ALTERNATE.getBytes(StandardCharsets.US_ASCII)));
+		String alternateHash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(ALTERNATE.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.waiting-ingress.alternate-token-hash", () -> alternateHash);
 	}
 
@@ -178,7 +186,8 @@ class WaitingIngressIntegrationTest
 		target = UUID.randomUUID().toString();
 		UUID route = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, route);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target,
+					route);
 		worker.runTenantOnce(tenant);
 		path = "/api/v1/gates/" + signer.issue(tenant, target, route, Instant.now().plusSeconds(600));
 	}
@@ -224,54 +233,60 @@ class WaitingIngressIntegrationTest
 		assertThat(visitor).isNotNull();
 		assertThat(csrfCookie).isNotNull();
 		mvc.perform(post(path + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777")
-				            .header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
+							.header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
 		mvc.perform(post(path + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777")
-				            .header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
+							.header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
 		worker.runTenantOnce(tenant);
 		mvc.perform(get(path + "/entries/me").cookie(visitor)).andExpect(status().isForbidden());
 		mvc.perform(get(path + "/entries/me").cookie(visitor).header(HEADER, TOKEN)).andExpect(status().isOk());
 		mvc.perform(post(path + "/admissions/" + UUID.randomUUID() + "/claim").cookie(visitor, csrfCookie)
-				            .header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf))
-				.andExpect(status().isForbidden());
+							.header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(
+				status().isForbidden());
 
 		URI ws = URI.create("ws://127.0.0.1:" + port + path + "/ws");
 		String cookie = visitor.getName() + "=" + visitor.getValue();
 		var client = HttpClient.newHttpClient();
-		assertThatThrownBy(() -> client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777")
-				.header("Cookie", cookie).buildAsync(ws, new WebSocket.Listener()
+		assertThatThrownBy(() -> client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777").header("Cookie",
+																											   cookie)
+				.buildAsync(ws, new WebSocket.Listener()
 				{
 				}).get(5, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class).satisfies(error ->
 																							  {
-																								  assertThat(error.getCause()).isInstanceOf(WebSocketHandshakeException.class);
-																								  assertThat(((WebSocketHandshakeException) error.getCause()).getResponse()
-							                                                                                         .statusCode()).isEqualTo(403);
+																								  assertThat(
+																										  error.getCause()).isInstanceOf(
+																										  WebSocketHandshakeException.class);
+																								  assertThat(
+																										  ((WebSocketHandshakeException) error.getCause()).getResponse()
+																												  .statusCode()).isEqualTo(
+																										  403);
 																							  });
 		var messages = new LinkedBlockingQueue<String>();
-		WebSocket socket = client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777")
-				.header("Cookie", cookie).header(HEADER, ALTERNATE).buildAsync(ws, new WebSocket.Listener()
-				{
-					/** {@inheritDoc} */
-					@Override
-					public void onOpen(WebSocket webSocket)
-					{
-						webSocket.request(1);
-					}
+		WebSocket socket = client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777").header("Cookie",
+																										 cookie).header(
+				HEADER, ALTERNATE).buildAsync(ws, new WebSocket.Listener()
+		{
+			/** {@inheritDoc} */
+			@Override
+			public void onOpen(WebSocket webSocket)
+			{
+				webSocket.request(1);
+			}
 
-					/** {@inheritDoc} */
-					@Override
-					public java.util.concurrent.CompletionStage<?> onText(WebSocket webSocket, CharSequence data,
-					                                                      boolean last)
-					{
-						messages.add(data.toString());
-						webSocket.request(1);
-						return null;
-					}
-				}).get(5, TimeUnit.SECONDS);
+			/** {@inheritDoc} */
+			@Override
+			public java.util.concurrent.CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last)
+			{
+				messages.add(data.toString());
+				webSocket.request(1);
+				return null;
+			}
+		}).get(5, TimeUnit.SECONDS);
 		try
 		{
 			assertThat(messages.poll(5, TimeUnit.SECONDS)).contains("QUEUE_STATUS", "WAITING");
-			await().atMost(5, TimeUnit.SECONDS)
-					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(1));
+			await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+					Integer.class, tenant, target)).isEqualTo(1));
 		}
 		finally
 		{
@@ -289,8 +304,8 @@ class WaitingIngressIntegrationTest
 	{
 		String endpoint = "/api/v1/admin/waiting-ingress";
 		mvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
-		var beforeResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andReturn();
+		var beforeResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN)).andExpect(
+				status().isOk()).andReturn();
 		var before = json.readTree(beforeResult.getResponse().getContentAsString()).path("data").path("metrics");
 		long primary = before.path("primaryAccepted").asLong(), alternate = before.path("alternateAccepted").asLong();
 		mvc.perform(get(path + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk());
@@ -301,11 +316,12 @@ class WaitingIngressIntegrationTest
 		try
 		{
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", otherTenant, target);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", otherTenant, target, otherRoute);
+			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", otherTenant,
+						target, otherRoute);
 			String foreign = signer.issue(otherTenant, target, otherRoute, Instant.now().plusSeconds(600));
 			mvc.perform(get("/api/v1/gates/" + foreign + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk());
-			var afterResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN))
-					.andExpect(status().isOk()).andReturn();
+			var afterResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN)).andExpect(
+					status().isOk()).andReturn();
 			String body = afterResult.getResponse().getContentAsString();
 			var data = json.readTree(body).path("data");
 			assertThat(data.path("available").asBoolean()).isTrue();

@@ -45,11 +45,7 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record TargetGuard(String tenantId,
-						  String targetId,
-						  ETargetGuardState state,
-						  long epoch,
-						  int capacity)
+public record TargetGuard(String tenantId, String targetId, ETargetGuardState state, long epoch, int capacity)
 {
 	/**
 	 * 필수 식별자와 설정 값을 검증한다.

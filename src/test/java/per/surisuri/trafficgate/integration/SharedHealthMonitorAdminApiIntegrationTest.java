@@ -69,7 +69,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.health-monitor.enabled=false", "trafficgate.worker.delay-ms=3600000", "spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=4"})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.health-monitor.enabled=false", "trafficgate.worker.delay-ms=3600000",
+							  "spring.datasource.hikari.minimum-idle=0",
+							  "spring.datasource.hikari.maximum-pool-size=4"})
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
@@ -160,13 +163,16 @@ class SharedHealthMonitorAdminApiIntegrationTest
 	{
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", OTHER, TARGET);
 		worker.runTenantOnce(OTHER);
-		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", OTHER, TARGET);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?",
+				OTHER, TARGET);
 		monitor.runOnce();
-		await().atMost(5, TimeUnit.SECONDS)
-				.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, OTHER, TARGET)).isTrue());
+		await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject(
+				"SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Boolean.class, OTHER, TARGET)).isTrue());
 		mvc.perform(get("/api/v1/admin/health-monitor?tenantId=" + OTHER).header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.available").value(false))
-				.andExpect(jsonPath("$.data.metrics").doesNotExist());
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.available").value(false)).andExpect(
+						jsonPath("$.data.metrics").doesNotExist());
 		mvc.perform(get("/api/v1/admin/health-monitor")).andExpect(status().isUnauthorized());
 	}
 
@@ -180,8 +186,8 @@ class SharedHealthMonitorAdminApiIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

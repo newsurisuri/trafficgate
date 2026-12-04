@@ -138,8 +138,8 @@ public class GateRouteSigner implements per.surisuri.trafficgate.domain.queue.Ga
 			out.writeUTF(target);
 			out.writeUTF(routeId.toString());
 			out.writeLong(expires.getEpochSecond());
-			String body =
-					"v1." + keyId + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
+			String body = "v1." + keyId + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(
+					bytes.toByteArray());
 			return body + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(mac(key, body));
 		}
 		catch(IOException exception)

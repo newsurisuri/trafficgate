@@ -89,13 +89,8 @@ public class GateInventoryService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record Slot(String slot,
-					   long totalReports,
-					   long recentReports,
-					   long recentPreserveDisabled,
-					   long recentWorkerConfigured,
-					   Instant lastSeenAt,
-					   long recentWaitingLeasesDisabled,
+	public record Slot(String slot, long totalReports, long recentReports, long recentPreserveDisabled,
+					   long recentWorkerConfigured, Instant lastSeenAt, long recentWaitingLeasesDisabled,
 					   long recentWaitingLeasesUnknown)
 	{
 	}
@@ -111,11 +106,8 @@ public class GateInventoryService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record View(boolean configured,
-					   List<Slot> slots,
-					   Long unexpectedRecentReports,
-					   EGateInventoryConfigSource source,
-					   long configVersion)
+	public record View(boolean configured, List<Slot> slots, Long unexpectedRecentReports,
+					   EGateInventoryConfigSource source, long configVersion)
 	{
 	}
 
@@ -145,9 +137,10 @@ public class GateInventoryService
 		{
 			throw new IllegalStateException("inconsistent gate inventory");
 		}
-		List<Slot> slots = observations.stream()
-				.map(row -> new Slot(row.slot(), row.totalReports(), row.recentReports(), row.recentPreserveDisabled(), row.recentWorkerConfigured(), row.lastSeenAt(), row.recentWaitingLeasesDisabled(), row.recentWaitingLeasesUnknown()))
-				.toList();
+		List<Slot> slots = observations.stream().map(
+				row -> new Slot(row.slot(), row.totalReports(), row.recentReports(), row.recentPreserveDisabled(),
+								row.recentWorkerConfigured(), row.lastSeenAt(), row.recentWaitingLeasesDisabled(),
+								row.recentWaitingLeasesUnknown())).toList();
 		return new View(true, slots, unexpected, config.source(), config.version());
 	}
 }

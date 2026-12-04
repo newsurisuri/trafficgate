@@ -77,10 +77,11 @@ public class GateInventoryRepository implements GateInventoryPort
 		{
 			throw new IllegalArgumentException("tenant mismatch");
 		}
-		return mapper.compare(tenant, slots).stream()
-				.map(row -> new GateInventoryObservation(row.slot(), row.totalReports(), row.recentReports(), row.recentPreserveDisabled(), row.recentWorkerConfigured(),
-														 row.lastSeenAt() == null ? null : row.lastSeenAt()
-						                                         .toInstant(), row.unexpectedRecentReports(), row.recentWaitingLeasesDisabled(), row.recentWaitingLeasesUnknown()))
-				.toList();
+		return mapper.compare(tenant, slots).stream().map(
+				row -> new GateInventoryObservation(row.slot(), row.totalReports(), row.recentReports(),
+													row.recentPreserveDisabled(), row.recentWorkerConfigured(),
+													row.lastSeenAt() == null ? null : row.lastSeenAt().toInstant(),
+													row.unexpectedRecentReports(), row.recentWaitingLeasesDisabled(),
+													row.recentWaitingLeasesUnknown())).toList();
 	}
 }

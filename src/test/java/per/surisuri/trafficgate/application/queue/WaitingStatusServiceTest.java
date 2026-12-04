@@ -75,8 +75,8 @@ class WaitingStatusServiceTest
 	{
 		var people = List.of("visitor-a");
 		var status = new QueueStatus(UUID.randomUUID(), EQueueStatus.WAITING, 1L, 0L, null);
-		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException())
-				.thenReturn(Map.of("visitor-a", status));
+		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException()).thenReturn(
+				Map.of("visitor-a", status));
 		when(queue.dispatchNext("target")).thenReturn(true);
 		assertThat(new WaitingStatusService(queue).statuses("target", people)).containsEntry("visitor-a", status);
 		var order = inOrder(queue);
@@ -93,13 +93,15 @@ class WaitingStatusServiceTest
 	{
 		var people = List.of("visitor-a");
 		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException());
-		assertThatThrownBy(() -> new WaitingStatusService(queue).statuses("target", people)).isInstanceOf(QueueSynchronizationPendingException.class);
+		assertThatThrownBy(() -> new WaitingStatusService(queue).statuses("target", people)).isInstanceOf(
+				QueueSynchronizationPendingException.class);
 		verify(queue, times(3)).statuses("target", people);
 		verify(queue, times(2)).dispatchNext("target");
 		reset(queue);
 		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException());
 		when(queue.dispatchNext("target")).thenThrow(new IllegalStateException("Redis unavailable"));
-		assertThatThrownBy(() -> new WaitingStatusService(queue).statuses("target", people)).hasMessage("Redis unavailable");
+		assertThatThrownBy(() -> new WaitingStatusService(queue).statuses("target", people)).hasMessage(
+				"Redis unavailable");
 		verify(queue, times(1)).statuses("target", people);
 	}
 }

@@ -40,9 +40,6 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-public record AdminQueueStatus(String targetId,
-							   long waiting,
-							   long reserved,
-							   long active)
+public record AdminQueueStatus(String targetId, long waiting, long reserved, long active)
 {
 }

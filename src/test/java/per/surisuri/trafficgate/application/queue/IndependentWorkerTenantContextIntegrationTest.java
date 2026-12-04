@@ -71,7 +71,9 @@ import static org.mockito.Mockito.when;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-13
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false", "trafficgate.waiting-cleanup.enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.waiting-cleanup.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class IndependentWorkerTenantContextIntegrationTest
 {
@@ -217,16 +219,16 @@ class IndependentWorkerTenantContextIntegrationTest
 			ExecutorService scheduler = (ExecutorService) ReflectionTestUtils.getField(monitor, "scheduler");
 			ExecutorService workers = (ExecutorService) ReflectionTestUtils.getField(monitor, "workers");
 			scheduler.submit(() -> TenantContext.set(a)).get(10, TimeUnit.SECONDS);
-			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely"))
-					.get(10, TimeUnit.SECONDS);
+			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely")).get(10,
+																								   TimeUnit.SECONDS);
 			assertThat(scheduler.submit(TenantContext::currentTenantId).get(10, TimeUnit.SECONDS)).isEmpty();
 			assertThat(countState(b, "RUNNING")).isEqualTo(2);
 			assertThat(countState(a, "RUNNING")).isEqualTo(2);
 			TenantContext.set(b);
 			assertThat(monitor.forCurrentAdmin().metrics().dispatchFailures()).isEqualTo(1);
 			TenantContext.clear();
-			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely"))
-					.get(10, TimeUnit.SECONDS);
+			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely")).get(10,
+																								   TimeUnit.SECONDS);
 			assertThat(probe(workers, null)).containsExactly("empty", "empty");
 			assertThat(countState(b, "TIME_BLOCKED")).isEqualTo(2);
 			assertThat(countState(a, "RUNNING")).isEqualTo(2);
@@ -279,7 +281,8 @@ class IndependentWorkerTenantContextIntegrationTest
 			assertThat(countState(a, "TIME_BLOCKED")).isEqualTo(2);
 			assertThat(countState(b, "TIME_BLOCKED")).isEqualTo(2);
 			assertThat(redis.opsForValue().get(key)).isEqualTo("synthetic");
-			assertThat(probe((ExecutorService) ReflectionTestUtils.getField(worker, "targetWorkers"), null)).containsExactly("empty", "empty");
+			assertThat(probe((ExecutorService) ReflectionTestUtils.getField(worker, "targetWorkers"),
+							 null)).containsExactly("empty", "empty");
 		}
 		finally
 		{
@@ -306,30 +309,49 @@ class IndependentWorkerTenantContextIntegrationTest
 		when(service.workerCandidates("", 256, 0, false)).thenReturn(List.of("bad", "ok"));
 		when(service.checkClockSnapshots(anyList(), org.mockito.ArgumentMatchers.eq(true))).thenAnswer(call ->
 																									   {
-																										   observed.add(TenantContext.requireTenantId());
+																										   observed.add(
+																												   TenantContext.requireTenantId());
 																										   entered.countDown();
-																										   if(!release.await(10, TimeUnit.SECONDS))
+																										   if(!release.await(
+																												   10,
+																												   TimeUnit.SECONDS))
 																										   {
-																											   throw new IllegalStateException("test timeout");
+																											   throw new IllegalStateException(
+																													   "test timeout");
 																										   }
-																										   if("tenant-a".equals(TenantContext.requireTenantId()))
+																										   if("tenant-a".equals(
+																												   TenantContext.requireTenantId()))
 																										   {
-																											   throw new IllegalStateException("synthetic batch failure");
+																											   throw new IllegalStateException(
+																													   "synthetic batch failure");
 																										   }
-																										   @SuppressWarnings("unchecked") List<String> targets = call.getArgument(0);
+																										   @SuppressWarnings("unchecked") List<String> targets = call.getArgument(
+																												   0);
 																										   return targets.stream()
-					                                                                                               .map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false), false))
-					                                                                                               .toList();
+																												   .map(target -> new QueueWorkerSnapshot(
+																														   target,
+																														   new RecoverySnapshot(
+																																   ETargetGuardState.RUNNING,
+																																   1,
+																																   null,
+																																   false),
+																														   false))
+																												   .toList();
 																									   });
 		when(service.checkClockSnapshot(anyString(), org.mockito.ArgumentMatchers.eq(true))).thenAnswer(call ->
 																										{
-																											if("bad".equals(call.getArgument(0)))
+																											if("bad".equals(
+																													call.getArgument(
+																															0)))
 																											{
-																												jdbc.queryForObject("SELECT 1 / 0", Integer.class);
+																												jdbc.queryForObject(
+																														"SELECT 1 / 0",
+																														Integer.class);
 																											}
 																											return Optional.empty();
 																										});
-		var worker = new QueueWorker(service, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2, false);
+		var worker = new QueueWorker(service, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2,
+									 false);
 		ExecutorService callers = Executors.newFixedThreadPool(2);
 		try
 		{
@@ -365,19 +387,32 @@ class IndependentWorkerTenantContextIntegrationTest
 		when(service.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("bad", "ok"));
 		when(service.checkClockSnapshot(anyString(), org.mockito.ArgumentMatchers.eq(true))).thenAnswer(call ->
 																										{
-																											observed.add(TenantContext.requireTenantId());
+																											observed.add(
+																													TenantContext.requireTenantId());
 																											entered.countDown();
-																											if(!release.await(10, TimeUnit.SECONDS))
+																											if(!release.await(
+																													10,
+																													TimeUnit.SECONDS))
 																											{
-																												throw new IllegalStateException("test timeout");
+																												throw new IllegalStateException(
+																														"test timeout");
 																											}
-																											return Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false));
+																											return Optional.of(
+																													new RecoverySnapshot(
+																															ETargetGuardState.RUNNING,
+																															1,
+																															null,
+																															false));
 																										});
 		when(service.refreshHealth(anyString(), org.mockito.ArgumentMatchers.eq(false))).thenAnswer(call ->
 																									{
-																										if("bad".equals(call.getArgument(0)))
+																										if("bad".equals(
+																												call.getArgument(
+																														0)))
 																										{
-																											jdbc.queryForObject("SELECT 1 / 0", Integer.class);
+																											jdbc.queryForObject(
+																													"SELECT 1 / 0",
+																													Integer.class);
 																										}
 																										return EQueueHealthRefresh.NO_DUE_WORK;
 																									});
@@ -485,7 +520,9 @@ class IndependentWorkerTenantContextIntegrationTest
 	{
 		for(String target : List.of("one", "two"))
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,clock_checked_at) VALUES (?,?,1,clock_timestamp()-interval '1 minute')", tenant, target);
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity,clock_checked_at) VALUES (?,?,1,clock_timestamp()-interval '1 minute')",
+					tenant, target);
 		}
 	}
 
@@ -498,7 +535,8 @@ class IndependentWorkerTenantContextIntegrationTest
 	 */
 	private int countState(String tenant, String state)
 	{
-		return jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND state=?", Integer.class, tenant, state);
+		return jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND state=?", Integer.class,
+								   tenant, state);
 	}
 
 	/**

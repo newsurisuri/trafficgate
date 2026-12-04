@@ -87,7 +87,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.public.rate-limit-per-client=25", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.worker.auto-promote=false", "trafficgate.websocket.update-ms=100", "trafficgate.websocket.waiting-lease-renew-ms=1000", "trafficgate.websocket.ping-seconds=1", "trafficgate.websocket.pong-timeout-seconds=3"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.public.rate-limit-per-client=25",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.websocket.update-ms=100",
+		"trafficgate.websocket.waiting-lease-renew-ms=1000", "trafficgate.websocket.ping-seconds=1",
+		"trafficgate.websocket.pong-timeout-seconds=3"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class PublicQueueApiIntegrationTest
@@ -159,7 +167,8 @@ class PublicQueueApiIntegrationTest
 		target = UUID.randomUUID().toString();
 		routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, target, routeId);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, target,
+					routeId);
 		worker.runTenantOnce(tenant);
 		path = "/api/v1/gates/" + signer.issue(tenant, target, routeId, Instant.now().plusSeconds(600));
 	}
@@ -202,11 +211,11 @@ class PublicQueueApiIntegrationTest
 		Visitor second = visitor();
 		register(second);
 		worker.runTenantOnce(tenant);
-		mvc.perform(get(path + "/entries/me").cookie(first.cookie())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.position").value(1)).andExpect(jsonPath("$.data.peopleAhead").value(0));
-		mvc.perform(get(path + "/entries/me").cookie(second.cookie())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.position").value(2)).andExpect(jsonPath("$.data.peopleAhead").value(1))
-				.andExpect(jsonPath("$.data.estimatedWaitSeconds").doesNotExist());
+		mvc.perform(get(path + "/entries/me").cookie(first.cookie())).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.position").value(1)).andExpect(jsonPath("$.data.peopleAhead").value(0));
+		mvc.perform(get(path + "/entries/me").cookie(second.cookie())).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.position").value(2)).andExpect(jsonPath("$.data.peopleAhead").value(1)).andExpect(
+				jsonPath("$.data.estimatedWaitSeconds").doesNotExist());
 	}
 
 	/**
@@ -217,17 +226,18 @@ class PublicQueueApiIntegrationTest
 	@Test
 	void fullQueueRejectsNewVisitorsButKeepsExistingEntryAndAcceptsWhenSpaceOpens() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET max_waiting = 1, waiting_limit_enabled = true WHERE tenant_id = ? AND target_id = ?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET max_waiting = 1, waiting_limit_enabled = true WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
 		Visitor first = visitor();
 		String entry = register(first);
 		worker.runTenantOnce(tenant);
 		assertThat(register(first)).isEqualTo(entry);
 		Visitor second = visitor();
 		mvc.perform(post(path + "/entries").cookie(second.cookie(), second.csrfCookie())
-				            .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", second.csrf()))
-				.andExpect(status().isConflict()).andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.message").value("대기 인원이 가득 찼습니다."))
-				.andExpect(jsonPath("$.details").value("QUEUE_FULL"));
+							.header("Origin", "https://gate.test").header("X-XSRF-TOKEN", second.csrf())).andExpect(
+				status().isConflict()).andExpect(jsonPath("$.success").value(false)).andExpect(
+				jsonPath("$.message").value("대기 인원이 가득 찼습니다.")).andExpect(jsonPath("$.details").value("QUEUE_FULL"));
 		TenantContext.set(tenant);
 		try
 		{
@@ -249,10 +259,14 @@ class PublicQueueApiIntegrationTest
 	@Test
 	void visitorReceivesOnlyTheActiveRoutesRegisteredDestination() throws Exception
 	{
-		jdbc.update("UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?", "https://freetour.example/trafficgate/landing", tenant, target, routeId);
-		mvc.perform(get(path + "/visitor")).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.landingUrl").value("https://freetour.example/trafficgate/landing"));
-		jdbc.update("UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?", "https://attacker.example/path?code=preexisting", tenant, target, routeId);
+		jdbc.update(
+				"UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?",
+				"https://freetour.example/trafficgate/landing", tenant, target, routeId);
+		mvc.perform(get(path + "/visitor")).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.landingUrl").value("https://freetour.example/trafficgate/landing"));
+		jdbc.update(
+				"UPDATE public_gate_route SET landing_url = ? WHERE tenant_id = ? AND target_id = ? AND route_id = ?",
+				"https://attacker.example/path?code=preexisting", tenant, target, routeId);
 		mvc.perform(get(path + "/visitor")).andExpect(status().isServiceUnavailable());
 	}
 
@@ -267,25 +281,26 @@ class PublicQueueApiIntegrationTest
 		Visitor owner = visitor();
 		register(owner);
 		worker.runTenantOnce(tenant);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		for(int i = 0; i < 3; i++)
 		{
 			jdbc.update(
 					"INSERT INTO queue_entry (id, tenant_id, target_id, visitor_id, status, queue_sequence, epoch, reserved_at) "
-							+ "VALUES (?, ?, ?, ?, 'RELEASED', ?, ?, clock_timestamp() - (? * interval '1 second'))", UUID.randomUUID(), tenant, target,
-					"historical-" + i, 1000 + i, epoch, 1 + 10 * i);
+							+ "VALUES (?, ?, ?, ?, 'RELEASED', ?, ?, clock_timestamp() - (? * interval '1 second'))",
+					UUID.randomUUID(), tenant, target, "historical-" + i, 1000 + i, epoch, 1 + 10 * i);
 		}
 		var response = mvc.perform(get(path + "/entries/me").cookie(owner.cookie())).andExpect(status().isOk())
 				.andReturn();
-		long estimate = json.readTree(response.getResponse().getContentAsString()).path("data")
-				.path("estimatedWaitSeconds").asLong();
+		long estimate = json.readTree(response.getResponse().getContentAsString()).path("data").path(
+				"estimatedWaitSeconds").asLong();
 		assertThat(estimate).isBetween(9L, 11L);
 		SocketListener listener = new SocketListener();
 		WebSocket socket = connect(owner.cookie(), "https://gate.test", listener);
 		try
 		{
-			assertThat(listener.nextStatus("WAITING").path("data").path("estimatedWaitSeconds")
-					           .asLong()).isBetween(9L, 11L);
+			assertThat(listener.nextStatus("WAITING").path("data").path("estimatedWaitSeconds").asLong()).isBetween(9L,
+																													11L);
 		}
 		finally
 		{
@@ -302,17 +317,18 @@ class PublicQueueApiIntegrationTest
 	void rejectsMissingCookieCsrfAndForeignOrigin() throws Exception
 	{
 		mvc.perform(get(path + "/entries/me")).andExpect(status().isUnauthorized());
-		mvc.perform(get(path + "/entries")).andExpect(status().isMethodNotAllowed())
-				.andExpect(jsonPath("$.success").value(false));
+		mvc.perform(get(path + "/entries")).andExpect(status().isMethodNotAllowed()).andExpect(
+				jsonPath("$.success").value(false));
 		Visitor visitor = visitor();
-		mvc.perform(post(path + "/entries").cookie(visitor.cookie()).header("Origin", "https://gate.test"))
-				.andExpect(status().isForbidden()).andExpect(jsonPath("$.success").value(false));
+		mvc.perform(post(path + "/entries").cookie(visitor.cookie()).header("Origin", "https://gate.test")).andExpect(
+				status().isForbidden()).andExpect(jsonPath("$.success").value(false));
 		mvc.perform(post(path + "/entries").cookie(visitor.cookie(), visitor.csrfCookie())
-				            .header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://attacker.test"))
+							.header("X-XSRF-TOKEN", visitor.csrf()).header("Origin", "https://attacker.test"))
 				.andExpect(status().isForbidden());
 		mvc.perform(post(path + "/entries").cookie(visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf())
-				            .header("Origin", "https://gate.test")).andExpect(status().isUnauthorized());
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isZero();
+							.header("Origin", "https://gate.test")).andExpect(status().isUnauthorized());
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+									   Integer.class, tenant, target)).isZero();
 		assertThatThrownBy(TenantContext::requireTenantId).isInstanceOf(IllegalStateException.class);
 	}
 
@@ -327,7 +343,9 @@ class PublicQueueApiIntegrationTest
 		mvc.perform(get(path + "x/visitor")).andExpect(status().isNotFound());
 		String expired = signer.issue(tenant, target, routeId, Instant.now().minusSeconds(1));
 		mvc.perform(get("/api/v1/gates/" + expired + "/visitor")).andExpect(status().isNotFound());
-		jdbc.update("UPDATE public_gate_route SET active = false WHERE tenant_id = ? AND target_id = ? AND route_id = ?", tenant, target, routeId);
+		jdbc.update(
+				"UPDATE public_gate_route SET active = false WHERE tenant_id = ? AND target_id = ? AND route_id = ?",
+				tenant, target, routeId);
 		mvc.perform(get(path + "/visitor")).andExpect(status().isNotFound());
 	}
 
@@ -343,8 +361,8 @@ class PublicQueueApiIntegrationTest
 		register(first);
 		worker.runTenantOnce(tenant);
 		String forgedTenant = UUID.randomUUID().toString();
-		String otherPath = "/api/v1/gates/" + signer.issue(forgedTenant, target, routeId, Instant.now()
-				.plusSeconds(600));
+		String otherPath = "/api/v1/gates/" + signer.issue(forgedTenant, target, routeId,
+														   Instant.now().plusSeconds(600));
 		mvc.perform(get(otherPath + "/entries/me").cookie(first.cookie())).andExpect(status().isNotFound());
 	}
 
@@ -360,7 +378,8 @@ class PublicQueueApiIntegrationTest
 		register(visitor);
 		mvc.perform(get(path + "/entries/me").cookie(visitor.cookie())).andExpect(status().isServiceUnavailable());
 		worker.runTenantOnce(tenant);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
 		mvc.perform(get(path + "/entries/me").cookie(visitor.cookie())).andExpect(status().isServiceUnavailable());
 	}
@@ -376,31 +395,33 @@ class PublicQueueApiIntegrationTest
 		Visitor owner = visitor();
 		String entry = register(owner);
 		worker.runTenantOnce(tenant);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=true"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run(
+				"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"--trafficgate.worker.auto-promote=true"))
 		{
 			second.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}
-		mvc.perform(get(path + "/entries/me").cookie(owner.cookie())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.status").value("RESERVED"));
+		mvc.perform(get(path + "/entries/me").cookie(owner.cookie())).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.status").value("RESERVED"));
 		Visitor stranger = visitor();
 		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(stranger.cookie(), stranger.csrfCookie())
-				            .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", stranger.csrf())
-				            .header("Idempotency-Key", "claim-key")).andExpect(status().isNotFound());
+							.header("Origin", "https://gate.test").header("X-XSRF-TOKEN", stranger.csrf())
+							.header("Idempotency-Key", "claim-key")).andExpect(status().isNotFound());
 		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie(), owner.csrfCookie())
-				            .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf()))
-				.andExpect(status().isBadRequest());
+							.header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())).andExpect(
+				status().isBadRequest());
 		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie())
-				            .header("Origin", "https://gate.test").header("Idempotency-Key", "claim-key"))
-				.andExpect(status().isForbidden());
-		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie(), owner.csrfCookie())
-				            .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())
-				            .header("Idempotency-Key", "invalid key")).andExpect(status().isBadRequest());
+							.header("Origin", "https://gate.test").header("Idempotency-Key", "claim-key")).andExpect(
+				status().isForbidden());
+		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header(
+						"Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())
+							.header("Idempotency-Key", "invalid key")).andExpect(status().isBadRequest());
 		String first = claim(owner, entry, "claim-key");
 		assertThat(claim(owner, entry, "claim-key")).isEqualTo(first);
-		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie(), owner.csrfCookie())
-				            .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())
-				            .header("Idempotency-Key", "other-key")).andExpect(status().isConflict());
+		mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(owner.cookie(), owner.csrfCookie()).header(
+						"Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())
+							.header("Idempotency-Key", "other-key")).andExpect(status().isConflict());
 	}
 
 	/**
@@ -415,9 +436,9 @@ class PublicQueueApiIntegrationTest
 		{
 			mvc.perform(get(path + "/visitor")).andExpect(status().isOk());
 		}
-		var response = mvc.perform(get(path + "/visitor")).andExpect(status().isTooManyRequests())
-				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-						           .exists("Retry-After")).andReturn();
+		var response = mvc.perform(get(path + "/visitor")).andExpect(status().isTooManyRequests()).andExpect(
+						org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"))
+				.andReturn();
 		assertThat(Long.parseLong(response.getResponse().getHeader("Retry-After"))).isBetween(1L, 60L);
 	}
 
@@ -431,13 +452,12 @@ class PublicQueueApiIntegrationTest
 	{
 		for(int i = 0; i < 25; i++)
 		{
-			mvc.perform(get(path + "/visitor").header("X-Forwarded-For", "192.0.2." + (i + 1)))
-					.andExpect(status().isOk());
+			mvc.perform(get(path + "/visitor").header("X-Forwarded-For", "192.0.2." + (i + 1))).andExpect(
+					status().isOk());
 		}
-		mvc.perform(get(path + "/visitor").header("X-Forwarded-For", "198.51.100.1"))
-				.andExpect(status().isTooManyRequests())
-				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-						           .exists("Retry-After"));
+		mvc.perform(get(path + "/visitor").header("X-Forwarded-For", "198.51.100.1")).andExpect(
+				status().isTooManyRequests()).andExpect(
+				org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
 	}
 
 	/**
@@ -450,23 +470,22 @@ class PublicQueueApiIntegrationTest
 	{
 		HttpClient client = HttpClient.newHttpClient();
 		String base = "http://127.0.0.1:" + port + path;
-		var visitorResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/visitor")).GET()
-				                                  .build(), HttpResponse.BodyHandlers.ofString());
+		var visitorResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/visitor")).GET().build(),
+										  HttpResponse.BodyHandlers.ofString());
 		assertThat(visitorResponse.statusCode()).isEqualTo(200);
 		String csrf = json.readTree(visitorResponse.body()).path("data").path("csrfToken").asText();
 		String cookies = visitorResponse.headers().allValues("Set-Cookie").stream().map(value -> value.split(";", 2)[0])
-				.filter(value -> value.startsWith("__Host-trafficgate-"))
-				.collect(java.util.stream.Collectors.joining("; "));
-		var registerResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/entries"))
-				                                   .header("Cookie", cookies).header("Origin", "https://gate.test")
-				                                   .header("X-XSRF-TOKEN", csrf)
-				                                   .POST(HttpRequest.BodyPublishers.noBody())
-				                                   .build(), HttpResponse.BodyHandlers.ofString());
+				.filter(value -> value.startsWith("__Host-trafficgate-")).collect(
+						java.util.stream.Collectors.joining("; "));
+		var registerResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/entries")).header("Cookie",
+																										cookies).header(
+						"Origin", "https://gate.test").header("X-XSRF-TOKEN", csrf).POST(HttpRequest.BodyPublishers.noBody())
+												   .build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(registerResponse.statusCode()).isEqualTo(200);
 		worker.runTenantOnce(tenant);
-		var statusResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/entries/me"))
-				                                 .header("Cookie", cookies).GET()
-				                                 .build(), HttpResponse.BodyHandlers.ofString());
+		var statusResponse = client.send(HttpRequest.newBuilder(URI.create(base + "/entries/me")).header("Cookie",
+																										 cookies).GET()
+												 .build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(statusResponse.statusCode()).isEqualTo(200);
 		assertThat(json.readTree(statusResponse.body()).path("data").path("position").asInt()).isEqualTo(1);
 	}
@@ -546,8 +565,8 @@ class PublicQueueApiIntegrationTest
 			{
 				TenantContext.clear();
 			}
-			assertThat(firstListener.nextStatus("RESERVED").path("data").path("entryId")
-					           .asText()).isEqualTo(firstEntry);
+			assertThat(firstListener.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(
+					firstEntry);
 			assertThat(secondListener.nextStatus("WAITING").path("data").path("position").asLong()).isEqualTo(1);
 		}
 		finally
@@ -588,9 +607,10 @@ class PublicQueueApiIntegrationTest
 			String cookies =
 					owner.cookie().getName() + "=" + owner.cookie().getValue() + "; " + owner.csrfCookie().getName()
 							+ "=" + owner.csrfCookie().getValue();
-			var request = HttpRequest.newBuilder(URI.create(base)).header("Cookie", cookies)
-					.header("Origin", "https://gate.test").header("X-XSRF-TOKEN", owner.csrf())
-					.header("Idempotency-Key", "auto-" + entry).POST(HttpRequest.BodyPublishers.noBody()).build();
+			var request = HttpRequest.newBuilder(URI.create(base)).header("Cookie", cookies).header("Origin",
+																									"https://gate.test")
+					.header("X-XSRF-TOKEN", owner.csrf()).header("Idempotency-Key", "auto-" + entry).POST(
+							HttpRequest.BodyPublishers.noBody()).build();
 			HttpClient client = HttpClient.newHttpClient();
 			var first = client.send(request, HttpResponse.BodyHandlers.ofString());
 			var retry = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -636,8 +656,14 @@ class PublicQueueApiIntegrationTest
 		Visitor secondVisitor = visitor();
 		register(secondVisitor);
 		worker.runTenantOnce(tenant);
-		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test", "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.update-ms=100", "--trafficgate.websocket.max-sessions=1"))
+		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.websocket.update-ms=100",
+												"--trafficgate.websocket.max-sessions=1"))
 		{
 			int limitedPort = ((ServletWebServerApplicationContext) limited).getWebServer().getPort();
 			worker.runTenantOnce(tenant);
@@ -675,16 +701,19 @@ class PublicQueueApiIntegrationTest
 		String otherTenant = UUID.randomUUID().toString();
 		String otherTarget = UUID.randomUUID().toString();
 		UUID otherRoute = UUID.randomUUID();
-		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", otherTenant, otherTarget);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", otherTenant, otherTarget, otherRoute);
+		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", otherTenant,
+					otherTarget);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", otherTenant,
+					otherTarget, otherRoute);
 		try
 		{
 			worker.runTenantOnce(otherTenant);
-			String otherPath = "/api/v1/gates/" + signer.issue(otherTenant, otherTarget, otherRoute, Instant.now()
-					.plusSeconds(600));
+			String otherPath = "/api/v1/gates/" + signer.issue(otherTenant, otherTarget, otherRoute,
+															   Instant.now().plusSeconds(600));
 			try
 			{
-				WebSocket socket = connectPath(port, otherPath, owner.cookie(), "https://gate.test", new SocketListener());
+				WebSocket socket = connectPath(port, otherPath, owner.cookie(), "https://gate.test",
+											   new SocketListener());
 				socket.abort();
 				throw new AssertionError("cross-tenant WebSocket unexpectedly succeeded");
 			}
@@ -692,7 +721,7 @@ class PublicQueueApiIntegrationTest
 			{
 				assertThat(exception.getCause()).isInstanceOf(java.net.http.WebSocketHandshakeException.class);
 				assertThat(((java.net.http.WebSocketHandshakeException) exception.getCause()).getResponse()
-						           .statusCode()).isEqualTo(401);
+								   .statusCode()).isEqualTo(401);
 			}
 		}
 		finally
@@ -702,8 +731,10 @@ class PublicQueueApiIntegrationTest
 				QueueRedisKeys keys = QueueRedisKeys.of(otherTenant, otherTarget, epoch);
 				redis.delete(List.of(keys.metadata(), keys.waiting()));
 			}
-			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
-			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
+			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", otherTenant,
+						otherTarget);
+			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", otherTenant,
+						otherTarget);
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
 			String ratePrefix = "trafficgate:rate:{" + digest(otherTenant) + "}:";
 			redis.delete(List.of(ratePrefix + "tenant", ratePrefix + "client:" + digest("127.0.0.1")));
@@ -726,7 +757,9 @@ class PublicQueueApiIntegrationTest
 		try
 		{
 			listener.nextStatus("WAITING");
-			jdbc.update("UPDATE public_gate_route SET active = false WHERE tenant_id = ? AND target_id = ? AND route_id = ?", tenant, target, routeId);
+			jdbc.update(
+					"UPDATE public_gate_route SET active = false WHERE tenant_id = ? AND target_id = ? AND route_id = ?",
+					tenant, target, routeId);
 			assertThat(listener.closed.poll(5, TimeUnit.SECONDS)).isEqualTo(1008);
 		}
 		finally
@@ -751,13 +784,19 @@ class PublicQueueApiIntegrationTest
 		try
 		{
 			listener.nextStatus("WAITING");
-			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+											 Long.class, tenant, target);
 			redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
 			assertThat(listener.nextType("UNAVAILABLE").path("data").isNull()).isTrue();
 			worker.runTenantOnce(tenant);
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
-			assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(epoch);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=CAST(? AS uuid)", String.class, tenant, target, entry)).isEqualTo("WAITING");
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
+			assertThat(
+					jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										tenant, target)).isEqualTo(epoch);
+			assertThat(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=CAST(? AS uuid)",
+					String.class, tenant, target, entry)).isEqualTo("WAITING");
 			assertThat(listener.closed.poll(500, TimeUnit.MILLISECONDS)).isNull();
 		}
 		finally
@@ -855,8 +894,14 @@ class PublicQueueApiIntegrationTest
 		Visitor owner = visitor();
 		String entry = register(owner);
 		worker.runTenantOnce(tenant);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test", "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.update-ms=100"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.websocket.update-ms=100"))
 		{
 			int secondPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			SocketListener firstListener = new SocketListener();
@@ -878,8 +923,8 @@ class PublicQueueApiIntegrationTest
 					TenantContext.clear();
 				}
 				assertThat(firstListener.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(entry);
-				assertThat(secondListener.nextStatus("RESERVED").path("data").path("entryId")
-						           .asText()).isEqualTo(entry);
+				assertThat(secondListener.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(
+						entry);
 			}
 			finally
 			{
@@ -901,8 +946,16 @@ class PublicQueueApiIntegrationTest
 		Visitor owner = visitor();
 		String entry = register(owner);
 		worker.runTenantOnce(tenant);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test", "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.update-ms=100", "--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.websocket.waiting-lease-renew-ms=1000"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.websocket.update-ms=100",
+												"--trafficgate.websocket.waiting-leases-enabled=true",
+												"--trafficgate.websocket.waiting-lease-renew-ms=1000"))
 		{
 			int secondPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			SocketListener firstListener = new SocketListener();
@@ -915,17 +968,19 @@ class PublicQueueApiIntegrationTest
 				assertThat(firstListener.nextStatus("WAITING").path("data").path("entryId").asText()).isEqualTo(entry);
 				secondListener.nextStatus("WAITING");
 				awaitLeaseCount(2);
-				Instant before = jdbc.queryForObject("SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, target)
-						.toInstant();
+				Instant before = jdbc.queryForObject(
+						"SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?",
+						java.sql.Timestamp.class, tenant, target).toInstant();
 				long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
-				while(System.nanoTime() < deadline
-						&& !jdbc.queryForObject("SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, target)
-						.toInstant().isAfter(before))
+				while(System.nanoTime() < deadline && !jdbc.queryForObject(
+						"SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?",
+						java.sql.Timestamp.class, tenant, target).toInstant().isAfter(before))
 				{
 					Thread.sleep(100);
 				}
-				assertThat(jdbc.queryForObject("SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, target)
-						           .toInstant()).isAfter(before);
+				assertThat(jdbc.queryForObject(
+						"SELECT min(lease_until) FROM waiting_connection WHERE tenant_id=? AND target_id=?",
+						java.sql.Timestamp.class, tenant, target).toInstant()).isAfter(before);
 				first.sendClose(WebSocket.NORMAL_CLOSURE, "refresh").get(5, TimeUnit.SECONDS);
 				awaitLeaseCount(1);
 				SocketListener next = new SocketListener();
@@ -943,20 +998,22 @@ class PublicQueueApiIntegrationTest
 					TenantContext.clear();
 				}
 				assertThat(next.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(entry);
-				assertThat(secondListener.nextStatus("RESERVED").path("data").path("entryId")
-						           .asText()).isEqualTo(entry);
+				assertThat(secondListener.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(
+						entry);
 				SocketListener reservedListener = new SocketListener();
 				WebSocket reserved = connect(owner.cookie(), "https://gate.test", reservedListener);
 				try
 				{
-					assertThat(reservedListener.nextStatus("RESERVED").path("data").path("entryId")
-							           .asText()).isEqualTo(entry);
+					assertThat(reservedListener.nextStatus("RESERVED").path("data").path("entryId").asText()).isEqualTo(
+							entry);
 				}
 				finally
 				{
 					reserved.abort();
 				}
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(3);
+				assertThat(
+						jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=?",
+											Integer.class, tenant, target)).isEqualTo(3);
 			}
 			finally
 			{
@@ -982,7 +1039,9 @@ class PublicQueueApiIntegrationTest
 		int actual;
 		do
 		{
-			actual = jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND lease_until>clock_timestamp()", Integer.class, tenant, target);
+			actual = jdbc.queryForObject(
+					"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND lease_until>clock_timestamp()",
+					Integer.class, tenant, target);
 			if(actual == expected)
 			{
 				return;
@@ -1041,8 +1100,8 @@ class PublicQueueApiIntegrationTest
 		{
 			builder.header("Cookie", cookie.getName() + "=" + cookie.getValue());
 		}
-		return builder.buildAsync(URI.create("ws://127.0.0.1:" + targetPort + gatePath + "/ws"), listener)
-				.get(5, TimeUnit.SECONDS);
+		return builder.buildAsync(URI.create("ws://127.0.0.1:" + targetPort + gatePath + "/ws"), listener).get(5,
+																											   TimeUnit.SECONDS);
 	}
 
 	/**
@@ -1152,8 +1211,8 @@ class PublicQueueApiIntegrationTest
 				{
 					var node = json.readTree(message);
 					if("QUEUE_STATUS".equals(node.path("type").asText()) && status.equals(node.path("data")
-							                                                                      .path("status")
-							                                                                      .asText()))
+																								  .path("status")
+																								  .asText()))
 					{
 						return node;
 					}
@@ -1216,7 +1275,7 @@ class PublicQueueApiIntegrationTest
 	private String register(Visitor visitor) throws Exception
 	{
 		var result = mvc.perform(post(path + "/entries").cookie(visitor.cookie(), visitor.csrfCookie())
-				                         .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf()))
+										 .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf()))
 				.andExpect(status().isOk()).andReturn();
 		return json.readTree(result.getResponse().getContentAsString()).path("data").path("entryId").asText();
 	}
@@ -1232,13 +1291,12 @@ class PublicQueueApiIntegrationTest
 	 */
 	private String claim(Visitor visitor, String entry, String key) throws Exception
 	{
-		var result = mvc.perform(post(
-						path + "/admissions/" + entry + "/claim").cookie(visitor.cookie(), visitor.csrfCookie())
-				                         .header("Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf())
-				                         .header("Idempotency-Key", key)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.exchangeUntil").exists())
-				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-						           .string("Cache-Control", "no-store")).andReturn();
+		var result = mvc.perform(post(path + "/admissions/" + entry + "/claim").cookie(visitor.cookie(),
+																					   visitor.csrfCookie()).header(
+						"Origin", "https://gate.test").header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", key))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.exchangeUntil").exists()).andExpect(
+						org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+								.string("Cache-Control", "no-store")).andReturn();
 		return json.readTree(result.getResponse().getContentAsString()).path("data").path("code").asText();
 	}
 
@@ -1251,9 +1309,7 @@ class PublicQueueApiIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private record Visitor(Cookie cookie,
-						   Cookie csrfCookie,
-						   String csrf)
+	private record Visitor(Cookie cookie, Cookie csrfCookie, String csrf)
 	{
 	}
 
@@ -1266,7 +1322,7 @@ class PublicQueueApiIntegrationTest
 	 */
 	private static String digest(String value) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 	}
 }

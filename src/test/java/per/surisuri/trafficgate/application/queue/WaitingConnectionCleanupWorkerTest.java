@@ -69,7 +69,8 @@ class WaitingConnectionCleanupWorkerTest
 		var leases = mock(WaitingConnectionLeaseService.class);
 		when(recovery.targetPage("", 2)).thenAnswer(call ->
 													{
-														assertThat(TenantContext.requireTenantId()).isEqualTo("worker-tenant");
+														assertThat(TenantContext.requireTenantId()).isEqualTo(
+																"worker-tenant");
 														return List.of();
 													}).thenThrow(new IllegalStateException("synthetic"));
 		var worker = new WaitingConnectionCleanupWorker(recovery, leases, "", false, 2, 20, 60000);
@@ -100,7 +101,8 @@ class WaitingConnectionCleanupWorkerTest
 		when(leases.maintainTarget("a", 20)).thenThrow(new IllegalStateException("synthetic"));
 		when(leases.maintainTarget("b", 20)).thenAnswer(call ->
 														{
-															assertThat(TenantContext.requireTenantId()).isEqualTo("tenant");
+															assertThat(TenantContext.requireTenantId()).isEqualTo(
+																	"tenant");
 															return 0;
 														});
 		var worker = new WaitingConnectionCleanupWorker(recovery, leases, "", false, 2, 20, 60000);
@@ -136,9 +138,15 @@ class WaitingConnectionCleanupWorkerTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		var leases = mock(WaitingConnectionLeaseService.class);
-		assertThatThrownBy(() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 0, 20, 60000)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 2, 201, 60000)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 2, 20, 999)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 0, 20, 60000)).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 2, 201, 60000)).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> new WaitingConnectionCleanupWorker(recovery, leases, "", true, 2, 20, 999)).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 
 	/**

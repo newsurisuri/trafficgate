@@ -148,7 +148,7 @@ public class GateQueueController implements GateQueueApi
 	{
 		GateRoute route = route(request);
 		return ApiResult.success(queue.status(route.targetId(), identity(request))
-				                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+										 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
 	}
 
 	/**
@@ -163,8 +163,8 @@ public class GateQueueController implements GateQueueApi
 		}
 		GateRoute route = route(request);
 		String visitorId = identity(request);
-		QueueStatus current = queue.status(route.targetId(), visitorId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		QueueStatus current = queue.status(route.targetId(), visitorId).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		if(!current.entryId().equals(admissionId))
 		{
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);

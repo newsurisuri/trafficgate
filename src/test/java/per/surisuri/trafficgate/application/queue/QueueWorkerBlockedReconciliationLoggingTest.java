@@ -71,9 +71,11 @@ class QueueWorkerBlockedReconciliationLoggingTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target-alpha", "target-beta"));
-		when(recovery.checkClockSnapshot(anyString(), eq(true))).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 7, null, false)));
+		when(recovery.checkClockSnapshot(anyString(), eq(true))).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 7, null, false)));
 		when(recovery.reconcileRedisBlock(anyString(), eq(7L))).thenThrow(new QueueProjectionUnavailableException());
-		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2, true);
+		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2,
+									 true);
 		Logger logger = (Logger) LoggerFactory.getLogger(QueueWorker.class);
 		var appender = new ListAppender<ILoggingEvent>();
 		appender.start();
@@ -87,9 +89,10 @@ class QueueWorkerBlockedReconciliationLoggingTest
 			verify(recovery, times(16)).reconcileRedisBlock(anyString(), eq(7L));
 			verify(recovery, times(16)).checkClockSnapshot(anyString(), eq(true));
 			verify(recovery, never()).snapshot(anyString());
-			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
-			var warnings = appender.list.stream().filter(event -> event.getLevel()
-					.isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
+			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(),
+													org.mockito.ArgumentMatchers.any());
+			var warnings = appender.list.stream().filter(
+					event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
 			assertThat(warnings).hasSize(1);
 			assertThat(warnings.get(0).getFormattedMessage()).contains("blocked reconciliation unavailable")
 					.doesNotContain("private-tenant", "target-alpha", "target-beta");
@@ -110,9 +113,11 @@ class QueueWorkerBlockedReconciliationLoggingTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 7, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 7, null, false)));
 		when(recovery.reconcileRedisBlock("target", 7)).thenThrow(new IllegalStateException("test"));
-		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2, true);
+		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", true, 2,
+									 true);
 		Logger logger = (Logger) LoggerFactory.getLogger(QueueWorker.class);
 		var appender = new ListAppender<ILoggingEvent>();
 		appender.start();
@@ -122,10 +127,11 @@ class QueueWorkerBlockedReconciliationLoggingTest
 			worker.runTenantOnce("tenant");
 			verify(recovery).reconcileRedisBlock("target", 7);
 			verify(recovery, never()).snapshot(anyString());
-			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
-			assertThat(appender.list).anyMatch(event -> event.getFormattedMessage()
-					.contains("Queue worker target processing failed") && event.getFormattedMessage()
-					.contains("IllegalStateException"));
+			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(),
+													org.mockito.ArgumentMatchers.any());
+			assertThat(appender.list).anyMatch(
+					event -> event.getFormattedMessage().contains("Queue worker target processing failed")
+							&& event.getFormattedMessage().contains("IllegalStateException"));
 		}
 		finally
 		{

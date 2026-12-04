@@ -85,6 +85,7 @@ class GateRouteSignerTest
 		assertThatThrownBy(() -> signer.verify(expired)).isInstanceOf(IllegalArgumentException.class);
 		String token = signer.issue("tenant", "target", UUID.randomUUID(), Instant.now().plusSeconds(60));
 		assertThatThrownBy(() -> signer.verify(token + "x")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new GateRouteSigner("", "", "", "").verify(token)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new GateRouteSigner("", "", "", "").verify(token)).isInstanceOf(
+				IllegalStateException.class);
 	}
 }

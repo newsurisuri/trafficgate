@@ -106,8 +106,8 @@ public class PresenceAdmissionService
 		{
 			throw new IllegalArgumentException("invalid presence binding");
 		}
-		QueueGuard guard = state.share(route.tenantId(), route.targetId())
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(route.tenantId(), route.targetId()).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		if(guard.state() != ETargetGuardState.RUNNING || guard.epoch() != epoch)
 		{
 			throw new IllegalStateException("presence admission is unavailable");
@@ -125,8 +125,8 @@ public class PresenceAdmissionService
 			throw new IllegalStateException("queue synchronization is inconsistent");
 		}
 		projection.head(route.tenantId(), route.targetId(), epoch, guard.appliedSequence());
-		if(!routes.active(route)
-				|| !admissions.eligible(route.tenantId(), route.targetId(), admissionId.toString(), epoch, EAdmissionEligibility.ACTIVE))
+		if(!routes.active(route) || !admissions.eligible(route.tenantId(), route.targetId(), admissionId.toString(),
+														 epoch, EAdmissionEligibility.ACTIVE))
 		{
 			throw new IllegalStateException("presence admission is unavailable");
 		}

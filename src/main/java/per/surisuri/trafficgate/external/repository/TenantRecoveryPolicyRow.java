@@ -46,9 +46,6 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record TenantRecoveryPolicyRow(Timestamp activatedAt,
-									  String eventId,
-									  Timestamp occurredAt,
-									  String actor)
+public record TenantRecoveryPolicyRow(Timestamp activatedAt, String eventId, Timestamp occurredAt, String actor)
 {
 }

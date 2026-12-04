@@ -205,16 +205,19 @@ public class QueueHealthMonitor
 		AtomicInteger threadNumber = new AtomicInteger();
 		this.scheduler = Executors.newSingleThreadScheduledExecutor(task ->
 																	{
-																		Thread thread = new Thread(task, "trafficgate-health-dispatcher");
+																		Thread thread = new Thread(task,
+																								   "trafficgate-health-dispatcher");
 																		thread.setDaemon(true);
 																		return thread;
 																	});
-		this.workers = new ThreadPoolExecutor(parallelism, parallelism, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(maxPending), task ->
-		{
-			Thread thread = new Thread(task, "trafficgate-health-worker-" + threadNumber.incrementAndGet());
-			thread.setDaemon(true);
-			return thread;
-		});
+		this.workers = new ThreadPoolExecutor(parallelism, parallelism, 0, TimeUnit.MILLISECONDS,
+											  new ArrayBlockingQueue<>(maxPending), task ->
+											  {
+												  Thread thread = new Thread(task, "trafficgate-health-worker-"
+														  + threadNumber.incrementAndGet());
+												  thread.setDaemon(true);
+												  return thread;
+											  });
 		this.metrics = new QueueHealthMetrics(maxPending);
 	}
 
@@ -385,8 +388,13 @@ public class QueueHealthMonitor
 	private MonitorSnapshot snapshot()
 	{
 		var value = metrics.snapshot();
-		return new MonitorSnapshot(instanceId, metricsSince, enabled, started
-				&& !stopped, lastDispatchAt.get(), value.capacity(), value.pending(), value.running(), value.peakPending(), value.submitted(), value.completed(), value.refreshed(), value.notRefreshed(), value.clockSkipped(), value.failed(), value.dispatchFailures(), value.rejected(), value.cancelled(), value.duplicates(), value.saturationEvents(), TimeUnit.NANOSECONDS.toMillis(value.saturationNanos()), TimeUnit.NANOSECONDS.toMillis(value.currentSaturationNanos()), value.saturated());
+		return new MonitorSnapshot(instanceId, metricsSince, enabled, started && !stopped, lastDispatchAt.get(),
+								   value.capacity(), value.pending(), value.running(), value.peakPending(),
+								   value.submitted(), value.completed(), value.refreshed(), value.notRefreshed(),
+								   value.clockSkipped(), value.failed(), value.dispatchFailures(), value.rejected(),
+								   value.cancelled(), value.duplicates(), value.saturationEvents(),
+								   TimeUnit.NANOSECONDS.toMillis(value.saturationNanos()),
+								   TimeUnit.NANOSECONDS.toMillis(value.currentSaturationNanos()), value.saturated());
 	}
 
 	/**
@@ -409,7 +417,13 @@ public class QueueHealthMonitor
 	private void logMetrics(String phase)
 	{
 		MonitorSnapshot value = snapshot();
-		LOG.info("Health monitor metrics: phase={}, instanceId={}, since={}, capacity={}, pending={}, running={}, peakPending={}, submitted={}, completed={}, refreshed={}, notRefreshed={}, clockSkipped={}, failed={}, dispatchFailures={}, rejected={}, cancelled={}, duplicates={}, saturationEvents={}, saturationMillis={}, currentSaturationMillis={}, saturated={}", phase, value.instanceId(), value.since(), value.capacity(), value.pending(), value.runningTasks(), value.peakPending(), value.submitted(), value.completed(), value.refreshed(), value.notRefreshed(), value.clockSkipped(), value.failed(), value.dispatchFailures(), value.rejected(), value.cancelled(), value.duplicates(), value.saturationEvents(), value.saturationMillis(), value.currentSaturationMillis(), value.saturated());
+		LOG.info(
+				"Health monitor metrics: phase={}, instanceId={}, since={}, capacity={}, pending={}, running={}, peakPending={}, submitted={}, completed={}, refreshed={}, notRefreshed={}, clockSkipped={}, failed={}, dispatchFailures={}, rejected={}, cancelled={}, duplicates={}, saturationEvents={}, saturationMillis={}, currentSaturationMillis={}, saturated={}",
+				phase, value.instanceId(), value.since(), value.capacity(), value.pending(), value.runningTasks(),
+				value.peakPending(), value.submitted(), value.completed(), value.refreshed(), value.notRefreshed(),
+				value.clockSkipped(), value.failed(), value.dispatchFailures(), value.rejected(), value.cancelled(),
+				value.duplicates(), value.saturationEvents(), value.saturationMillis(), value.currentSaturationMillis(),
+				value.saturated());
 	}
 
 	/**
@@ -422,8 +436,8 @@ public class QueueHealthMonitor
 		long now = System.nanoTime(), previous = lastWarning.get();
 		if(now - previous >= TimeUnit.SECONDS.toNanos(5) && lastWarning.compareAndSet(previous, now))
 		{
-			LOG.warn("Health monitor check failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName());
+			LOG.warn("Health monitor check failed: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName());
 		}
 	}
 
@@ -575,8 +589,7 @@ public class QueueHealthMonitor
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-05
 	 */
-	public record AdminView(boolean available,
-							MonitorSnapshot metrics)
+	public record AdminView(boolean available, MonitorSnapshot metrics)
 	{
 	}
 
@@ -586,28 +599,11 @@ public class QueueHealthMonitor
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-05
 	 */
-	public record MonitorSnapshot(UUID instanceId,
-								  Instant since,
-								  boolean enabled,
-								  boolean scheduled,
-								  Instant lastDispatchAt,
-								  int capacity,
-								  int pending,
-								  int runningTasks,
-								  int peakPending,
-								  long submitted,
-								  long completed,
-								  long refreshed,
-								  long notRefreshed,
-								  long clockSkipped,
-								  long failed,
-								  long dispatchFailures,
-								  long rejected,
-								  long cancelled,
-								  long duplicates,
-								  long saturationEvents,
-								  long saturationMillis,
-								  long currentSaturationMillis,
+	public record MonitorSnapshot(UUID instanceId, Instant since, boolean enabled, boolean scheduled,
+								  Instant lastDispatchAt, int capacity, int pending, int runningTasks, int peakPending,
+								  long submitted, long completed, long refreshed, long notRefreshed, long clockSkipped,
+								  long failed, long dispatchFailures, long rejected, long cancelled, long duplicates,
+								  long saturationEvents, long saturationMillis, long currentSaturationMillis,
 								  boolean saturated)
 	{
 	}
@@ -620,8 +616,7 @@ public class QueueHealthMonitor
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-05
 	 */
-	private record Target(String tenant,
-						  String target)
+	private record Target(String tenant, String target)
 	{
 	}
 }

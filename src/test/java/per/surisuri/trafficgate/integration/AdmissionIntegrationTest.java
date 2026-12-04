@@ -153,9 +153,10 @@ class AdmissionIntegrationTest
 		tenant = UUID.randomUUID().toString();
 		target = UUID.randomUUID().toString();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", HexFormat.of()
-				.formatHex(MessageDigest.getInstance("SHA-256")
-						           .digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "shop", "key-1", HexFormat.of().formatHex(
+						MessageDigest.getInstance("SHA-256").digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8))));
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		entry = coordinator.register(target, "visitor-a");
@@ -192,18 +193,29 @@ class AdmissionIntegrationTest
 		var first = admissions.claim(target, entry, "visitor-a", "claim-key");
 		var retry = admissions.claim(target, entry, "visitor-a", "claim-key");
 		assertThat(retry).isEqualTo(first);
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-b", "claim-key")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "other-key")).isInstanceOf(IllegalStateException.class);
-		assertThat(jdbc.queryForObject("SELECT code_ciphertext FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).doesNotContain(first.code());
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-b", "claim-key")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "other-key")).isInstanceOf(
+				IllegalStateException.class);
+		assertThat(jdbc.queryForObject(
+				"SELECT code_ciphertext FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				String.class, tenant, target, entry)).doesNotContain(first.code());
 		var active = admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, first.code(), "exchange-key");
 		assertThat(active.admissionId()).isEqualTo(entry);
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(IllegalStateException.class);
-		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, first.code(), "exchange-key")).isEqualTo(active);
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, first.code(), "other-key")).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(
+				IllegalStateException.class);
+		assertThat(
+				admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, first.code(), "exchange-key")).isEqualTo(
+				active);
+		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, first.code(),
+													 "other-key")).isInstanceOf(IllegalStateException.class);
 		assertThat(admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isEqualTo(active);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", "wrong-secret-that-is-long-enough-for-this-test", entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(
+				() -> admissions.verify(target, "shop", "key-1", "wrong-secret-that-is-long-enough-for-this-test",
+										entry)).isInstanceOf(IllegalStateException.class);
 		TenantContext.set(UUID.randomUUID().toString());
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**
@@ -246,8 +258,10 @@ class AdmissionIntegrationTest
 	 */
 	private boolean eligible(EAdmissionEligibility eligibility)
 	{
-		Long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
-		return Boolean.TRUE.equals(transactions.execute(status -> admissionState.eligible(tenant, target, entry.toString(), epoch, eligibility)));
+		Long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
+		return Boolean.TRUE.equals(transactions.execute(
+				status -> admissionState.eligible(tenant, target, entry.toString(), epoch, eligibility)));
 	}
 
 	/**
@@ -256,10 +270,15 @@ class AdmissionIntegrationTest
 	@Test
 	void expiredClaimAndCodeCannotActivateAndExpirationReleasesCapacity()
 	{
-		jdbc.update("UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(IllegalStateException.class);
+		jdbc.update(
+				"UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(admissions.expireDue(target)).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("EXPIRED");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("EXPIRED");
 	}
 
 	/**
@@ -268,10 +287,14 @@ class AdmissionIntegrationTest
 	@Test
 	void workerAutomaticallyExpiresOverdueReservations()
 	{
-		jdbc.update("UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+		jdbc.update(
+				"UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("EXPIRED");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("EXPIRED");
 	}
 
 	/**
@@ -281,8 +304,11 @@ class AdmissionIntegrationTest
 	void expiredExchangeWindowAndExpiredHealthFailClosed()
 	{
 		var claim = admissions.claim(target, entry, "visitor-a", "claim-key");
-		jdbc.update("UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, claim.code(), "exchange-key")).isInstanceOf(IllegalStateException.class);
+		jdbc.update(
+				"UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
+		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, claim.code(),
+													 "exchange-key")).isInstanceOf(IllegalStateException.class);
 		assertThat(admissions.expireDue(target)).isEqualTo(1);
 	}
 
@@ -292,12 +318,21 @@ class AdmissionIntegrationTest
 	@Test
 	void expiredHealthBlocksClaimAndExchange()
 	{
-		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ?", tenant, target);
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(IllegalStateException.class);
-		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '30 seconds' WHERE tenant_id = ? AND target_id = ?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(
+				IllegalStateException.class);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '30 seconds' WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
-		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ?", tenant, target);
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(IllegalStateException.class);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
+		assertThatThrownBy(
+				() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**
@@ -307,10 +342,12 @@ class AdmissionIntegrationTest
 	void successfulClaimKeepsItsOriginalExchangeDeadlineAfterClaimWindowCloses()
 	{
 		var initial = admissions.claim(target, entry, "visitor-a", "claim-key");
-		jdbc.update("UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+		jdbc.update(
+				"UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
 		assertThat(admissions.claim(target, entry, "visitor-a", "claim-key")).isEqualTo(initial);
 		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, initial.code(), "exchange-key")
-				           .admissionId()).isEqualTo(entry);
+						   .admissionId()).isEqualTo(entry);
 	}
 
 	/**
@@ -327,15 +364,20 @@ class AdmissionIntegrationTest
 
 		assertThat(jdbc.queryForObject("SELECT active_until > clock_timestamp() AND "
 											   + "active_until <= clock_timestamp() + interval '3 seconds' FROM queue_entry "
-											   + "WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)).isTrue();
+											   + "WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class,
+									   tenant, target, entry)).isTrue();
 		assertThat(admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isEqualTo(exchanged);
-		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isEqualTo(exchanged);
+		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isEqualTo(
+				exchanged);
 
-		await().atMost(8, TimeUnit.SECONDS)
-				.until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT active_until <= clock_timestamp() FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)));
+		await().atMost(8, TimeUnit.SECONDS).until(() -> Boolean.TRUE.equals(jdbc.queryForObject(
+				"SELECT active_until <= clock_timestamp() FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				Boolean.class, tenant, target, entry)));
 		assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard "
-											   + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+											   + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant,
+									   target)).isTrue();
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(admissions.expireDue(target)).isEqualTo(1);
 	}
 
@@ -348,11 +390,14 @@ class AdmissionIntegrationTest
 	void anotherAuthorizedServiceCannotRecoverAnExchangeResult() throws Exception
 	{
 		String otherSecret = "synthetic-second-service-secret-for-test-only";
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "other-shop", "key-2", HexFormat.of()
-				.formatHex(MessageDigest.getInstance("SHA-256").digest(otherSecret.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "other-shop", "key-2", HexFormat.of().formatHex(
+						MessageDigest.getInstance("SHA-256").digest(otherSecret.getBytes(StandardCharsets.UTF_8))));
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
-		assertThatThrownBy(() -> admissions.exchange(target, "other-shop", "key-2", otherSecret, code, "exchange-key")).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.exchange(target, "other-shop", "key-2", otherSecret, code,
+													 "exchange-key")).isInstanceOf(IllegalStateException.class);
 		assertThat(admissions.verify(target, "other-shop", "key-2", otherSecret, entry).admissionId()).isEqualTo(entry);
 	}
 
@@ -363,11 +408,14 @@ class AdmissionIntegrationTest
 	void redisLossBlocksExchangeAndVerify()
 	{
 		var claim = admissions.claim(target, entry, "visitor-a", "claim-key");
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, epoch);
 		redis.delete(keys.metadata());
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, claim.code(), "exchange-key")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, claim.code(),
+													 "exchange-key")).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**
@@ -378,15 +426,20 @@ class AdmissionIntegrationTest
 	{
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("ACTIVE");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("ACTIVE");
 	}
 
 	/**
@@ -397,15 +450,22 @@ class AdmissionIntegrationTest
 	{
 		UUID follower = coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
-		Timestamp reservedDeadline = jdbc.queryForObject("SELECT claim_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
+		Timestamp reservedDeadline = jdbc.queryForObject(
+				"SELECT claim_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class,
+				tenant, target, entry);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), follower.toString());
 
-		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(QueueProjectionInconsistentException.class);
+		assertThatThrownBy(() -> admissions.claim(target, entry, "visitor-a", "claim-key")).isInstanceOf(
+				QueueProjectionInconsistentException.class);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT claim_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry)).isEqualTo(reservedDeadline);
+		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+									   tenant, target)).isEqualTo(epoch);
+		assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+									   Integer.class, tenant, target)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT claim_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   Timestamp.class, tenant, target, entry)).isEqualTo(reservedDeadline);
 		assertThat(status(entry)).isEqualTo("RESERVED");
 		assertThat(status(follower)).isEqualTo("WAITING");
 	}
@@ -419,13 +479,20 @@ class AdmissionIntegrationTest
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		UUID follower = coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
-		Timestamp exchangeDeadline = jdbc.queryForObject("SELECT exchange_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
+		Timestamp exchangeDeadline = jdbc.queryForObject(
+				"SELECT exchange_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class,
+				tenant, target, entry);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), follower.toString());
 
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(QueueProjectionInconsistentException.class);
+		assertThatThrownBy(
+				() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(
+				QueueProjectionInconsistentException.class);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT exchange_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry)).isEqualTo(exchangeDeadline);
+		assertThat(
+				jdbc.queryForObject("SELECT exchange_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									Timestamp.class, tenant, target, entry)).isEqualTo(exchangeDeadline);
 		assertThat(status(entry)).isEqualTo("RESERVED");
 		assertThat(status(follower)).isEqualTo("WAITING");
 	}
@@ -440,13 +507,19 @@ class AdmissionIntegrationTest
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
 		UUID follower = coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
-		Timestamp activeDeadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
+		Timestamp activeDeadline = jdbc.queryForObject(
+				"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class,
+				tenant, target, entry);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), follower.toString());
 
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(QueueProjectionInconsistentException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				QueueProjectionInconsistentException.class);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Timestamp.class, tenant, target, entry)).isEqualTo(activeDeadline);
+		assertThat(
+				jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									Timestamp.class, tenant, target, entry)).isEqualTo(activeDeadline);
 		assertThat(status(entry)).isEqualTo("ACTIVE");
 		assertThat(status(follower)).isEqualTo("WAITING");
 	}
@@ -458,7 +531,8 @@ class AdmissionIntegrationTest
 	 */
 	private String state()
 	{
-		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target);
+		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+								   tenant, target);
 	}
 
 	/**
@@ -469,7 +543,8 @@ class AdmissionIntegrationTest
 	 */
 	private String status(UUID id)
 	{
-		return jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, id);
+		return jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+								   String.class, tenant, target, id);
 	}
 
 	/**
@@ -480,14 +555,24 @@ class AdmissionIntegrationTest
 	{
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
-		jdbc.update("UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = ?", tenant, target, "key-1");
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
-		jdbc.update("UPDATE target_service_key SET active = true WHERE tenant_id = ? AND target_id = ? AND key_id = ?", tenant, target, "key-1");
-		jdbc.update("UPDATE queue_entry SET exchange_result_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
-		assertThatThrownBy(() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(IllegalStateException.class);
+		jdbc.update("UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = ?",
+					tenant, target, "key-1");
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
+		jdbc.update("UPDATE target_service_key SET active = true WHERE tenant_id = ? AND target_id = ? AND key_id = ?",
+					tenant, target, "key-1");
+		jdbc.update(
+				"UPDATE queue_entry SET exchange_result_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
+		assertThatThrownBy(
+				() -> admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry).admissionId()).isEqualTo(entry);
-		jdbc.update("UPDATE queue_entry SET active_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		jdbc.update(
+				"UPDATE queue_entry SET active_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(admissions.expireDue(target)).isEqualTo(1);
 	}
 
@@ -500,9 +585,14 @@ class AdmissionIntegrationTest
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
 		targetAuthentication.authenticate(target, "shop", "key-1", SERVICE_SECRET);
-		jdbc.update("UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'", tenant, target);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(TargetAuthenticationException.class);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("ACTIVE");
+		jdbc.update(
+				"UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'",
+				tenant, target);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				TargetAuthenticationException.class);
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("ACTIVE");
 	}
 
 	/**
@@ -512,11 +602,15 @@ class AdmissionIntegrationTest
 	void recoveryRemovesUnexchangedEncryptedCode()
 	{
 		admissions.claim(target, entry, "visitor-a", "claim-key");
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		// Exercise legacy recovery mechanics independently of the P1 protected-reset fence.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant,
+					target);
 		assertThat(recovery.beginRecovery(target, epoch, UUID.randomUUID())).isTrue();
-		assertThat(jdbc.queryForObject("SELECT code_ciphertext IS NULL FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT code_ciphertext IS NULL FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				Boolean.class, tenant, target, entry)).isTrue();
 	}
 
 	/**
@@ -530,11 +624,14 @@ class AdmissionIntegrationTest
 		UUID next = coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
 		assertThat(coordinator.promoteNext(target)).isEmpty();
-		assertThatThrownBy(() -> admissions.release(target, "shop", "key-1", "incorrect-secret-is-long-enough-for-this-test", entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(
+				() -> admissions.release(target, "shop", "key-1", "incorrect-secret-is-long-enough-for-this-test",
+										 entry)).isInstanceOf(IllegalStateException.class);
 		admissions.release(target, "shop", "key-1", SERVICE_SECRET, entry);
 		admissions.release(target, "shop", "key-1", SERVICE_SECRET, entry);
 		assertThat(coordinator.promoteNext(target)).contains(next);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**
@@ -547,9 +644,11 @@ class AdmissionIntegrationTest
 	{
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		// This test covers waiting for an in-flight verification on an unprotected legacy target.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant,
+					target);
 		CountDownLatch verified = new CountDownLatch(1);
 		CountDownLatch finish = new CountDownLatch(1);
 		var executor = Executors.newFixedThreadPool(2);
@@ -562,20 +661,27 @@ class AdmissionIntegrationTest
 												   {
 													   transactions.executeWithoutResult(status ->
 																						 {
-																							 admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry);
+																							 admissions.verify(target,
+																											   "shop",
+																											   "key-1",
+																											   SERVICE_SECRET,
+																											   entry);
 																							 verified.countDown();
 																							 try
 																							 {
-																								 if(!finish.await(5, TimeUnit.SECONDS))
+																								 if(!finish.await(5,
+																												  TimeUnit.SECONDS))
 																								 {
-																									 throw new IllegalStateException("test timed out");
+																									 throw new IllegalStateException(
+																											 "test timed out");
 																								 }
 																							 }
 																							 catch(InterruptedException exception)
 																							 {
 																								 Thread.currentThread()
-									                                                                     .interrupt();
-																								 throw new IllegalStateException(exception);
+																										 .interrupt();
+																								 throw new IllegalStateException(
+																										 exception);
 																							 }
 																						 });
 												   }
@@ -601,7 +707,8 @@ class AdmissionIntegrationTest
 			finish.countDown();
 			verification.get(5, TimeUnit.SECONDS);
 			assertThat(transition.get(5, TimeUnit.SECONDS)).isTrue();
-			assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
+			assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(
+					IllegalStateException.class);
 		}
 		finally
 		{
@@ -627,7 +734,8 @@ class AdmissionIntegrationTest
 			var first = executor.submit(() -> exchangeAfter(start, code, "exchange-a"));
 			var second = executor.submit(() -> exchangeAfter(start, code, "exchange-b"));
 			start.countDown();
-			assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(true, false);
+			assertThat(List.of(first.get(10, TimeUnit.SECONDS),
+							   second.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(true, false);
 		}
 		finally
 		{
@@ -645,7 +753,9 @@ class AdmissionIntegrationTest
 	void concurrentExpirationAndExchangeCannotActivateAnExpiredCode() throws Exception
 	{
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
-		jdbc.update("UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+		jdbc.update(
+				"UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
 		CountDownLatch start = new CountDownLatch(1);
 		var executor = Executors.newFixedThreadPool(2);
 		try
@@ -667,7 +777,9 @@ class AdmissionIntegrationTest
 			start.countDown();
 			assertThat(exchanged.get(10, TimeUnit.SECONDS)).isFalse();
 			assertThat(expired.get(10, TimeUnit.SECONDS)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("EXPIRED");
+			assertThat(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+					tenant, target, entry)).isEqualTo("EXPIRED");
 		}
 		finally
 		{

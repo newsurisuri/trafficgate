@@ -63,7 +63,10 @@ public final class AdmissionAssembler
 	 */
 	public static AdmissionRecord toDomain(AdmissionRow row)
 	{
-		return new AdmissionRecord(row.id(), row.visitorId(), EQueueStatus.valueOf(row.status()), instant(row.claimUntil()), instant(row.claimedAt()), instant(row.exchangeUntil()), instant(row.activeUntil()), row.codeCiphertext(), row.claimKeyHash(), row.exchangeKeyHash(), row.exchangeServiceId(), instant(row.exchangeResultUntil()));
+		return new AdmissionRecord(row.id(), row.visitorId(), EQueueStatus.valueOf(row.status()),
+								   instant(row.claimUntil()), instant(row.claimedAt()), instant(row.exchangeUntil()),
+								   instant(row.activeUntil()), row.codeCiphertext(), row.claimKeyHash(),
+								   row.exchangeKeyHash(), row.exchangeServiceId(), instant(row.exchangeResultUntil()));
 	}
 
 	/**

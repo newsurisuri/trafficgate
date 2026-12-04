@@ -76,7 +76,8 @@ public class GateRouteFilter extends OncePerRequestFilter
 	/**
 	 * 검증할 공개 Gate API 경로 형식.
 	 */
-	private static final Pattern PATH = Pattern.compile("^/api/v1/gates/([A-Za-z0-9._-]{1,1024})/(visitor|entries|entries/me|ws|presence|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/claim|target/(?:codes/exchange|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(?:verify|release|presence-credential)))$");
+	private static final Pattern PATH = Pattern.compile(
+			"^/api/v1/gates/([A-Za-z0-9._-]{1,1024})/(visitor|entries|entries/me|ws|presence|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/claim|target/(?:codes/exchange|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(?:verify|release|presence-credential)))$");
 	/**
 	 * 공개 경로 토큰 서명 및 검증기.
 	 */
@@ -181,9 +182,8 @@ public class GateRouteFilter extends OncePerRequestFilter
 				return;
 			}
 			boolean targetRequest = TargetApiPaths.matches(request);
-			var ingressMatch =
-					targetRequest || matcher.group(2).equals("presence") ? WaitingIngressGuard.EMatch.DISABLED
-																		 : ingress.classify(request);
+			var ingressMatch = targetRequest || matcher.group(2).equals("presence")
+							   ? WaitingIngressGuard.EMatch.DISABLED : ingress.classify(request);
 			if(ingressMatch == WaitingIngressGuard.EMatch.REJECTED)
 			{
 				failures.write(response, 403, "요청을 허용할 수 없습니다.");
@@ -255,8 +255,8 @@ public class GateRouteFilter extends OncePerRequestFilter
 			}
 			catch(RuntimeException exception)
 			{
-				LOG.warn("Public gate dependency failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName());
+				LOG.warn("Public gate dependency failed: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName());
 				failures.write(response, 503, "서비스를 사용할 수 없습니다.");
 				return;
 			}

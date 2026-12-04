@@ -74,8 +74,8 @@ public class WaitingConnectionLeaseRepository implements WaitingConnectionLeaseP
 	public void open(String tenant, String target, WaitingConnectionLease connection, int seconds)
 	{
 		validate(tenant);
-		if(mapper.open(tenant, target, connection.entryId().toString(), connection.epoch(), connection.connectionId()
-				.toString(), seconds) != 1)
+		if(mapper.open(tenant, target, connection.entryId().toString(), connection.epoch(),
+					   connection.connectionId().toString(), seconds) != 1)
 		{
 			throw new IllegalStateException("waiting connection cannot be opened");
 		}
@@ -89,10 +89,9 @@ public class WaitingConnectionLeaseRepository implements WaitingConnectionLeaseP
 							int seconds)
 	{
 		validate(tenant);
-		var parameters = connections.stream().map(connection -> new WaitingConnectionLeaseParameter(connection.entryId()
-				                                                                                            .toString(), connection.connectionId()
-				                                                                                            .toString()))
-				.toList();
+		var parameters = connections.stream().map(
+				connection -> new WaitingConnectionLeaseParameter(connection.entryId().toString(),
+																  connection.connectionId().toString())).toList();
 		return mapper.renew(tenant, target, epoch, parameters, seconds).stream().map(UUID::fromString).toList();
 	}
 
@@ -103,8 +102,8 @@ public class WaitingConnectionLeaseRepository implements WaitingConnectionLeaseP
 	public boolean close(String tenant, String target, WaitingConnectionLease connection)
 	{
 		validate(tenant);
-		return mapper.close(tenant, target, connection.entryId()
-				.toString(), connection.epoch(), connection.connectionId().toString()) == 1;
+		return mapper.close(tenant, target, connection.entryId().toString(), connection.epoch(),
+							connection.connectionId().toString()) == 1;
 	}
 
 	/**

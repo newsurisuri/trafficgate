@@ -102,7 +102,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=load-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.rate-limit-per-client=20000", "trafficgate.public.rate-limit-per-tenant=20000", "trafficgate.target.require-https=false", "trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=30", "trafficgate.worker.delay-ms=2000"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=load-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.rate-limit-per-client=20000", "trafficgate.public.rate-limit-per-tenant=20000",
+		"trafficgate.target.require-https=false", "trafficgate.worker.auto-promote=false",
+		"trafficgate.worker.health-validity-seconds=30", "trafficgate.worker.delay-ms=2000"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_LOAD_TESTS", matches = "true")
 class QueueLoadIntegrationTest
@@ -246,7 +253,9 @@ class QueueLoadIntegrationTest
 		assertLocalDependencies();
 		burstRoute = createTarget(burstTarget);
 		socketRoute = createTarget(socketTarget);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", TENANT, socketTarget, "load-service", "load-key", digest(SECRET));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				TENANT, socketTarget, "load-service", "load-key", digest(SECRET));
 		worker.runTenantOnce(TENANT);
 	}
 
@@ -292,20 +301,33 @@ class QueueLoadIntegrationTest
 	@Test
 	void measureBurstWebSocketsAndTargetVerificationAcrossTwoGates() throws Exception
 	{
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-					 "--spring.datasource.url=" + System.getenv()
-						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-					 "--spring.data.redis.port=" + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-					 "--spring.datasource.hikari.data-source-properties.ApplicationName="
-							 + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false",
-					 "--trafficgate.websocket.waiting-leases-enabled=" + waitingLeasesEnabled(),
-					 "--trafficgate.waiting-cleanup.enabled=" + waitingCleanupEnabled(),
-					 "--trafficgate.waiting-cleanup.delay-ms=" + (waitingCleanupEnabled() ? 1000 : 60000),
-					 "--trafficgate.public.registration-max-attempts=" + loadAttempts(),
-					 "--trafficgate.public.registration-serialization-enabled="
-							 + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-					 "--trafficgate.worker.tenants=" + TENANT))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--spring.datasource.url=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_POSTGRES_URL",
+																	  "jdbc:postgresql://127.0.0.1:5432/trafficgate"),
+												"--spring.data.redis.host=127.0.0.1",
+												"--spring.data.redis.port=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+												"--spring.datasource.hikari.data-source-properties.ApplicationName="
+														+ DB_APPLICATION, "--trafficgate.public.route-key-id=load-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.rate-limit-per-client=20000",
+												"--trafficgate.public.rate-limit-per-tenant=20000",
+												"--trafficgate.target.require-https=false",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.websocket.waiting-leases-enabled="
+														+ waitingLeasesEnabled(),
+												"--trafficgate.waiting-cleanup.enabled=" + waitingCleanupEnabled(),
+												"--trafficgate.waiting-cleanup.delay-ms=" + (waitingCleanupEnabled()
+																							 ? 1000 : 60000),
+												"--trafficgate.public.registration-max-attempts=" + loadAttempts(),
+												"--trafficgate.public.registration-serialization-enabled="
+														+ loadSerializationEnabled(),
+												"--trafficgate.worker.health-validity-seconds=30",
+												"--trafficgate.worker.tenants=" + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var visitors = new ArrayList<Visitor>();
@@ -320,7 +342,8 @@ class QueueLoadIntegrationTest
 			filterEvents.start();
 			apiLogger.addAppender(apiEvents);
 			filterLogger.addAppender(filterEvents);
-			ResourceSamples burstResources = new ResourceSamples((HikariDataSource) dataSource, second.getBean(HikariDataSource.class));
+			ResourceSamples burstResources = new ResourceSamples((HikariDataSource) dataSource,
+																 second.getBean(HikariDataSource.class));
 			var burstMonitor = Executors.newSingleThreadScheduledExecutor();
 			long redisCommandsBefore, burstMillis;
 			List<TimedResponse> burst;
@@ -330,8 +353,8 @@ class QueueLoadIntegrationTest
 				burstResources.start();
 				burstMonitor.scheduleAtFixedRate(burstResources::sample, 0, 25, TimeUnit.MILLISECONDS);
 				long burstStart = System.nanoTime();
-				burst = runConcurrent(VISITORS, i -> register(
-						i % 2 == 0 ? port : otherPort, burstRoute, visitors.get(i)));
+				burst = runConcurrent(VISITORS,
+									  i -> register(i % 2 == 0 ? port : otherPort, burstRoute, visitors.get(i)));
 				burstMillis = elapsedMs(burstStart);
 			}
 			finally
@@ -360,7 +383,9 @@ class QueueLoadIntegrationTest
 			Map<String, Long> burstFailureTypes = failureTypes(apiEvents.list, filterEvents.list);
 			long redisCommandsAfter = redisCommandCount();
 			long accepted = burstStatuses.getOrDefault(200, 0L);
-			int databaseCount = jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT, burstTarget);
+			int databaseCount = jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT,
+					burstTarget);
 			assertThat(databaseCount).isEqualTo((int) accepted);
 			List<Integer> pending = new ArrayList<>();
 			for(int i = 0; i < burst.size(); i++)
@@ -392,7 +417,9 @@ class QueueLoadIntegrationTest
 				}
 			}
 			long retryMillis = elapsedMs(retryStarted);
-			int totalRegistered = jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT, burstTarget);
+			int totalRegistered = jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, TENANT,
+					burstTarget);
 			assertThat(totalRegistered).isEqualTo(VISITORS - pending.size());
 
 			List<Visitor> socketVisitors = new ArrayList<>();
@@ -404,7 +431,8 @@ class QueueLoadIntegrationTest
 				TenantContext.set(TENANT);
 				try
 				{
-					entries.add(queue.register(socketTarget, identities.identify(visitor.visitorValue(), TENANT, socketTarget)));
+					entries.add(queue.register(socketTarget,
+											   identities.identify(visitor.visitorValue(), TENANT, socketTarget)));
 					queue.dispatchNext(socketTarget);
 				}
 				finally
@@ -426,9 +454,8 @@ class QueueLoadIntegrationTest
 					SocketProbe probe = new SocketProbe(entries.get(i), waiting, reserved, errors, firstEventMs);
 					probes.add(probe);
 					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test")
-							                .header("Cookie", socketVisitors.get(i).visitorCookie())
-							                .buildAsync(URI.create("ws://127.0.0.1:" + gatePort + gatePath(socketRoute)
-									                                       + "/ws"), probe));
+											.header("Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(
+									URI.create("ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
 				}
 				for(var connection : connections)
 				{
@@ -444,24 +471,41 @@ class QueueLoadIntegrationTest
 					for(int i = VISITORS - 10; i < VISITORS; i++)
 					{
 						CountDownLatch connected = new CountDownLatch(1);
-						SocketProbe extra = new SocketProbe(entries.get(i), connected, new CountDownLatch(1), refreshClosures, new ArrayList<>());
+						SocketProbe extra = new SocketProbe(entries.get(i), connected, new CountDownLatch(1),
+															refreshClosures, new ArrayList<>());
 						int gatePort = i % 2 == 0 ? port : otherPort;
-						WebSocket reconnect = client.newWebSocketBuilder().header("Origin", "https://gate.test")
-								.header("Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(URI.create(
-										"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), extra)
-								.get(10, TimeUnit.SECONDS);
+						WebSocket reconnect = client.newWebSocketBuilder().header("Origin", "https://gate.test").header(
+								"Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(
+								URI.create("ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), extra).get(10,
+																													 TimeUnit.SECONDS);
 						assertThat(connected.await(10, TimeUnit.SECONDS)).isTrue();
 						reconnect.sendClose(WebSocket.NORMAL_CLOSURE, "refresh").get(5, TimeUnit.SECONDS);
 					}
 					org.awaitility.Awaitility.await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
 																								 {
-																									 assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=?", Integer.class, TENANT, socketTarget)).isEqualTo(10);
-																									 assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND lease_until>clock_timestamp()", Integer.class, TENANT, socketTarget)).isEqualTo(VISITORS);
+																									 assertThat(
+																											 jdbc.queryForObject(
+																													 "SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=?",
+																													 Integer.class,
+																													 TENANT,
+																													 socketTarget)).isEqualTo(
+																											 10);
+																									 assertThat(
+																											 jdbc.queryForObject(
+																													 "SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND lease_until>clock_timestamp()",
+																													 Integer.class,
+																													 TENANT,
+																													 socketTarget)).isEqualTo(
+																											 VISITORS);
 																								 });
 					org.awaitility.Awaitility.await().atMost(5, TimeUnit.SECONDS).untilAsserted(() ->
 																								{
-																									assertThat(refreshClosures).hasSize(10)
-								                                                                            .allMatch(close -> close.equals("websocket closed: 1000 refresh"));
+																									assertThat(
+																											refreshClosures).hasSize(
+																													10)
+																											.allMatch(
+																													close -> close.equals(
+																															"websocket closed: 1000 refresh"));
 																								});
 				}
 				long promotionStart = System.nanoTime();
@@ -486,33 +530,56 @@ class QueueLoadIntegrationTest
 					assertThat(probes.get(i).reservedSeen).isTrue();
 					claimAndExchange(i % 2 == 0 ? port : otherPort, socketRoute, socketVisitors.get(i), entries.get(i));
 				}
-				var verifies = runConcurrent(100, i -> verify(
-						i % 2 == 0 ? port : otherPort, socketRoute, entries.get(i % CAPACITY)));
+				var verifies = runConcurrent(100, i -> verify(i % 2 == 0 ? port : otherPort, socketRoute,
+															  entries.get(i % CAPACITY)));
 				assertThat(occupied(socketTarget)).isEqualTo(CAPACITY);
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, TENANT, socketTarget)).isEqualTo(
-						VISITORS - CAPACITY);
+				assertThat(jdbc.queryForObject(
+						"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+						Integer.class, TENANT, socketTarget)).isEqualTo(VISITORS - CAPACITY);
 				assertThat(probes.subList(CAPACITY, VISITORS)).allMatch(probe -> probe.closeCode == null);
 				assertThat(errors).allMatch(error -> error.startsWith("websocket closed: 1008 "));
 				assertThat(errors).hasSizeLessThanOrEqualTo(CAPACITY);
 				var report = new java.util.LinkedHashMap<String, Object>();
 				report.put("scenario", "local-100-waiting-10-capacity-two-gates");
 				report.put("registration_serialization_enabled", loadSerializationEnabled());
-				report.put("conditions", Map.of("instances", 2, "visitor_count", VISITORS, "capacity", CAPACITY, "public_rate_per_ip_per_minute", 20000, "public_rate_per_tenant_per_minute", 20000, "worker_delay_ms", 2000, "websocket_update_ms", 1000, "network", "loopback", "tls", false, "registration_max_attempts", loadAttempts()));
-				report.put("burst_registration", Map.of("responses", burstStatuses, "p50_ms", percentile(burst, 0.50), "p95_ms", percentile(burst, 0.95), "p99_ms", percentile(burst, 0.99), "elapsed_ms", burstMillis, "logged_failure_types", burstFailureTypes));
-				report.put("burst_resources", Map.of("samples", burstResources.samples.get(), "sample_failures", burstResources.failures.get(), "max_hikari_active", burstResources.maxActive.get(), "max_hikari_waiting_threads", burstResources.maxPoolWaiting.get(), "max_db_lock_waiters", burstResources.maxLockWaiting.get(), "max_db_connections_observed", burstResources.maxObservedDbConnections.get(), "database_commits_delta_global",
-													 burstResources.commitsAfter
-															 - burstResources.commitsBefore, "database_rollbacks_delta_global",
-													 burstResources.rollbacksAfter
-															 - burstResources.rollbacksBefore, "redis_commands_delta_global",
+				report.put("conditions", Map.of("instances", 2, "visitor_count", VISITORS, "capacity", CAPACITY,
+												"public_rate_per_ip_per_minute", 20000,
+												"public_rate_per_tenant_per_minute", 20000, "worker_delay_ms", 2000,
+												"websocket_update_ms", 1000, "network", "loopback", "tls", false,
+												"registration_max_attempts", loadAttempts()));
+				report.put("burst_registration",
+						   Map.of("responses", burstStatuses, "p50_ms", percentile(burst, 0.50), "p95_ms",
+								  percentile(burst, 0.95), "p99_ms", percentile(burst, 0.99), "elapsed_ms", burstMillis,
+								  "logged_failure_types", burstFailureTypes));
+				report.put("burst_resources", Map.of("samples", burstResources.samples.get(), "sample_failures",
+													 burstResources.failures.get(), "max_hikari_active",
+													 burstResources.maxActive.get(), "max_hikari_waiting_threads",
+													 burstResources.maxPoolWaiting.get(), "max_db_lock_waiters",
+													 burstResources.maxLockWaiting.get(), "max_db_connections_observed",
+													 burstResources.maxObservedDbConnections.get(),
+													 "database_commits_delta_global",
+													 burstResources.commitsAfter - burstResources.commitsBefore,
+													 "database_rollbacks_delta_global",
+													 burstResources.rollbacksAfter - burstResources.rollbacksBefore,
+													 "redis_commands_delta_global",
 													 redisCommandsAfter - redisCommandsBefore));
-				report.put("registration_retries", Map.of("waves", retryStatuses, "eventually_registered", totalRegistered, "unresolved", pending.size(), "elapsed_ms", retryMillis, "retry_spacing_ms", 1000));
-				report.put("websocket", Map.of("connected", sockets.size(), "first_status_p50_ms", percentileLong(firstEventMs, .50), "first_status_p95_ms", percentileLong(firstEventMs, .95), "reservation_broadcast_ms", promotionMillis));
+				report.put("registration_retries",
+						   Map.of("waves", retryStatuses, "eventually_registered", totalRegistered, "unresolved",
+								  pending.size(), "elapsed_ms", retryMillis, "retry_spacing_ms", 1000));
+				report.put("websocket",
+						   Map.of("connected", sockets.size(), "first_status_p50_ms", percentileLong(firstEventMs, .50),
+								  "first_status_p95_ms", percentileLong(firstEventMs, .95), "reservation_broadcast_ms",
+								  promotionMillis));
 				report.put("waiting_lease_tracking", tracking);
 				report.put("waiting_cleanup_enabled", cleanup);
-				report.put("target_verify", Map.of("requests", verifies.size(), "responses", statusCounts(verifies), "p50_ms", percentile(verifies, .50), "p95_ms", percentile(verifies, .95), "p99_ms", percentile(verifies, .99)));
+				report.put("target_verify",
+						   Map.of("requests", verifies.size(), "responses", statusCounts(verifies), "p50_ms",
+								  percentile(verifies, .50), "p95_ms", percentile(verifies, .95), "p99_ms",
+								  percentile(verifies, .99)));
 				report.put("default_ip_limit", measureDefaultIpLimit());
 				report.put("capacity_invariant", "10 active or reserved; 90 waiting");
-				report.put("note", "Synthetic local baseline, two Spring contexts in one JVM, raised public rate limits, no TLS, sequential queue seeding for WebSocket phase; not a capacity guarantee.");
+				report.put("note",
+						   "Synthetic local baseline, two Spring contexts in one JVM, raised public rate limits, no TLS, sequential queue seeding for WebSocket phase; not a capacity guarantee.");
 				Path file = Path.of("build/reports/trafficgate-load/latest.json");
 				Files.createDirectories(file.getParent());
 				Files.writeString(file, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
@@ -535,17 +602,29 @@ class QueueLoadIntegrationTest
 	void measureSustainedArrivalsWithLiveWebSockets() throws Exception
 	{
 		final int requests = 300, intervalMs = 50, maxInFlight = 20;
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-					 "--spring.datasource.url=" + System.getenv()
-						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-					 "--spring.data.redis.port=" + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-					 "--spring.datasource.hikari.data-source-properties.ApplicationName="
-							 + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false",
-					 "--trafficgate.public.registration-max-attempts=" + loadAttempts(),
-					 "--trafficgate.public.registration-serialization-enabled="
-							 + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-					 "--trafficgate.worker.tenants=" + TENANT))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--spring.datasource.url=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_POSTGRES_URL",
+																	  "jdbc:postgresql://127.0.0.1:5432/trafficgate"),
+												"--spring.data.redis.host=127.0.0.1",
+												"--spring.data.redis.port=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+												"--spring.datasource.hikari.data-source-properties.ApplicationName="
+														+ DB_APPLICATION, "--trafficgate.public.route-key-id=load-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.rate-limit-per-client=20000",
+												"--trafficgate.public.rate-limit-per-tenant=20000",
+												"--trafficgate.target.require-https=false",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.websocket.waiting-leases-enabled=false",
+												"--trafficgate.public.registration-max-attempts=" + loadAttempts(),
+												"--trafficgate.public.registration-serialization-enabled="
+														+ loadSerializationEnabled(),
+												"--trafficgate.worker.health-validity-seconds=30",
+												"--trafficgate.worker.tenants=" + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var users = new ArrayList<Visitor>();
@@ -557,7 +636,8 @@ class QueueLoadIntegrationTest
 				TenantContext.set(TENANT);
 				try
 				{
-					seeded.add(queue.register(socketTarget, identities.identify(visitor.visitorValue(), TENANT, socketTarget)));
+					seeded.add(queue.register(socketTarget,
+											  identities.identify(visitor.visitorValue(), TENANT, socketTarget)));
 					queue.dispatchNext(socketTarget);
 				}
 				finally
@@ -584,8 +664,8 @@ class QueueLoadIntegrationTest
 					var probe = new SocketProbe(seeded.get(i), waiting, reserved, errors, firstEventMs);
 					probes.add(probe);
 					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test")
-							                .header("Cookie", users.get(i).visitorCookie()).buildAsync(URI.create(
-									"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
+											.header("Cookie", users.get(i).visitorCookie()).buildAsync(
+									URI.create("ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
 				}
 				for(var connection : connections)
 				{
@@ -606,18 +686,20 @@ class QueueLoadIntegrationTest
 				Path clockFile = Path.of("build/reports/trafficgate-load/sustained-clock-latest.json");
 				var clockReport = writeClockReport(clockFile, metrics, result);
 				System.out.println("TRAFFICGATE_SUSTAINED_CLOCK " + json.writeValueAsString(clockReport));
-				List<String> databaseQueue = jdbc.queryForList("SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING' ORDER BY queue_sequence", String.class, TENANT, socketTarget);
-				long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, TENANT, socketTarget);
+				List<String> databaseQueue = jdbc.queryForList(
+						"SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING' ORDER BY queue_sequence",
+						String.class, TENANT, socketTarget);
+				long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+												 Long.class, TENANT, socketTarget);
 				QueueRedisKeys keys = QueueRedisKeys.of(TENANT, socketTarget, epoch);
 				var redisQueue = redis.opsForZSet().range(keys.waiting(), 0, -1);
 				assertThat(redisQueue).isNotNull();
 				assertThat(new ArrayList<>(redisQueue)).containsExactlyElementsOf(databaseQueue);
 				int confirmed = (int) result.statuses().getOrDefault(200, 0L).longValue();
-				assertThat(databaseQueue.size()).isBetween(
-						VISITORS + confirmed, VISITORS + confirmed + result.transportFailures());
-				assertThat(databaseQueue.subList(0, VISITORS)).containsExactlyElementsOf(seeded.stream()
-						                                                                         .map(UUID::toString)
-						                                                                         .toList());
+				assertThat(databaseQueue.size()).isBetween(VISITORS + confirmed,
+														   VISITORS + confirmed + result.transportFailures());
+				assertThat(databaseQueue.subList(0, VISITORS)).containsExactlyElementsOf(
+						seeded.stream().map(UUID::toString).toList());
 				long waitingKeyBytes = redisKeyMemory(keys.waiting());
 				long unavailableMessages = probes.stream().mapToLong(p -> p.unavailableEvents.get()).sum();
 				long closed = sockets.stream().filter(WebSocket::isInputClosed).count();
@@ -641,30 +723,47 @@ class QueueLoadIntegrationTest
 				boolean reservationsObserved = reserved.await(15, TimeUnit.SECONDS);
 				if(!reservationsObserved)
 				{
-					var diagnostic = Map.of("reservedRows", jdbc.queryForList("SELECT id::text,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='RESERVED' ORDER BY queue_sequence", TENANT, socketTarget), "socketReservations", probes.stream()
-							.map(p -> p.expected + "=" + p.reservedSeen)
-							.toList(), "errors", List.copyOf(errors), "unavailableEvents", probes.stream()
-							                        .mapToInt(p -> p.unavailableEvents.get()).sum());
+					var diagnostic = Map.of("reservedRows", jdbc.queryForList(
+													"SELECT id::text,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='RESERVED' ORDER BY queue_sequence",
+													TENANT, socketTarget), "socketReservations",
+											probes.stream().map(p -> p.expected + "=" + p.reservedSeen).toList(),
+											"errors", List.copyOf(errors), "unavailableEvents",
+											probes.stream().mapToInt(p -> p.unavailableEvents.get()).sum());
 					System.out.println(
 							"TRAFFICGATE_SUSTAINED_RESERVATION_DIAGNOSTIC " + json.writeValueAsString(diagnostic));
 				}
 				assertThat(reservationsObserved).as("all capacity reservation events observed").isTrue();
-				var reservationStatuses = probes.subList(0, CAPACITY).stream().map(p -> p.expected + "="
-						+ p.reservedSeen).toList();
+				var reservationStatuses = probes.subList(0, CAPACITY).stream().map(
+						p -> p.expected + "=" + p.reservedSeen).toList();
 				assertThat(errors).as("WebSocket errors after queue reservations").isEmpty();
 				assertThat(probes.subList(0, CAPACITY)).as("FIFO visitor reservations %s", reservationStatuses)
 						.allMatch(p -> p.reservedSeen);
 				var report = new java.util.LinkedHashMap<String, Object>();
 				report.put("scenario", "local-sustained-20-rps-15s-100-websockets");
 				report.put("registration_serialization_enabled", loadSerializationEnabled());
-				report.put("conditions", Map.of("instances", 2, "contexts_in_one_jvm", true, "registration_attempts", loadAttempts(), "scheduled_requests", requests, "interval_ms", intervalMs, "max_in_flight", maxInFlight, "public_rate_per_ip_per_minute", 20000, "initial_websockets", VISITORS, "auto_promotion", false));
-				report.put("arrivals", Map.of("responses", result.statuses(), "generator_dropped", result.generatorDropped(), "transport_failures", result.transportFailures(), "elapsed_ms", result.elapsedMillis(), "p50_ms", percentile(result.responses(), .50), "p95_ms", percentile(result.responses(), .95), "p99_ms", percentile(result.responses(), .99), "schedule_lag_p95_ms", percentileLong(result.scheduleLags(), .95)));
-				var resourceReport = new java.util.LinkedHashMap<>(metrics.report(redisBefore, redisAfter, waitingKeyBytes));
+				report.put("conditions",
+						   Map.of("instances", 2, "contexts_in_one_jvm", true, "registration_attempts", loadAttempts(),
+								  "scheduled_requests", requests, "interval_ms", intervalMs, "max_in_flight",
+								  maxInFlight, "public_rate_per_ip_per_minute", 20000, "initial_websockets", VISITORS,
+								  "auto_promotion", false));
+				report.put("arrivals",
+						   Map.of("responses", result.statuses(), "generator_dropped", result.generatorDropped(),
+								  "transport_failures", result.transportFailures(), "elapsed_ms",
+								  result.elapsedMillis(), "p50_ms", percentile(result.responses(), .50), "p95_ms",
+								  percentile(result.responses(), .95), "p99_ms", percentile(result.responses(), .99),
+								  "schedule_lag_p95_ms", percentileLong(result.scheduleLags(), .95)));
+				var resourceReport = new java.util.LinkedHashMap<>(
+						metrics.report(redisBefore, redisAfter, waitingKeyBytes));
 				resourceReport.put("redis_commands_delta_global", redisCommandsAfter - redisCommandsBefore);
 				report.put("resources", resourceReport);
-				report.put("websocket", Map.of("connected", sockets.size(), "closed_before_promotion", closed, "unavailable_messages", unavailableMessages, "first_status_p95_ms", percentileLong(firstEventMs, .95)));
-				report.put("correctness", Map.of("waiting_before_promotion", databaseQueue.size(), "database_redis_order_match", true, "fifo_promotions", CAPACITY, "capacity", CAPACITY));
-				report.put("note", "Local synthetic 15 second open-loop run. Public limits raised, users bootstrapped in advance, no external retries; global DB and Redis counters include unrelated activity and monitoring.");
+				report.put("websocket", Map.of("connected", sockets.size(), "closed_before_promotion", closed,
+											   "unavailable_messages", unavailableMessages, "first_status_p95_ms",
+											   percentileLong(firstEventMs, .95)));
+				report.put("correctness",
+						   Map.of("waiting_before_promotion", databaseQueue.size(), "database_redis_order_match", true,
+								  "fifo_promotions", CAPACITY, "capacity", CAPACITY));
+				report.put("note",
+						   "Local synthetic 15 second open-loop run. Public limits raised, users bootstrapped in advance, no external retries; global DB and Redis counters include unrelated activity and monitoring.");
 				Path file = Path.of("build/reports/trafficgate-load/sustained-latest.json");
 				Files.createDirectories(file.getParent());
 				Files.writeString(file, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
@@ -686,7 +785,9 @@ class QueueLoadIntegrationTest
 	@Test
 	void blockedClockEvidenceDoesNotContainTargetIdentifiers(@TempDir Path directory) throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?", TENANT, socketTarget);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?",
+				TENANT, socketTarget);
 		TenantContext.set(TENANT);
 		try
 		{
@@ -731,7 +832,9 @@ class QueueLoadIntegrationTest
 		report.put("max_backward_clock_step_ms", metrics.maxBackwardClockStepMillis.get());
 		report.put("max_sample_interval_ms", metrics.maxClockSampleIntervalMillis.get());
 		report.put("time_blocked_samples", metrics.clockBlockedSamples.get());
-		report.put("final_target", jdbc.queryForMap("SELECT state, CAST(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000 AS bigint) AS clock_age_ms, CAST(EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at))*1000 AS bigint) AS blocked_gap_ms FROM target_guard WHERE tenant_id=? AND target_id=?", TENANT, socketTarget));
+		report.put("final_target", jdbc.queryForMap(
+				"SELECT state, CAST(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000 AS bigint) AS clock_age_ms, CAST(EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at))*1000 AS bigint) AS blocked_gap_ms FROM target_guard WHERE tenant_id=? AND target_id=?",
+				TENANT, socketTarget));
 		Files.createDirectories(file.getParent());
 		Files.writeString(file, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
 		return report;
@@ -782,8 +885,9 @@ class QueueLoadIntegrationTest
 														{
 															try
 															{
-																responses.add(register(index % 2 == 0 ? port
-																									  : otherPort, socketRoute, visitors.get(index)));
+																responses.add(
+																		register(index % 2 == 0 ? port : otherPort,
+																				 socketRoute, visitors.get(index)));
 															}
 															catch(Exception exception)
 															{
@@ -802,7 +906,8 @@ class QueueLoadIntegrationTest
 				throw new AssertionError("sustained load timed out");
 			}
 			assertThat(responses).isNotEmpty();
-			return new SustainedResult(List.copyOf(responses), List.copyOf(lags), dropped.get(), failures.get(), elapsedMs(start));
+			return new SustainedResult(List.copyOf(responses), List.copyOf(lags), dropped.get(), failures.get(),
+									   elapsedMs(start));
 		}
 		finally
 		{
@@ -823,8 +928,8 @@ class QueueLoadIntegrationTest
 	 */
 	private long redisMemory()
 	{
-		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands()
-				.info("memory"));
+		var info = redis.execute(
+				(RedisCallback<java.util.Properties>) connection -> connection.serverCommands().info("memory"));
 		if(info == null || info.getProperty("used_memory") == null)
 		{
 			throw new IllegalStateException("Redis memory statistics unavailable");
@@ -839,8 +944,8 @@ class QueueLoadIntegrationTest
 	 */
 	private long redisCommandCount()
 	{
-		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands()
-				.info("stats"));
+		var info = redis.execute(
+				(RedisCallback<java.util.Properties>) connection -> connection.serverCommands().info("stats"));
 		if(info == null || info.getProperty("total_commands_processed") == null)
 		{
 			throw new IllegalStateException("Redis command statistics unavailable");
@@ -886,11 +991,8 @@ class QueueLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private record SustainedResult(List<TimedResponse> responses,
-								   List<Long> scheduleLags,
-								   int generatorDropped,
-								   int transportFailures,
-								   long elapsedMillis)
+	private record SustainedResult(List<TimedResponse> responses, List<Long> scheduleLags, int generatorDropped,
+								   int transportFailures, long elapsedMillis)
 	{
 		/**
 		 * 응답을 HTTP 상태별로 집계한다.
@@ -1039,9 +1141,10 @@ class QueueLoadIntegrationTest
 				var a = first.getHikariPoolMXBean();
 				var b = second.getHikariPoolMXBean();
 				maxActive.accumulateAndGet(a.getActiveConnections() + b.getActiveConnections(), Math::max);
-				maxPoolWaiting.accumulateAndGet(
-						a.getThreadsAwaitingConnection() + b.getThreadsAwaitingConnection(), Math::max);
-				try(var statement = monitor.prepareStatement("SELECT count(*), count(*) FILTER (WHERE wait_event_type = 'Lock') FROM pg_stat_activity WHERE application_name = ?"))
+				maxPoolWaiting.accumulateAndGet(a.getThreadsAwaitingConnection() + b.getThreadsAwaitingConnection(),
+												Math::max);
+				try(var statement = monitor.prepareStatement(
+						"SELECT count(*), count(*) FILTER (WHERE wait_event_type = 'Lock') FROM pg_stat_activity WHERE application_name = ?"))
 				{
 					statement.setString(1, DB_APPLICATION);
 					try(var rows = statement.executeQuery())
@@ -1070,7 +1173,8 @@ class QueueLoadIntegrationTest
 		 */
 		private void sampleClock() throws Exception
 		{
-			try(var statement = monitor.prepareStatement("SELECT clock_timestamp(), clock_checked_at, state FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
+			try(var statement = monitor.prepareStatement(
+					"SELECT clock_timestamp(), clock_checked_at, state FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
 			{
 				statement.setString(1, TENANT);
 				statement.setString(2, clockTarget);
@@ -1113,7 +1217,8 @@ class QueueLoadIntegrationTest
 		long[] transactionCounts() throws Exception
 		{
 			try(var statement = monitor.createStatement();
-				var rows = statement.executeQuery("SELECT xact_commit, xact_rollback FROM pg_stat_database WHERE datname = current_database()"))
+				var rows = statement.executeQuery(
+						"SELECT xact_commit, xact_rollback FROM pg_stat_database WHERE datname = current_database()"))
 			{
 				if(!rows.next())
 				{
@@ -1154,11 +1259,16 @@ class QueueLoadIntegrationTest
 		 */
 		Map<String, Object> report(long redisBefore, long redisAfter, long keyBytes)
 		{
-			return Map.ofEntries(Map.entry("samples", samples.get()), Map.entry("sample_failures", failures.get()), Map.entry("max_hikari_active", maxActive.get()), Map.entry("max_hikari_waiting_threads", maxPoolWaiting.get()), Map.entry("max_db_connections_observed", maxObservedDbConnections.get()), Map.entry("max_db_lock_waiters", maxLockWaiting.get()), Map.entry("database_commits_delta_global",
-																																																																																												commitsAfter
-																																																																																														- commitsBefore), Map.entry("database_rollbacks_delta_global",
-																																																																																																					rollbacksAfter
-																																																																																																							- rollbacksBefore), Map.entry("redis_used_memory_before_global", redisBefore), Map.entry("redis_used_memory_after_global", redisAfter), Map.entry("queue_sorted_set_bytes", keyBytes));
+			return Map.ofEntries(Map.entry("samples", samples.get()), Map.entry("sample_failures", failures.get()),
+								 Map.entry("max_hikari_active", maxActive.get()),
+								 Map.entry("max_hikari_waiting_threads", maxPoolWaiting.get()),
+								 Map.entry("max_db_connections_observed", maxObservedDbConnections.get()),
+								 Map.entry("max_db_lock_waiters", maxLockWaiting.get()),
+								 Map.entry("database_commits_delta_global", commitsAfter - commitsBefore),
+								 Map.entry("database_rollbacks_delta_global", rollbacksAfter - rollbacksBefore),
+								 Map.entry("redis_used_memory_before_global", redisBefore),
+								 Map.entry("redis_used_memory_after_global", redisAfter),
+								 Map.entry("queue_sorted_set_bytes", keyBytes));
 		}
 	}
 
@@ -1171,8 +1281,10 @@ class QueueLoadIntegrationTest
 	private String createTarget(String target)
 	{
 		UUID route = UUID.randomUUID();
-		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)", TENANT, target, CAPACITY);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", TENANT, target, route);
+		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)", TENANT, target,
+					CAPACITY);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", TENANT, target,
+					route);
 		return signer.issue(TENANT, target, route, Instant.now().plusSeconds(600));
 	}
 
@@ -1185,15 +1297,25 @@ class QueueLoadIntegrationTest
 	private Map<String, Object> measureDefaultIpLimit() throws Exception
 	{
 		UUID routeId = UUID.randomUUID();
-		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)", RATE_TENANT, rateTarget, CAPACITY);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", RATE_TENANT, rateTarget, routeId);
+		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)", RATE_TENANT,
+					rateTarget, CAPACITY);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", RATE_TENANT,
+					rateTarget, routeId);
 		String route = signer.issue(RATE_TENANT, rateTarget, routeId, Instant.now().plusSeconds(600));
-		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-					 "--spring.datasource.url=" + System.getenv()
-						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1", "--trafficgate.public.route-key-id=load-key",
-					 "--spring.data.redis.port=" + System.getenv()
-						     .getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"), "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=100", "--trafficgate.public.rate-limit-per-tenant=1000", "--trafficgate.worker.tenants="))
+		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+												"--spring.datasource.url=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_POSTGRES_URL",
+																	  "jdbc:postgresql://127.0.0.1:5432/trafficgate"),
+												"--spring.data.redis.host=127.0.0.1",
+												"--trafficgate.public.route-key-id=load-key",
+												"--spring.data.redis.port=" + System.getenv()
+														.getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.public.rate-limit-per-client=100",
+												"--trafficgate.public.rate-limit-per-tenant=1000",
+												"--trafficgate.worker.tenants="))
 		{
 			int limitedPort = ((ServletWebServerApplicationContext) limited).getWebServer().getPort();
 			List<TimedResponse> responses = new ArrayList<>();
@@ -1218,14 +1340,12 @@ class QueueLoadIntegrationTest
 	private Visitor visitor(int gatePort, String route) throws Exception
 	{
 		HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri(gatePort, route, "/visitor")).GET()
-				                                            .build(), HttpResponse.BodyHandlers.ofString());
+															.build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
-		String visitor = response.headers().allValues("Set-Cookie").stream()
-				.filter(value -> value.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow()
-				.split(";", 2)[0];
-		String csrfCookie = response.headers().allValues("Set-Cookie").stream()
-				.filter(value -> value.startsWith("__Host-trafficgate-csrf=")).findFirst().orElseThrow()
-				.split(";", 2)[0];
+		String visitor = response.headers().allValues("Set-Cookie").stream().filter(
+				value -> value.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow().split(";", 2)[0];
+		String csrfCookie = response.headers().allValues("Set-Cookie").stream().filter(
+				value -> value.startsWith("__Host-trafficgate-csrf=")).findFirst().orElseThrow().split(";", 2)[0];
 		return new Visitor(visitor, csrfCookie, json.readTree(response.body()).path("data").path("csrfToken").asText());
 	}
 
@@ -1241,8 +1361,9 @@ class QueueLoadIntegrationTest
 	private TimedResponse register(int gatePort, String route, Visitor visitor) throws Exception
 	{
 		var request = HttpRequest.newBuilder(uri(gatePort, route, "/entries")).header("Origin", "https://gate.test")
-				.header("Cookie", visitor.visitorCookie() + "; " + visitor.csrfCookie())
-				.header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+				.header("Cookie", visitor.visitorCookie() + "; " + visitor.csrfCookie()).header("X-XSRF-TOKEN",
+																								visitor.csrf()).POST(
+						HttpRequest.BodyPublishers.noBody()).build();
 		return timed(request);
 	}
 
@@ -1257,19 +1378,18 @@ class QueueLoadIntegrationTest
 	 */
 	private void claimAndExchange(int gatePort, String route, Visitor visitor, UUID entry) throws Exception
 	{
-		var claim = HttpRequest.newBuilder(uri(gatePort, route, "/admissions/" + entry + "/claim"))
-				.header("Origin", "https://gate.test").header("Cookie",
-				                                              visitor.visitorCookie() + "; " + visitor.csrfCookie())
-				.header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", "auto-" + entry)
-				.POST(HttpRequest.BodyPublishers.noBody()).build();
+		var claim = HttpRequest.newBuilder(uri(gatePort, route, "/admissions/" + entry + "/claim")).header("Origin",
+																										   "https://gate.test")
+				.header("Cookie", visitor.visitorCookie() + "; " + visitor.csrfCookie()).header("X-XSRF-TOKEN",
+																								visitor.csrf()).header(
+						"Idempotency-Key", "auto-" + entry).POST(HttpRequest.BodyPublishers.noBody()).build();
 		var claimed = client.send(claim, HttpResponse.BodyHandlers.ofString());
 		assertThat(claimed.statusCode()).isEqualTo(200);
 		String code = json.readTree(claimed.body()).path("data").path("code").asText();
 		String body = json.writeValueAsString(Map.of("code", code));
-		var exchange = serviceHeaders(HttpRequest.newBuilder(uri(gatePort, route, "/target/codes/exchange"))).header("Idempotency-Key",
-																													 "exchange-"
-																															 + entry)
-				.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
+		var exchange = serviceHeaders(HttpRequest.newBuilder(uri(gatePort, route, "/target/codes/exchange"))).header(
+				"Idempotency-Key", "exchange-" + entry).header("Content-Type", "application/json").POST(
+				HttpRequest.BodyPublishers.ofString(body)).build();
 		assertThat(client.send(exchange, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
 	}
 
@@ -1284,8 +1404,9 @@ class QueueLoadIntegrationTest
 	 */
 	private TimedResponse verify(int gatePort, String route, UUID entry) throws Exception
 	{
-		return timed(serviceHeaders(HttpRequest.newBuilder(uri(gatePort, route, "/target/admissions/" + entry
-				+ "/verify"))).POST(HttpRequest.BodyPublishers.noBody()).build());
+		return timed(serviceHeaders(
+				HttpRequest.newBuilder(uri(gatePort, route, "/target/admissions/" + entry + "/verify"))).POST(
+				HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -1364,7 +1485,9 @@ class QueueLoadIntegrationTest
 	 */
 	private int occupied(String target)
 	{
-		return jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status IN ('ACTIVE','RESERVED')", Integer.class, TENANT, target);
+		return jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status IN ('ACTIVE','RESERVED')",
+				Integer.class, TENANT, target);
 	}
 
 	/**
@@ -1421,8 +1544,8 @@ class QueueLoadIntegrationTest
 				continue;
 			}
 			Object[] args = event.getArgumentArray();
-			String type = args != null && args.length > 1 && args[1] instanceof String value
-								  && value.matches("[A-Za-z0-9]{1,100}") ? value : "other";
+			String type = args != null && args.length > 1 && args[1] instanceof String value && value.matches(
+					"[A-Za-z0-9]{1,100}") ? value : "other";
 			result.merge(type, 1L, Long::sum);
 		}
 		return result;
@@ -1461,8 +1584,9 @@ class QueueLoadIntegrationTest
 	 */
 	private static Map<Integer, Long> statusCounts(List<TimedResponse> values)
 	{
-		return values.stream()
-				.collect(java.util.stream.Collectors.groupingBy(TimedResponse::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+		return values.stream().collect(
+				java.util.stream.Collectors.groupingBy(TimedResponse::status, java.util.TreeMap::new,
+													   java.util.stream.Collectors.counting()));
 	}
 
 	/**
@@ -1474,8 +1598,8 @@ class QueueLoadIntegrationTest
 	 */
 	private static String digest(String text) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                .digest(text.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	/**
@@ -1483,8 +1607,8 @@ class QueueLoadIntegrationTest
 	 */
 	private static void assertLocalDependencies()
 	{
-		String db = System.getenv()
-				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL",
+												 "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redisHost.equals("127.0.0.1"))
 		{
@@ -1567,9 +1691,7 @@ class QueueLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private record Visitor(String visitorCookie,
-						   String csrfCookie,
-						   String csrf)
+	private record Visitor(String visitorCookie, String csrfCookie, String csrf)
 	{
 		/**
 		 * 쿠키 헤더에서 방문자 값을 추출한다.
@@ -1590,8 +1712,7 @@ class QueueLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private record TimedResponse(int status,
-								 long millis)
+	private record TimedResponse(int status, long millis)
 	{
 	}
 

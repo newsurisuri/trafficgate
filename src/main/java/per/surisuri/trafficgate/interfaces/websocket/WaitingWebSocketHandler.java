@@ -191,7 +191,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 		}
 		if(waitingLeasesEnabled && updateMillis > leaseRenewMillis)
 		{
-			throw new IllegalArgumentException("waiting lease renewal interval is shorter than websocket update interval");
+			throw new IllegalArgumentException(
+					"waiting lease renewal interval is shorter than websocket update interval");
 		}
 		this.json = json;
 		this.queue = queue;
@@ -239,7 +240,9 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				{
 					if(peers.containsKey(session.getId()) && session.isOpen())
 					{
-						peer.lease = withTenant(connection.route(), () -> leases.openIfWaiting(connection.route(), connection.visitorId(), LEASE_SECONDS)).orElse(null);
+						peer.lease = withTenant(connection.route(),
+												() -> leases.openIfWaiting(connection.route(), connection.visitorId(),
+																		   LEASE_SECONDS)).orElse(null);
 						peer.lastLeaseRenew = System.nanoTime();
 						peer.ready = true;
 					}
@@ -251,8 +254,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(Exception exception)
 			{
-				LOG.warn("Waiting websocket lease open failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName());
+				LOG.warn("Waiting websocket lease open failed: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName());
 				remove(session.getId(), CloseStatus.SERVER_ERROR, "lease_open_failed");
 			}
 		}
@@ -346,7 +349,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 						continue;
 					}
 				}
-				WaitingConnection group = new WaitingConnection(peer.connection.route(), peer.connection.routeToken(), "");
+				WaitingConnection group = new WaitingConnection(peer.connection.route(), peer.connection.routeToken(),
+																"");
 				groups.computeIfAbsent(group, ignored -> new ArrayList<>()).add(peer);
 			}
 			for(var group : groups.entrySet())
@@ -386,8 +390,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 			Map<String, QueueStatus> statuses = new java.util.HashMap<>();
 			for(int i = 0; i < visitors.size(); i += 200)
 			{
-				statuses.putAll(queue.statuses(connection.route().targetId(), visitors.subList(i, Math.min(
-						i + 200, visitors.size()))));
+				statuses.putAll(queue.statuses(connection.route().targetId(),
+											   visitors.subList(i, Math.min(i + 200, visitors.size()))));
 			}
 			if(waitingLeasesEnabled)
 			{
@@ -467,8 +471,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 			healthWarning.record("target_health_unavailable");
 			return;
 		}
-		LOG.warn("Waiting websocket update failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-				.getSimpleName());
+		LOG.warn("Waiting websocket update failed: eventId={}, failureType={}", UUID.randomUUID(),
+				 exception.getClass().getSimpleName());
 	}
 
 	/**
@@ -497,10 +501,11 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 		{
 			failures.incrementAndGet();
 			long now = System.nanoTime(), previous = lastWarning.get();
-			if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(30))
-					&& lastWarning.compareAndSet(previous, now))
+			if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(30)) && lastWarning.compareAndSet(previous,
+																											  now))
 			{
-				LOG.warn("Waiting websocket update temporarily unavailable: eventId={}, reason={}, observedFailures={}", UUID.randomUUID(), reason, failures.getAndSet(0));
+				LOG.warn("Waiting websocket update temporarily unavailable: eventId={}, reason={}, observedFailures={}",
+						 UUID.randomUUID(), reason, failures.getAndSet(0));
 			}
 		}
 	}
@@ -540,8 +545,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				List<UUID> renewed;
 				try
 				{
-					renewed = leases.renew(route, epoch.getKey(), batch.stream().map(peer -> peer.lease)
-							.toList(), LEASE_SECONDS);
+					renewed = leases.renew(route, epoch.getKey(), batch.stream().map(peer -> peer.lease).toList(),
+										   LEASE_SECONDS);
 				}
 				catch(RuntimeException exception)
 				{
@@ -572,8 +577,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 					for(Peer peer : missing)
 					{
 						QueueStatus current = latest.get(peer.connection.visitorId());
-						if(current != null && current.status() == EQueueStatus.RESERVED && current.entryId()
-								.equals(peer.lease.entryId()))
+						if(current != null && current.status() == EQueueStatus.RESERVED && current.entryId().equals(
+								peer.lease.entryId()))
 						{
 							statuses.put(peer.connection.visitorId(), current);
 						}
@@ -652,8 +657,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				}
 				catch(RuntimeException exception)
 				{
-					LOG.warn("Waiting websocket lease close failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-							.getSimpleName());
+					LOG.warn("Waiting websocket lease close failed: eventId={}, failureType={}", UUID.randomUUID(),
+							 exception.getClass().getSimpleName());
 				}
 			}
 		}
@@ -708,8 +713,7 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	private record Event(String type,
-						 QueueStatus data)
+	private record Event(String type, QueueStatus data)
 	{
 	}
 

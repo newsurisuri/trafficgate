@@ -133,7 +133,8 @@ public class WaitingIngressObservation
 		{
 			return new AdminView(false, null);
 		}
-		return new AdminView(true, new Metrics(observationId, since, guard.enabled(), guard.alternateConfigured(), primary.sum(), alternate.sum()));
+		return new AdminView(true, new Metrics(observationId, since, guard.enabled(), guard.alternateConfigured(),
+											   primary.sum(), alternate.sum()));
 	}
 
 	/**
@@ -144,8 +145,7 @@ public class WaitingIngressObservation
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-09
 	 */
-	public record AdminView(boolean available,
-							Metrics metrics)
+	public record AdminView(boolean available, Metrics metrics)
 	{
 	}
 
@@ -161,12 +161,8 @@ public class WaitingIngressObservation
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-09
 	 */
-	public record Metrics(UUID observationId,
-						  Instant since,
-						  boolean enabled,
-						  boolean alternateConfigured,
-						  long primaryAccepted,
-						  long alternateAccepted)
+	public record Metrics(UUID observationId, Instant since, boolean enabled, boolean alternateConfigured,
+						  long primaryAccepted, long alternateAccepted)
 	{
 	}
 }

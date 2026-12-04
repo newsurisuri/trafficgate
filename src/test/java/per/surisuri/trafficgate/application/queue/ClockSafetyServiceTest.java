@@ -91,10 +91,16 @@ class ClockSafetyServiceTest
 		var port = mock(ClockSafetyPort.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
+		when(port.lock("tenant", "target")).thenReturn(Optional.of(
+				new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120),
+								  now.minusSeconds(60))));
 		when(port.databaseTime()).thenReturn(now.minusSeconds(10));
 		TenantContext.set("tenant");
-		assertThatThrownBy(() -> new ClockSafetyService(port, mock(QueueStatePort.class), mock(QueueRecoveryService.class), mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class), transactionManager()).resume("target", incident)).isInstanceOf(AdminRequestException.class);
+		assertThatThrownBy(
+				() -> new ClockSafetyService(port, mock(QueueStatePort.class), mock(QueueRecoveryService.class),
+											 mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class),
+											 transactionManager()).resume("target", incident)).isInstanceOf(
+				AdminRequestException.class);
 		verify(port, never()).shiftEntries(eq("tenant"), eq("target"), anyLong(), any(), anyLong());
 		verify(port, never()).shiftConnections(eq("tenant"), eq("target"), anyLong(), any(), anyLong());
 		verify(port, never()).shiftWaitingConnections(eq("tenant"), eq("target"), anyLong(), anyLong());
@@ -113,12 +119,19 @@ class ClockSafetyServiceTest
 		var recovery = mock(QueueRecoveryService.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
+		when(port.lock("tenant", "target")).thenReturn(Optional.of(
+				new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120),
+								  now.minusSeconds(60))));
 		when(port.databaseTime()).thenReturn(now);
-		when(state.lock("tenant", "target")).thenReturn(Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 1, 0, false, 2, 2, 1, false)));
-		when(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).thenReturn(QueueRecoveryService.EClockReconcileOutcome.PROOF_MISMATCH);
+		when(state.lock("tenant", "target")).thenReturn(
+				Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 1, 0, false, 2, 2, 1, false)));
+		when(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).thenReturn(
+				QueueRecoveryService.EClockReconcileOutcome.PROOF_MISMATCH);
 		TenantContext.set("tenant");
-		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery, mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class), transactionManager()).resume("target", incident)).isInstanceOf(AdminRequestException.class);
+		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery,
+														mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class),
+														transactionManager()).resume("target", incident)).isInstanceOf(
+				AdminRequestException.class);
 		verify(port, never()).shiftEntries(eq("tenant"), eq("target"), anyLong(), any(), anyLong());
 		verify(port, never()).resume(any(), any(), any(), any(), anyLong());
 	}
@@ -136,19 +149,28 @@ class ClockSafetyServiceTest
 		var recoveryProjection = mock(QueueRecoveryProjectionPort.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		var first = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID()
-				.toString(), 1, 1, 1, EQueueOperationType.ENQUEUE, "digest-one");
-		var second = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID()
-				.toString(), 2, 2, 1, EQueueOperationType.ENQUEUE, "digest-two");
-		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
-		when(state.lock("tenant", "target")).thenReturn(Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 0, false)), Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 1, false)), Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 2, false)));
-		when(state.pending("tenant", "target", 1)).thenReturn(Optional.of(first), Optional.of(second), Optional.empty());
+		var first = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, 1, 1,
+									   EQueueOperationType.ENQUEUE, "digest-one");
+		var second = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 2, 2, 1,
+										EQueueOperationType.ENQUEUE, "digest-two");
+		when(port.lock("tenant", "target")).thenReturn(Optional.of(
+				new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120),
+								  now.minusSeconds(60))));
+		when(state.lock("tenant", "target")).thenReturn(
+				Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 0, false)),
+				Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 1, false)),
+				Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 2, false)));
+		when(state.pending("tenant", "target", 1)).thenReturn(Optional.of(first), Optional.of(second),
+															  Optional.empty());
 		when(projection.matchesPaged(eq("tenant"), eq("target"), eq(1L), eq(2L), any())).thenReturn(true);
 		TenantContext.set("tenant");
 		var recovery = new QueueRecoveryService(maintenance, state, projection, recoveryProjection, port, 5);
-		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(QueueRecoveryService.EClockReconcileOutcome.PROGRESSED);
-		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(QueueRecoveryService.EClockReconcileOutcome.PROGRESSED);
-		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(QueueRecoveryService.EClockReconcileOutcome.READY);
+		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(
+				QueueRecoveryService.EClockReconcileOutcome.PROGRESSED);
+		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(
+				QueueRecoveryService.EClockReconcileOutcome.PROGRESSED);
+		assertThat(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).isEqualTo(
+				QueueRecoveryService.EClockReconcileOutcome.READY);
 		var order = org.mockito.Mockito.inOrder(projection, state);
 		order.verify(projection).apply("tenant", "target", first);
 		order.verify(state).complete("tenant", "target", first);
@@ -168,11 +190,16 @@ class ClockSafetyServiceTest
 		var recovery = mock(QueueRecoveryService.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
+		when(port.lock("tenant", "target")).thenReturn(Optional.of(
+				new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120),
+								  now.minusSeconds(60))));
 		when(port.databaseTime()).thenReturn(now);
 		when(state.lock("tenant", "target")).thenThrow(new IllegalStateException("database unavailable"));
 		TenantContext.set("tenant");
-		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery, mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class), transactionManager()).resume("target", incident)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery,
+														mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class),
+														transactionManager()).resume("target", incident)).isInstanceOf(
+				IllegalStateException.class);
 		verifyNoInteractions(recovery);
 		verify(port, never()).resume(any(), any(), any(), any(), anyLong());
 	}
@@ -188,12 +215,19 @@ class ClockSafetyServiceTest
 		var recovery = mock(QueueRecoveryService.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
+		when(port.lock("tenant", "target")).thenReturn(Optional.of(
+				new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120),
+								  now.minusSeconds(60))));
 		when(port.databaseTime()).thenReturn(now);
-		when(state.lock("tenant", "target")).thenReturn(Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 1, 0, false, 1001, 1001, 1001, false)));
-		when(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).thenReturn(QueueRecoveryService.EClockReconcileOutcome.PROOF_MISMATCH);
+		when(state.lock("tenant", "target")).thenReturn(
+				Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 1, 0, false, 1001, 1001, 1001, false)));
+		when(recovery.reconcileTimeBlockedOutbox("target", 1, incident)).thenReturn(
+				QueueRecoveryService.EClockReconcileOutcome.PROOF_MISMATCH);
 		TenantContext.set("tenant");
-		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery, mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class), transactionManager()).resume("target", incident)).isInstanceOf(AdminRequestException.class);
+		assertThatThrownBy(() -> new ClockSafetyService(port, state, recovery,
+														mock(per.surisuri.trafficgate.domain.queue.QueueProjectionPort.class),
+														transactionManager()).resume("target", incident)).isInstanceOf(
+				AdminRequestException.class);
 		verify(port, never()).shiftEntries(any(), any(), anyLong(), any(), anyLong());
 		verify(port, never()).resume(any(), any(), any(), any(), anyLong());
 	}

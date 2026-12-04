@@ -73,9 +73,9 @@ public class PresenceHandshakeInterceptor implements HandshakeInterceptor
 			return false;
 		}
 		var http = servlet.getServletRequest();
-		if(!(http.getAttribute(GateRouteFilter.ROUTE_ATTRIBUTE) instanceof GateRoute route)
-				|| !(http.getAttribute(GateRouteFilter.ROUTE_TOKEN_ATTRIBUTE) instanceof String routeToken)
-				|| http.getHeader("Origin") == null)
+		if(!(http.getAttribute(GateRouteFilter.ROUTE_ATTRIBUTE) instanceof GateRoute route) || !(http.getAttribute(
+				GateRouteFilter.ROUTE_TOKEN_ATTRIBUTE) instanceof String routeToken) || http.getHeader("Origin")
+				== null)
 		{
 			response.setStatusCode(HttpStatus.UNAUTHORIZED);
 			return false;

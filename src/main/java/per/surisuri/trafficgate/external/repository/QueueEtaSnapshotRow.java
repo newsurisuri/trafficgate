@@ -42,10 +42,7 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-public record QueueEtaSnapshotRow(int capacity,
-								  long reservedCount,
-								  long activeCount,
-								  Timestamp activeUntil,
+public record QueueEtaSnapshotRow(int capacity, long reservedCount, long activeCount, Timestamp activeUntil,
 								  Timestamp observedAt)
 {
 }

@@ -43,10 +43,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-public record QueueHealthSnapshot(UUID waitingHead,
-								  boolean hasDueWork,
-								  boolean hasCapacity,
-								  Instant observedAt)
+public record QueueHealthSnapshot(UUID waitingHead, boolean hasDueWork, boolean hasCapacity, Instant observedAt)
 {
 	/**
 	 * 실행할 기한 작업이나 가능한 자동 승격이 없는지 확인한다.

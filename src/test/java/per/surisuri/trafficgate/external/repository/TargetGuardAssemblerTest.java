@@ -55,6 +55,7 @@ class TargetGuardAssemblerTest
 	{
 		var row = new TargetGuardRow("tenant", "target", "UNKNOWN", 1, 10);
 		assertThatThrownBy(() -> TargetGuardAssembler.toDomain(row)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new TargetGuard("tenant", "target", null, 1, 10)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new TargetGuard("tenant", "target", null, 1, 10)).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 }

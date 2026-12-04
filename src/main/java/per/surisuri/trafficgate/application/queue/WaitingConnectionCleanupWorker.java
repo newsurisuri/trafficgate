@@ -130,18 +130,18 @@ public class WaitingConnectionCleanupWorker
 		{
 			return;
 		}
-		Arrays.stream(tenants.split(",")).map(String::trim).filter(tenant -> !tenant.isEmpty()).distinct()
-				.forEach(tenant ->
-						 {
-							 try
-							 {
-								 runTenantOnce(tenant);
-							 }
-							 catch(RuntimeException exception)
-							 {
-								 logFailure(exception);
-							 }
-						 });
+		Arrays.stream(tenants.split(",")).map(String::trim).filter(tenant -> !tenant.isEmpty()).distinct().forEach(
+				tenant ->
+				{
+					try
+					{
+						runTenantOnce(tenant);
+					}
+					catch(RuntimeException exception)
+					{
+						logFailure(exception);
+					}
+				});
 	}
 
 	/**
@@ -181,7 +181,8 @@ public class WaitingConnectionCleanupWorker
 			}
 			if(failedTargets > 0)
 			{
-				LOG.warn("Waiting connection cleanup failed: eventId={}, failedTargets={}, firstFailureType={}", UUID.randomUUID(), failedTargets, failureType);
+				LOG.warn("Waiting connection cleanup failed: eventId={}, failedTargets={}, firstFailureType={}",
+						 UUID.randomUUID(), failedTargets, failureType);
 			}
 			if(targets.size() < pageSize)
 			{
@@ -206,7 +207,7 @@ public class WaitingConnectionCleanupWorker
 	 */
 	private static void logFailure(RuntimeException exception)
 	{
-		LOG.warn("Waiting connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-				.getSimpleName());
+		LOG.warn("Waiting connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(),
+				 exception.getClass().getSimpleName());
 	}
 }

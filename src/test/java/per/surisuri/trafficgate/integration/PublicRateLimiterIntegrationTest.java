@@ -162,7 +162,7 @@ class PublicRateLimiterIntegrationTest
 	 */
 	private static String digest(String value) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 	}
 }

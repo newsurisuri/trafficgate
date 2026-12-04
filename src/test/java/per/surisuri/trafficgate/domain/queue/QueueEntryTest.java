@@ -111,12 +111,14 @@ class QueueEntryTest
 	{
 		QueueEntry lateClaim = QueueEntry.waiting("tenant-a", "target-a", "visitor-a");
 		lateClaim.reserve(START, CLAIM_WINDOW);
-		assertThatThrownBy(() -> lateClaim.claim(START.plus(CLAIM_WINDOW), EXCHANGE_WINDOW)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> lateClaim.claim(START.plus(CLAIM_WINDOW), EXCHANGE_WINDOW)).isInstanceOf(
+				IllegalStateException.class);
 
 		QueueEntry lateExchange = QueueEntry.waiting("tenant-a", "target-a", "visitor-b");
 		lateExchange.reserve(START, CLAIM_WINDOW);
 		lateExchange.claim(START.plusSeconds(1), EXCHANGE_WINDOW);
-		assertThatThrownBy(() -> lateExchange.activate(START.plusSeconds(31), USE_WINDOW)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> lateExchange.activate(START.plusSeconds(31), USE_WINDOW)).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(lateExchange.status()).isEqualTo(EQueueStatus.RESERVED);
 	}
 
@@ -161,7 +163,8 @@ class QueueEntryTest
 	@Test
 	void invalidTransitionsAndIncompleteIdentityAreRejected()
 	{
-		assertThatThrownBy(() -> QueueEntry.waiting(" ", "target-a", "visitor-a")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> QueueEntry.waiting(" ", "target-a", "visitor-a")).isInstanceOf(
+				IllegalArgumentException.class);
 		QueueEntry entry = QueueEntry.waiting("tenant-a", "target-a", "visitor-a");
 		assertThatThrownBy(() -> entry.activate(START, USE_WINDOW)).isInstanceOf(IllegalStateException.class);
 		assertThatThrownBy(() -> entry.reserve(START, Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
@@ -169,6 +172,7 @@ class QueueEntryTest
 		entry.claim(START.plusSeconds(1), EXCHANGE_WINDOW);
 		entry.activate(START.plusSeconds(2), USE_WINDOW);
 		entry.release();
-		assertThatThrownBy(() -> entry.reserve(START.plusSeconds(3), CLAIM_WINDOW)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> entry.reserve(START.plusSeconds(3), CLAIM_WINDOW)).isInstanceOf(
+				IllegalStateException.class);
 	}
 }

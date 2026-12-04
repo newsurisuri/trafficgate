@@ -87,9 +87,8 @@ public class GateInventoryConfigRepository implements GateInventoryConfigPort
 	public Optional<GateInventoryConfiguration> find(String tenant)
 	{
 		requireTenant(tenant);
-		return Optional.ofNullable(mapper.find(tenant))
-				.map(row -> new GateInventoryConfiguration(row.version(), parse(row.slots()), row.updatedAt()
-						.toInstant()));
+		return Optional.ofNullable(mapper.find(tenant)).map(
+				row -> new GateInventoryConfiguration(row.version(), parse(row.slots()), row.updatedAt().toInstant()));
 	}
 
 	/**
@@ -118,9 +117,10 @@ public class GateInventoryConfigRepository implements GateInventoryConfigPort
 	public List<GateInventoryConfigAudit> audit(String tenant, Long beforeVersion)
 	{
 		requireTenant(tenant);
-		return mapper.audit(tenant, beforeVersion).stream()
-				.map(row -> new GateInventoryConfigAudit(UUID.fromString(row.eventId()), row.version(), parse(row.slots()), EGateInventoryAuditActor.valueOf(row.actor()), row.occurredAt()
-						.toInstant())).toList();
+		return mapper.audit(tenant, beforeVersion).stream().map(
+				row -> new GateInventoryConfigAudit(UUID.fromString(row.eventId()), row.version(), parse(row.slots()),
+													EGateInventoryAuditActor.valueOf(row.actor()),
+													row.occurredAt().toInstant())).toList();
 	}
 
 	/**

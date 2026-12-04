@@ -190,8 +190,9 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	public Optional<RecoverySnapshot> lock(String tenant, String target)
 	{
 		validate(tenant);
-		return Optional.ofNullable(mapper.lock(tenant, target))
-				.map(r -> new RecoverySnapshot(ETargetGuardState.valueOf(r.state()), r.epoch(), r.recoveryId(), r.initializationStarted()));
+		return Optional.ofNullable(mapper.lock(tenant, target)).map(
+				r -> new RecoverySnapshot(ETargetGuardState.valueOf(r.state()), r.epoch(), r.recoveryId(),
+										  r.initializationStarted()));
 	}
 
 	/**
@@ -225,7 +226,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 		{
 			return Optional.empty();
 		}
-		return Optional.of(new RecoverySnapshot(ETargetGuardState.valueOf(row.state()), row.epoch(), row.recoveryId(), row.initializationStarted()));
+		return Optional.of(new RecoverySnapshot(ETargetGuardState.valueOf(row.state()), row.epoch(), row.recoveryId(),
+												row.initializationStarted()));
 	}
 
 	/**
@@ -235,8 +237,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	public List<QueueWorkerSnapshot> checkClockSnapshots(String tenant, List<String> targets, boolean protectRecovery)
 	{
 		validate(tenant);
-		if(targets == null || targets.isEmpty() || targets.size() > 256 || targets.stream().anyMatch(t -> t == null
-				|| t.isBlank() || t.length() > 128) || new HashSet<>(targets).size() != targets.size())
+		if(targets == null || targets.isEmpty() || targets.size() > 256 || targets.stream().anyMatch(
+				t -> t == null || t.isBlank() || t.length() > 128) || new HashSet<>(targets).size() != targets.size())
 		{
 			throw new IllegalArgumentException("invalid worker snapshot page");
 		}
@@ -247,11 +249,14 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 		{
 			if("TIME_BLOCKED".equals(row.state()))
 			{
-				LOG.warn("Target clock safety blocked: eventId={}", request.stream().filter(item -> item.targetId()
-						.equals(row.targetId())).findFirst().orElseThrow().incidentId());
+				LOG.warn("Target clock safety blocked: eventId={}", request.stream().filter(
+						item -> item.targetId().equals(row.targetId())).findFirst().orElseThrow().incidentId());
 				continue;
 			}
-			result.add(new QueueWorkerSnapshot(row.targetId(), new RecoverySnapshot(ETargetGuardState.valueOf(row.state()), row.epoch(), row.recoveryId(), row.initializationStarted()), row.outboxPending()));
+			result.add(new QueueWorkerSnapshot(row.targetId(),
+											   new RecoverySnapshot(ETargetGuardState.valueOf(row.state()), row.epoch(),
+																	row.recoveryId(), row.initializationStarted()),
+											   row.outboxPending()));
 		}
 		return List.copyOf(result);
 	}

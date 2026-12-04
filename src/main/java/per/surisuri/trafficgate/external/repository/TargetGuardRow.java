@@ -40,10 +40,6 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record TargetGuardRow(String tenantId,
-							 String targetId,
-							 String state,
-							 long epoch,
-							 int capacity)
+public record TargetGuardRow(String tenantId, String targetId, String state, long epoch, int capacity)
 {
 }

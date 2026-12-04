@@ -58,6 +58,8 @@ public interface LocalAdminWaitingIngressApi
 	 * @return 현재 관리자 테넌트의 이 Gate 진입 검증 관측값
 	 */
 	@Operation(summary = "대기 진입 관측 조회", description = "현재 관리자 테넌트에서 이 Gate가 관측한 진입 검증 현황을 조회합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"available\":true,\"metrics\":{\"observationId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"since\":\"2030-01-01T00:00:00Z\",\"enabled\":false,\"alternateConfigured\":false,\"primaryAccepted\":0,\"alternateAccepted\":0}},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"available\":true,\"metrics\":{\"observationId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"since\":\"2030-01-01T00:00:00Z\",\"enabled\":false,\"alternateConfigured\":false,\"primaryAccepted\":0,\"alternateAccepted\":0}},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<WaitingIngressObservation.AdminView> status();
 }

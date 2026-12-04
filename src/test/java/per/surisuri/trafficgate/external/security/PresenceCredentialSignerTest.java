@@ -86,10 +86,17 @@ class PresenceCredentialSignerTest
 		var claims = signerAt(NOW.plusSeconds(1)).verify(issued.credential(), route, "https://shop.example");
 		assertThat(claims.admissionId()).isEqualTo(admission);
 		assertThat(claims.epoch()).isEqualTo(7);
-		assertThatThrownBy(() -> signer.verify(issued.credential(), route, "https://other.example")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> signer.verify(issued.credential(), new GateRoute("other", route.targetId(), route.routeId()), "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> signer.verify(issued.credential(), new GateRoute(route.tenantId(), "other-target", route.routeId()), "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> signer.verify(issued.credential(), new GateRoute(route.tenantId(), route.targetId(), UUID.randomUUID()), "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> signer.verify(issued.credential(), route, "https://other.example")).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> signer.verify(issued.credential(), new GateRoute("other", route.targetId(), route.routeId()),
+									"https://shop.example")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> signer.verify(issued.credential(),
+											   new GateRoute(route.tenantId(), "other-target", route.routeId()),
+											   "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> signer.verify(issued.credential(),
+											   new GateRoute(route.tenantId(), route.targetId(), UUID.randomUUID()),
+											   "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	/**
@@ -103,10 +110,19 @@ class PresenceCredentialSignerTest
 		String token = issued.credential();
 		int last = token.length() - 1;
 		String tampered = token.substring(0, last) + (token.charAt(last) == 'A' ? 'B' : 'A');
-		assertThatThrownBy(() -> signer.verify(tampered, route, "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> signerAt(NOW.plusSeconds(60)).verify(token, route, "https://shop.example")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> signer.issue(route, admission, 1, "https://shop.example", NOW)).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> new PresenceCredentialSigner("", Clock.fixed(NOW, ZoneOffset.UTC)).issue(route, admission, 1, "https://shop.example", NOW.plusSeconds(30))).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> signer.verify(tampered, route, "https://shop.example")).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> signerAt(NOW.plusSeconds(60)).verify(token, route, "https://shop.example")).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> signer.issue(route, admission, 1, "https://shop.example", NOW)).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(
+				() -> new PresenceCredentialSigner("", Clock.fixed(NOW, ZoneOffset.UTC)).issue(route, admission, 1,
+																							   "https://shop.example",
+																							   NOW.plusSeconds(
+																									   30))).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**

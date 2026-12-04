@@ -62,7 +62,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.worker.preserve-on-redis-unavailable=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+		"trafficgate.worker.preserve-on-redis-unavailable=true"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class RecoveryPolicyAdminApiIntegrationTest
@@ -94,8 +96,8 @@ class RecoveryPolicyAdminApiIntegrationTest
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.admin.token-hash", () -> hash);
 	}
 
@@ -140,20 +142,24 @@ class RecoveryPolicyAdminApiIntegrationTest
 		{
 			mvc.perform(get(URL)).andExpect(status().isUnauthorized());
 			mvc.perform(post(URL).header("Origin", "http://attacker.test").header("Authorization", "Bearer " + TOKEN)
-					            .content("")).andExpect(status().isForbidden());
-			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-					.andExpect(jsonPath("$.data.active").value(false));
+								.content("")).andExpect(status().isForbidden());
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+					jsonPath("$.data.active").value(false));
 			for(int i = 0; i < 2; i++)
 			{
 				mvc.perform(post(URL).header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN).content(""))
-						.andExpect(status().isOk()).andExpect(jsonPath("$.data.active").value(true))
-						.andExpect(jsonPath("$.data.audit.actor").value("LOCAL_ADMIN"))
-						.andExpect(jsonPath("$.data.audit.eventId").isNotEmpty())
-						.andExpect(jsonPath("$.data.audit.occurredAt").isNotEmpty());
+						.andExpect(status().isOk()).andExpect(jsonPath("$.data.active").value(true)).andExpect(
+								jsonPath("$.data.audit.actor").value("LOCAL_ADMIN")).andExpect(
+								jsonPath("$.data.audit.eventId").isNotEmpty()).andExpect(
+								jsonPath("$.data.audit.occurredAt").isNotEmpty());
 			}
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?", Integer.class, TENANT)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class, foreignTenant)).isZero();
-			assertThat(jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id='other'", foreignTenant)).isEqualTo(1);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?",
+										   Integer.class, TENANT)).isEqualTo(1);
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class,
+										foreignTenant)).isZero();
+			assertThat(jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id='other'",
+								   foreignTenant)).isEqualTo(1);
 		}
 		finally
 		{
@@ -172,8 +178,8 @@ class RecoveryPolicyAdminApiIntegrationTest
 		mvc.perform(post(URL).header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN).content(""))
 				.andExpect(status().isOk());
 		jdbc.update("DELETE FROM tenant_recovery_policy_audit WHERE tenant_id=?", TENANT);
-		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.active").value(true)).andExpect(jsonPath("$.data.audit").doesNotExist());
+		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.active").value(true)).andExpect(jsonPath("$.data.audit").doesNotExist());
 	}
 
 	/**
@@ -188,15 +194,16 @@ class RecoveryPolicyAdminApiIntegrationTest
 		UUID foreignEvent = UUID.randomUUID();
 		try
 		{
-			jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, foreign, foreignEvent.toString());
-			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-					.andExpect(jsonPath("$.data.active").value(false))
-					.andExpect(jsonPath("$.data.audit").doesNotExist());
+			jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, foreign,
+								foreignEvent.toString());
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+					jsonPath("$.data.active").value(false)).andExpect(jsonPath("$.data.audit").doesNotExist());
 			mvc.perform(post(URL).header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN).content(""))
 					.andExpect(status().isOk());
-			String ownEvent = jdbc.queryForObject("SELECT id::text FROM tenant_recovery_policy_audit WHERE tenant_id=?", String.class, TENANT);
-			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-					.andExpect(jsonPath("$.data.audit.eventId").value(ownEvent));
+			String ownEvent = jdbc.queryForObject("SELECT id::text FROM tenant_recovery_policy_audit WHERE tenant_id=?",
+												  String.class, TENANT);
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+					jsonPath("$.data.audit.eventId").value(ownEvent));
 			assertThat(ownEvent).isNotEqualTo(foreignEvent.toString());
 		}
 		finally
@@ -214,11 +221,12 @@ class RecoveryPolicyAdminApiIntegrationTest
 	@Test
 	void refusesActivationWhileRecoveryIsInProgress() throws Exception
 	{
-		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,state) VALUES (?,?,1,'RECOVERING')", TENANT, UUID.randomUUID()
-				.toString());
+		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,state) VALUES (?,?,1,'RECOVERING')", TENANT,
+					UUID.randomUUID().toString());
 		mvc.perform(post(URL).header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN).content(""))
 				.andExpect(status().isConflict());
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class, TENANT)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class,
+									   TENANT)).isZero();
 	}
 
 	/**
@@ -232,13 +240,15 @@ class RecoveryPolicyAdminApiIntegrationTest
 		String target = UUID.randomUUID().toString();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", TENANT, target);
 		var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + URL))
-				.header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN)
-				.POST(java.net.http.HttpRequest.BodyPublishers.noBody()).build();
-		var response = java.net.http.HttpClient.newHttpClient()
-				.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+				.header("Origin", ORIGIN).header("Authorization", "Bearer " + TOKEN).POST(
+						java.net.http.HttpRequest.BodyPublishers.noBody()).build();
+		var response = java.net.http.HttpClient.newHttpClient().send(request,
+																	 java.net.http.HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.body()).contains("\"active\":true");
-		org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?", TENANT, target))
-				.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(
+				() -> jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?",
+								  TENANT, target)).isInstanceOf(
+				org.springframework.dao.DataIntegrityViolationException.class);
 	}
 }

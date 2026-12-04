@@ -78,7 +78,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-07
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {"trafficgate.admin.enabled=true", "trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false", "trafficgate.health-monitor.enabled=false", "trafficgate.public.allow-local-destination=true", "trafficgate.public.route-key-id=load-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.public.rate-limit-per-tenant=20000", "trafficgate.public.rate-limit-per-client=20000"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {
+		"trafficgate.admin.enabled=true", "trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false",
+		"trafficgate.health-monitor.enabled=false", "trafficgate.public.allow-local-destination=true",
+		"trafficgate.public.route-key-id=load-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.public.rate-limit-per-tenant=20000", "trafficgate.public.rate-limit-per-client=20000"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_ADMIN_REGISTRATION_LOAD_TESTS", matches = "true")
 class AdminRegistrationLoadIntegrationTest
@@ -154,8 +160,8 @@ class AdminRegistrationLoadIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry)
 	{
-		String db = System.getenv()
-				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL",
+												 "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redis = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		String redisPort = System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redis.equals("127.0.0.1"))
@@ -191,10 +197,9 @@ class AdminRegistrationLoadIntegrationTest
 			var keys = QueueRedisKeys.of(TENANT, target, 2);
 			redis.delete(List.of(keys.metadata(), keys.waiting()));
 		}
-		redis.delete(List.of(
-				"trafficgate:admin-rate:{" + digest(TENANT) + "}:client:" + digest("127.0.0.1"),
-				"trafficgate:rate:{" + digest(TENANT) + "}:tenant",
-				"trafficgate:rate:{" + digest(TENANT) + "}:client:" + digest("127.0.0.1")));
+		redis.delete(List.of("trafficgate:admin-rate:{" + digest(TENANT) + "}:client:" + digest("127.0.0.1"),
+							 "trafficgate:rate:{" + digest(TENANT) + "}:tenant",
+							 "trafficgate:rate:{" + digest(TENANT) + "}:client:" + digest("127.0.0.1")));
 	}
 
 	/**
@@ -210,20 +215,28 @@ class AdminRegistrationLoadIntegrationTest
 		{
 			String target = targets.get(i);
 			UUID route = UUID.randomUUID();
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,next_queue_sequence,epoch) VALUES (?,?,10,?,2)", TENANT, target, WAITING);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'http://127.0.0.1:8787/landing')", TENANT, target, route);
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity,next_queue_sequence,epoch) VALUES (?,?,10,?,2)",
+					TENANT, target, WAITING);
+			jdbc.update(
+					"INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,'http://127.0.0.1:8787/landing')",
+					TENANT, target, route);
 			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) "
 								+ "SELECT gen_random_uuid(),?,?, 'fixture-' || n, CASE WHEN n<=? THEN 'WAITING' ELSE 'RELEASED' END, "
-								+ "n,CASE WHEN n<=? THEN 2 ELSE 1 END FROM generate_series(1,?) n", TENANT, target, WAITING, WAITING,
-						WAITING * 2);
+								+ "n,CASE WHEN n<=? THEN 2 ELSE 1 END FROM generate_series(1,?) n", TENANT, target,
+						WAITING, WAITING, WAITING * 2);
 			if(i < 4)
 			{
 				var keys = QueueRedisKeys.of(TENANT, target, 2);
-				redis.opsForHash()
-						.putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "2", "applied_sequence", "0"));
-				List<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> entries = jdbc.query("SELECT id::text,queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING' ORDER BY queue_sequence", (rs, row) -> new org.springframework.data.redis.core.DefaultTypedTuple<>(rs.getString(1), rs.getDouble(2)), TENANT, target);
-				assertThat(redis.opsForZSet()
-						           .add(keys.waiting(), new java.util.LinkedHashSet<>(entries))).isEqualTo(WAITING);
+				redis.opsForHash().putAll(keys.metadata(),
+										  Map.of("initialized", "1", "epoch", "2", "applied_sequence", "0"));
+				List<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> entries = jdbc.query(
+						"SELECT id::text,queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING' ORDER BY queue_sequence",
+						(rs, row) -> new org.springframework.data.redis.core.DefaultTypedTuple<>(rs.getString(1),
+																								 rs.getDouble(2)),
+						TENANT, target);
+				assertThat(redis.opsForZSet().add(keys.waiting(), new java.util.LinkedHashSet<>(entries))).isEqualTo(
+						WAITING);
 				routes.add(signer.issue(TENANT, target, route, Instant.now().plusSeconds(600)));
 			}
 		}
@@ -241,7 +254,9 @@ class AdminRegistrationLoadIntegrationTest
 		for(int i = 0; i < 4; i++)
 		{
 			boolean admin = i == 1 || i == 2;
-			jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '120 seconds', clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", TENANT, targets.get(i));
+			jdbc.update(
+					"UPDATE target_guard SET health_valid_until=clock_timestamp()+interval '120 seconds', clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?",
+					TENANT, targets.get(i));
 			rounds.add(runRound(i, routes.get(i), visitors.get(i), admin));
 		}
 		var report = new LinkedHashMap<String, Object>();
@@ -298,9 +313,11 @@ class AdminRegistrationLoadIntegrationTest
 			java.util.concurrent.Future<List<Timed>> admin = withAdmin ? pool.submit(() ->
 																					 {
 																						 ready.countDown();
-																						 if(!start.await(10, TimeUnit.SECONDS))
+																						 if(!start.await(10,
+																										 TimeUnit.SECONDS))
 																						 {
-																							 throw new IllegalStateException("start timeout");
+																							 throw new IllegalStateException(
+																									 "start timeout");
 																						 }
 																						 var reads = new ArrayList<Timed>();
 																						 do
@@ -386,13 +403,19 @@ class AdminRegistrationLoadIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		List<String> database = jdbc.query("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=2 AND status='WAITING' ORDER BY queue_sequence", (rs, row) -> rs.getString(1), TENANT, target);
+		List<String> database = jdbc.query(
+				"SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=2 AND status='WAITING' ORDER BY queue_sequence",
+				(rs, row) -> rs.getString(1), TENANT, target);
 		assertThat(database).hasSize((int) (WAITING + accepted));
 		var redisItems = redis.opsForZSet().range(QueueRedisKeys.of(TENANT, target, 2).waiting(), 0, -1);
 		assertThat(redisItems).isNotNull();
 		assertThat(new ArrayList<>(redisItems)).containsExactlyElementsOf(database);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM (SELECT queue_sequence,row_number() OVER (ORDER BY queue_sequence) AS expected FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=2 AND status='WAITING') q WHERE queue_sequence<>expected", Long.class, TENANT, target)).isZero();
-		assertThat(jdbc.queryForObject("SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, TENANT, target)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM (SELECT queue_sequence,row_number() OVER (ORDER BY queue_sequence) AS expected FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=2 AND status='WAITING') q WHERE queue_sequence<>expected",
+				Long.class, TENANT, target)).isZero();
+		assertThat(jdbc.queryForObject(
+				"SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Boolean.class, TENANT, target)).isTrue();
 	}
 
 	/**
@@ -404,10 +427,11 @@ class AdminRegistrationLoadIntegrationTest
 	 */
 	private Visitor visitor(String route) throws Exception
 	{
-		var response = client.send(HttpRequest.newBuilder(uri(route, "/visitor")).GET()
-				                           .build(), HttpResponse.BodyHandlers.ofString());
+		var response = client.send(HttpRequest.newBuilder(uri(route, "/visitor")).GET().build(),
+								   HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
-		String visitor = cookie(response, "__Host-trafficgate-visitor="), csrf = cookie(response, "__Host-trafficgate-csrf=");
+		String visitor = cookie(response, "__Host-trafficgate-visitor="), csrf = cookie(response,
+																						"__Host-trafficgate-csrf=");
 		return new Visitor(visitor, csrf, json.readTree(response.body()).path("data").path("csrfToken").asText());
 	}
 
@@ -438,7 +462,7 @@ class AdminRegistrationLoadIntegrationTest
 																									visitor.visitor()
 																											+ "; "
 																											+ visitor.csrfCookie())
-				             .header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
+							 .header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -450,8 +474,8 @@ class AdminRegistrationLoadIntegrationTest
 	private Timed adminStatus() throws Exception
 	{
 		String query = String.join("&", targets.stream().map(target -> "targetId=" + target).toList());
-		var request = HttpRequest.newBuilder(URI.create(ORIGIN + "/api/v1/admin/queue-status?" + query))
-				.header("Authorization", "Bearer " + TOKEN).GET().build();
+		var request = HttpRequest.newBuilder(URI.create(ORIGIN + "/api/v1/admin/queue-status?" + query)).header(
+				"Authorization", "Bearer " + TOKEN).GET().build();
 		long start = System.nanoTime();
 		var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 		long end = System.nanoTime();
@@ -494,8 +518,8 @@ class AdminRegistrationLoadIntegrationTest
 	 */
 	private static Map<Integer, Long> statusCounts(List<Timed> rows)
 	{
-		return rows.stream()
-				.collect(java.util.stream.Collectors.groupingBy(Timed::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+		return rows.stream().collect(java.util.stream.Collectors.groupingBy(Timed::status, java.util.TreeMap::new,
+																			java.util.stream.Collectors.counting()));
 	}
 
 	/**
@@ -507,8 +531,8 @@ class AdminRegistrationLoadIntegrationTest
 	private static Map<String, Object> statistics(List<Timed> rows)
 	{
 		var values = rows.stream().map(row -> (row.end() - row.start()) / 1_000_000.0).sorted().toList();
-		return Map.of("samples", values.size(), "p50", values.get((values.size() - 1) / 2), "p95", values.get(
-				(int) Math.ceil(values.size() * .95) - 1), "max", values.get(values.size() - 1));
+		return Map.of("samples", values.size(), "p50", values.get((values.size() - 1) / 2), "p95",
+					  values.get((int) Math.ceil(values.size() * .95) - 1), "max", values.get(values.size() - 1));
 	}
 
 	/**
@@ -533,8 +557,8 @@ class AdminRegistrationLoadIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{
@@ -568,9 +592,7 @@ class AdminRegistrationLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-07
 	 */
-	private record Visitor(String visitor,
-						   String csrfCookie,
-						   String csrf)
+	private record Visitor(String visitor, String csrfCookie, String csrf)
 	{
 	}
 
@@ -583,9 +605,7 @@ class AdminRegistrationLoadIntegrationTest
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-07
 	 */
-	private record Timed(int status,
-						 long start,
-						 long end)
+	private record Timed(int status, long start, long end)
 	{
 	}
 }

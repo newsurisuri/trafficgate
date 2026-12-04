@@ -91,8 +91,8 @@ public class AdminRateLimiter
 			MessageDigest sha = MessageDigest.getInstance("SHA-256");
 			String tenantHash = HexFormat.of().formatHex(sha.digest(tenant.getBytes(StandardCharsets.UTF_8)));
 			String ipHash = HexFormat.of().formatHex(sha.digest(address.getBytes(StandardCharsets.UTF_8)));
-			Long result = redis.execute(SCRIPT, List.of(
-					"trafficgate:admin-rate:{" + tenantHash + "}:client:" + ipHash));
+			Long result = redis.execute(SCRIPT,
+										List.of("trafficgate:admin-rate:{" + tenantHash + "}:client:" + ipHash));
 			if(result == null)
 			{
 				throw new IllegalStateException("admin rate limit unavailable");

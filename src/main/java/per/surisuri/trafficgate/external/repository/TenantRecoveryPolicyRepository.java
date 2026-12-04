@@ -75,11 +75,15 @@ public class TenantRecoveryPolicyRepository implements TenantRecoveryPolicyPort
 	public Optional<TenantRecoveryPolicy> find(String tenant)
 	{
 		requireTenant(tenant);
-		return Optional.ofNullable(mapper.find(tenant)).map(row -> new TenantRecoveryPolicy(row.activatedAt()
-				                                                                                    .toInstant(),
-																							row.eventId() == null ? null
-																												  : new TenantRecoveryPolicy.Audit(UUID.fromString(row.eventId()), row.occurredAt()
-				                                                                                                          .toInstant(), ETenantRecoveryAuditActor.valueOf(row.actor()))));
+		return Optional.ofNullable(mapper.find(tenant)).map(
+				row -> new TenantRecoveryPolicy(row.activatedAt().toInstant(), row.eventId() == null ? null
+																									 : new TenantRecoveryPolicy.Audit(
+																											 UUID.fromString(
+																													 row.eventId()),
+																											 row.occurredAt()
+																													 .toInstant(),
+																											 ETenantRecoveryAuditActor.valueOf(
+																													 row.actor()))));
 	}
 
 	/**

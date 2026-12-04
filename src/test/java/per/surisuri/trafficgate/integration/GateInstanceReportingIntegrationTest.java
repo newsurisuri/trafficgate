@@ -67,7 +67,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.instance-report.expected-slots="})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.instance-report.expected-slots="})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class GateInstanceReportingIntegrationTest
@@ -95,8 +96,8 @@ class GateInstanceReportingIntegrationTest
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.admin.token-hash", () -> hash);
 	}
 
@@ -148,10 +149,10 @@ class GateInstanceReportingIntegrationTest
 	@Test
 	void emptyExpectedConfigurationIsExplicitlyUnconfigured() throws Exception
 	{
-		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.configured").value(false))
-				.andExpect(jsonPath("$.data.slots.length()").value(0))
-				.andExpect(jsonPath("$.data.unexpectedRecentReports").doesNotExist());
+		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN)).andExpect(
+				status().isOk()).andExpect(jsonPath("$.data.configured").value(false)).andExpect(
+				jsonPath("$.data.slots.length()").value(0)).andExpect(
+				jsonPath("$.data.unexpectedRecentReports").doesNotExist());
 	}
 
 	/**
@@ -168,14 +169,20 @@ class GateInstanceReportingIntegrationTest
 		{
 			for(var item : new Object[][]{{TENANT, recent}, {TENANT, old}, {TENANT, future}, {other, foreign}})
 			{
-				jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'test-version','blocked-recheck-v1',true,true)", item);
+				jdbc.update(
+						"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'test-version','blocked-recheck-v1',true,true)",
+						item);
 			}
-			jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '2 minutes' WHERE instance_id=?", old);
-			jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()+interval '2 minutes' WHERE instance_id=?", future);
+			jdbc.update(
+					"UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '2 minutes' WHERE instance_id=?",
+					old);
+			jdbc.update(
+					"UPDATE gate_instance_report SET last_seen_at=clock_timestamp()+interval '2 minutes' WHERE instance_id=?",
+					future);
 			mvc.perform(get(URL)).andExpect(status().isUnauthorized());
 			String body = mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-					.andExpect(jsonPath("$.data.truncated").value(false))
-					.andExpect(jsonPath("$.data.instances.length()").value(3)).andReturn().getResponse()
+					.andExpect(jsonPath("$.data.truncated").value(false)).andExpect(
+							jsonPath("$.data.instances.length()").value(3)).andReturn().getResponse()
 					.getContentAsString();
 			var tree = new tools.jackson.databind.ObjectMapper().readTree(body).path("data").path("instances");
 			for(var node : tree)
@@ -205,10 +212,11 @@ class GateInstanceReportingIntegrationTest
 	@Test
 	void limitsResultsAndSignalsThatMoreReportsExist() throws Exception
 	{
-		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',false,false FROM generate_series(1,51)", TENANT);
-		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.truncated").value(true))
-				.andExpect(jsonPath("$.data.instances.length()").value(50));
+		jdbc.update(
+				"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',false,false FROM generate_series(1,51)",
+				TENANT);
+		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.truncated").value(true)).andExpect(jsonPath("$.data.instances.length()").value(50));
 	}
 
 	/**
@@ -222,9 +230,15 @@ class GateInstanceReportingIntegrationTest
 		Instant start = Instant.parse("2026-01-01T00:00:00Z"), end = start.plusSeconds(3);
 		try
 		{
-			reports.publish(TENANT, new GateInstanceReport(id, "v1", "blocked-recheck-v1", false, true, start, null, null, true));
-			var first = jdbc.queryForObject("SELECT first_seen_at FROM gate_instance_report WHERE tenant_id=? AND instance_id=?", java.sql.Timestamp.class, TENANT, id);
-			reports.publish(TENANT, new GateInstanceReport(id, "v2", "blocked-recheck-v1", true, false, start, end, null, false));
+			reports.publish(TENANT,
+							new GateInstanceReport(id, "v1", "blocked-recheck-v1", false, true, start, null, null,
+												   true));
+			var first = jdbc.queryForObject(
+					"SELECT first_seen_at FROM gate_instance_report WHERE tenant_id=? AND instance_id=?",
+					java.sql.Timestamp.class, TENANT, id);
+			reports.publish(TENANT,
+							new GateInstanceReport(id, "v2", "blocked-recheck-v1", true, false, start, end, null,
+												   false));
 			var entry = reports.list(TENANT).get(0);
 			assertThat(entry.firstSeenAt()).isEqualTo(first.toInstant());
 			assertThat(entry.applicationVersion()).isEqualTo("v2");
@@ -237,9 +251,12 @@ class GateInstanceReportingIntegrationTest
 			assertThat(reports.list(TENANT)).filteredOn(item -> item.instanceId().equals(old)).singleElement()
 					.extracting("waitingLeasesEnabled").isNull();
 			TenantContext.set(foreign);
-			reports.publish(foreign, new GateInstanceReport(foreignId, "v1", "blocked-recheck-v1", false, false, null, null));
+			reports.publish(foreign,
+							new GateInstanceReport(foreignId, "v1", "blocked-recheck-v1", false, false, null, null));
 			TenantContext.set(TENANT);
-			jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '25 hours' WHERE instance_id IN (?,?)", old, foreignId);
+			jdbc.update(
+					"UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '25 hours' WHERE instance_id IN (?,?)",
+					old, foreignId);
 			reports.cleanup(TENANT);
 			assertThat(reports.list(TENANT)).extracting("instanceId").containsExactly(id);
 			TenantContext.set(foreign);
@@ -257,11 +274,15 @@ class GateInstanceReportingIntegrationTest
 	@Test
 	void cleanupRemovesAtMostOneHundredExpiredReportsPerPass()
 	{
-		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,last_seen_at) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours' FROM generate_series(1,101)", TENANT);
+		jdbc.update(
+				"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,last_seen_at) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours' FROM generate_series(1,101)",
+				TENANT);
 		reports.cleanup(TENANT);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=?", Integer.class, TENANT)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=?", Integer.class,
+									   TENANT)).isEqualTo(1);
 		reports.cleanup(TENANT);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=?", Integer.class, TENANT)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=?", Integer.class,
+									   TENANT)).isZero();
 	}
 
 	/**
@@ -273,7 +294,9 @@ class GateInstanceReportingIntegrationTest
 	void cleanupSkipsAReportLockedByAnotherTransaction() throws Exception
 	{
 		UUID locked = UUID.randomUUID(), free = UUID.randomUUID();
-		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,last_seen_at) VALUES (?,?,'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours'),(?,?,'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours')", TENANT, locked, TENANT, free);
+		jdbc.update(
+				"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,last_seen_at) VALUES (?,?,'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours'),(?,?,'test','blocked-recheck-v1',false,false,clock_timestamp()-interval '25 hours')",
+				TENANT, locked, TENANT, free);
 		var acquired = new java.util.concurrent.CountDownLatch(1);
 		var release = new java.util.concurrent.CountDownLatch(1);
 		var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -281,13 +304,17 @@ class GateInstanceReportingIntegrationTest
 		{
 			var task = executor.submit(() -> transactions.execute(status ->
 																  {
-																	  jdbc.queryForObject("SELECT instance_id FROM gate_instance_report WHERE tenant_id=? AND instance_id=? FOR UPDATE", UUID.class, TENANT, locked);
+																	  jdbc.queryForObject(
+																			  "SELECT instance_id FROM gate_instance_report WHERE tenant_id=? AND instance_id=? FOR UPDATE",
+																			  UUID.class, TENANT, locked);
 																	  acquired.countDown();
 																	  try
 																	  {
-																		  if(!release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+																		  if(!release.await(5,
+																							java.util.concurrent.TimeUnit.SECONDS))
 																		  {
-																			  throw new IllegalStateException("timed out");
+																			  throw new IllegalStateException(
+																					  "timed out");
 																		  }
 																	  }
 																	  catch(InterruptedException e)
@@ -299,7 +326,8 @@ class GateInstanceReportingIntegrationTest
 																  }));
 			assertThat(acquired.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 			reports.cleanup(TENANT);
-			assertThat(jdbc.queryForList("SELECT instance_id FROM gate_instance_report WHERE tenant_id=?", UUID.class, TENANT)).containsExactly(locked);
+			assertThat(jdbc.queryForList("SELECT instance_id FROM gate_instance_report WHERE tenant_id=?", UUID.class,
+										 TENANT)).containsExactly(locked);
 			release.countDown();
 			assertThat(task.get(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 			reports.cleanup(TENANT);

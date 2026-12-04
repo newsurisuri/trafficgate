@@ -47,10 +47,7 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInventoryConfigAuditRow(String eventId,
-										  long version,
-										  String slots,
-										  String actor,
+public record GateInventoryConfigAuditRow(String eventId, long version, String slots, String actor,
 										  Timestamp occurredAt)
 {
 }

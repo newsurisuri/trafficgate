@@ -42,13 +42,8 @@ import java.time.Instant;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-07
  */
-public record AdminSessionDeadlineStatus(String targetId,
-										 Instant observedAt,
-										 long currentEpoch,
-										 long currentSequence,
-										 boolean baselineReady,
-										 long activeCount,
-										 long missingDeadlineCount,
+public record AdminSessionDeadlineStatus(String targetId, Instant observedAt, long currentEpoch, long currentSequence,
+										 boolean baselineReady, long activeCount, long missingDeadlineCount,
 										 Instant latestActiveUntil)
 {
 }

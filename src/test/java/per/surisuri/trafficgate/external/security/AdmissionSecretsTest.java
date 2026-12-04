@@ -57,8 +57,10 @@ class AdmissionSecretsTest
 		String code = secrets.newCode();
 		String ciphertext = secrets.seal(code, "tenant", "target", 7, "entry");
 		assertThat(secrets.open(ciphertext, "tenant", "target", 7, "entry")).isEqualTo(code);
-		assertThatThrownBy(() -> secrets.open(ciphertext, "another", "target", 7, "entry")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> secrets.open(ciphertext, "tenant", "target", 8, "entry")).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> secrets.open(ciphertext, "another", "target", 7, "entry")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(() -> secrets.open(ciphertext, "tenant", "target", 8, "entry")).isInstanceOf(
+				IllegalStateException.class);
 		assertThat(secrets.seal(code, "tenant", "target", 7, "entry")).isNotEqualTo(ciphertext);
 	}
 
@@ -70,7 +72,9 @@ class AdmissionSecretsTest
 	{
 		var secrets = new AdmissionSecrets("");
 		assertThat(secrets.isAvailable()).isFalse();
-		assertThatThrownBy(() -> secrets.seal("code", "tenant", "target", 1, "entry")).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> new AdmissionSecrets("not-valid-base64!")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> secrets.seal("code", "tenant", "target", 1, "entry")).isInstanceOf(
+				IllegalStateException.class);
+		assertThatThrownBy(() -> new AdmissionSecrets("not-valid-base64!")).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 }

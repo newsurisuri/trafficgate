@@ -111,8 +111,8 @@ class TenantRecoveryBarrierIntegrationTest
 	 */
 	private String activate()
 	{
-		return jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, CAST(? AS uuid))", String.class, tenant, UUID.randomUUID()
-				.toString());
+		return jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, CAST(? AS uuid))", String.class, tenant,
+								   UUID.randomUUID().toString());
 	}
 
 	/**
@@ -120,7 +120,8 @@ class TenantRecoveryBarrierIntegrationTest
 	 */
 	private void legacyReset()
 	{
-		jdbc.update("UPDATE target_guard SET state='RECOVERING',epoch=epoch+1 WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update("UPDATE target_guard SET state='RECOVERING',epoch=epoch+1 WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 	}
 
 	/**
@@ -131,13 +132,17 @@ class TenantRecoveryBarrierIntegrationTest
 	{
 		assertThat(activate()).isEqualTo("ACTIVATED");
 		assertThat(activate()).isEqualTo("ALREADY_ACTIVE");
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=? AND actor='LOCAL_ADMIN'", Integer.class, tenant)).isEqualTo(1);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=? AND actor='LOCAL_ADMIN'",
+				Integer.class, tenant)).isEqualTo(1);
 		assertThatThrownBy(this::legacyReset).isInstanceOf(DataIntegrityViolationException.class);
 		String later = UUID.randomUUID().toString();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, later);
 		try
 		{
-			assertThatThrownBy(() -> jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?", tenant, later)).isInstanceOf(DataIntegrityViolationException.class);
+			assertThatThrownBy(
+					() -> jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?",
+									  tenant, later)).isInstanceOf(DataIntegrityViolationException.class);
 		}
 		finally
 		{
@@ -153,7 +158,8 @@ class TenantRecoveryBarrierIntegrationTest
 	{
 		legacyReset();
 		assertThat(activate()).isEqualTo("RECOVERY_IN_PROGRESS");
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?", Integer.class, tenant)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?",
+									   Integer.class, tenant)).isZero();
 	}
 
 	/**
@@ -162,7 +168,9 @@ class TenantRecoveryBarrierIntegrationTest
 	@Test
 	void clockBlockedRecoveryPreventsActivation()
 	{
-		jdbc.update("UPDATE target_guard SET state='TIME_BLOCKED', clock_previous_state='RECOVERING', clock_blocked_at=clock_timestamp(), clock_incident_id=? WHERE tenant_id=? AND target_id=?", UUID.randomUUID(), tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET state='TIME_BLOCKED', clock_previous_state='RECOVERING', clock_blocked_at=clock_timestamp(), clock_incident_id=? WHERE tenant_id=? AND target_id=?",
+				UUID.randomUUID(), tenant, target);
 		assertThat(activate()).isEqualTo("RECOVERY_IN_PROGRESS");
 	}
 
@@ -174,12 +182,14 @@ class TenantRecoveryBarrierIntegrationTest
 	{
 		assertThatThrownBy(() -> transactions.execute(status ->
 													  {
-														  jdbc.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+														  jdbc.execute(
+																  "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
 														  return activate();
 													  })).isInstanceOf(DataIntegrityViolationException.class);
 		assertThatThrownBy(() -> transactions.execute(status ->
 													  {
-														  jdbc.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+														  jdbc.execute(
+																  "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
 														  legacyReset();
 														  return null;
 													  })).isInstanceOf(DataIntegrityViolationException.class);
@@ -196,8 +206,10 @@ class TenantRecoveryBarrierIntegrationTest
 											  assertThat(activate()).isEqualTo("ACTIVATED");
 											  status.setRollbackOnly();
 										  });
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class, tenant)).isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?", Integer.class, tenant)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class,
+									   tenant)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?",
+									   Integer.class, tenant)).isZero();
 		legacyReset();
 	}
 
@@ -209,7 +221,8 @@ class TenantRecoveryBarrierIntegrationTest
 	{
 		assertThat(activate()).isEqualTo("ACTIVATED");
 		jdbc.update("UPDATE target_guard SET state='REDIS_BLOCKED' WHERE tenant_id=? AND target_id=?", tenant, target);
-		assertThat(jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?", tenant, target)).isEqualTo(1);
+		assertThat(jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?", tenant,
+							   target)).isEqualTo(1);
 	}
 
 	/**
@@ -233,7 +246,8 @@ class TenantRecoveryBarrierIntegrationTest
 																			{
 																				if(!commit.await(5, TimeUnit.SECONDS))
 																				{
-																					throw new IllegalStateException("timed out");
+																					throw new IllegalStateException(
+																							"timed out");
 																				}
 																			}
 																			catch(InterruptedException e)
@@ -252,8 +266,11 @@ class TenantRecoveryBarrierIntegrationTest
 			assertThatThrownBy(() -> reset.get(200, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
 			commit.countDown();
 			assertThat(activation.get(5, TimeUnit.SECONDS)).isEqualTo("ACTIVATED");
-			assertThatThrownBy(() -> reset.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(DataIntegrityViolationException.class);
-			assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(1L);
+			assertThatThrownBy(() -> reset.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(
+					DataIntegrityViolationException.class);
+			assertThat(
+					jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										tenant, target)).isEqualTo(1L);
 		}
 		finally
 		{
@@ -283,7 +300,8 @@ class TenantRecoveryBarrierIntegrationTest
 																	   {
 																		   if(!commit.await(5, TimeUnit.SECONDS))
 																		   {
-																			   throw new IllegalStateException("timed out");
+																			   throw new IllegalStateException(
+																					   "timed out");
 																		   }
 																	   }
 																	   catch(InterruptedException e)
@@ -323,13 +341,16 @@ class TenantRecoveryBarrierIntegrationTest
 		{
 			var recovery = executor.submit(() -> transactions.execute(status ->
 																	  {
-																		  jdbc.update("UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?", tenant, target);
+																		  jdbc.update(
+																				  "UPDATE target_guard SET state='RECOVERING' WHERE tenant_id=? AND target_id=?",
+																				  tenant, target);
 																		  changed.countDown();
 																		  try
 																		  {
 																			  if(!commit.await(5, TimeUnit.SECONDS))
 																			  {
-																				  throw new IllegalStateException("timed out");
+																				  throw new IllegalStateException(
+																						  "timed out");
 																			  }
 																		  }
 																		  catch(InterruptedException e)

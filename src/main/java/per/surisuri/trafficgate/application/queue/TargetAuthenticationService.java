@@ -92,8 +92,8 @@ public class TargetAuthenticationService
 	{
 		String tenant = TenantContext.requireTenantId();
 		state.share(tenant, target).orElseThrow(TargetAuthenticationException::new);
-		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId)
-				.orElseThrow(TargetAuthenticationException::new);
+		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId).orElseThrow(
+				TargetAuthenticationException::new);
 		if(!secrets.matches(expected, secret))
 		{
 			throw new TargetAuthenticationException();

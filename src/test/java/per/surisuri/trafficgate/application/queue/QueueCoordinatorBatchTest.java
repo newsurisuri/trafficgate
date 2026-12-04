@@ -119,7 +119,8 @@ class QueueCoordinatorBatchTest
 		when(projection.head("tenant", "target", 1, 100)).thenReturn(Optional.empty());
 		when(state.visitorStatuses("tenant", "target", 1, visitors)).thenReturn(rows);
 		when(state.recentPromotionAges("tenant", "target", 1)).thenReturn(List.of(5000L, 15000L, 25000L));
-		when(state.etaSnapshot("tenant", "target", 1, 10)).thenReturn(new QueueEtaSnapshot(10, 0, 0, List.of(), java.time.Instant.now()));
+		when(state.etaSnapshot("tenant", "target", 1, 10)).thenReturn(
+				new QueueEtaSnapshot(10, 0, 0, List.of(), java.time.Instant.now()));
 		when(state.isHealthy("tenant", "target", 1)).thenReturn(true);
 
 		var result = service.statuses("target", visitors);
@@ -142,15 +143,15 @@ class QueueCoordinatorBatchTest
 		var service = new QueueCoordinator(state, projection);
 		var blocked = new QueueGuard(ETargetGuardState.REDIS_BLOCKED, 1, 10, 100, false, 0, 0, 0, false);
 		when(state.share("tenant", "target")).thenReturn(Optional.of(blocked));
-		assertThatThrownBy(() -> service.statuses("target", List.of("visitor"))).isInstanceOf(TargetHealthUnavailableException.class)
-				.hasMessage("target health is unavailable");
+		assertThatThrownBy(() -> service.statuses("target", List.of("visitor"))).isInstanceOf(
+				TargetHealthUnavailableException.class).hasMessage("target health is unavailable");
 		var running = new QueueGuard(ETargetGuardState.RUNNING, 1, 10, 100, false, 0, 0, 0, true);
 		when(state.share("tenant", "target")).thenReturn(Optional.of(running));
 		when(projection.head("tenant", "target", 1, 0)).thenReturn(Optional.empty());
 		when(state.visitorStatuses("tenant", "target", 1, List.of("visitor"))).thenReturn(List.of());
 		when(state.isHealthy("tenant", "target", 1)).thenReturn(false);
-		assertThatThrownBy(() -> service.statuses("target", List.of("visitor"))).isInstanceOf(TargetHealthUnavailableException.class)
-				.hasMessage("target health expired");
+		assertThatThrownBy(() -> service.statuses("target", List.of("visitor"))).isInstanceOf(
+				TargetHealthUnavailableException.class).hasMessage("target health expired");
 	}
 
 	/**
@@ -167,7 +168,8 @@ class QueueCoordinatorBatchTest
 		when(projection.head("tenant", "target", 1, 100)).thenReturn(Optional.empty());
 		when(state.waitingHead("tenant", "target", 1)).thenReturn(Optional.of(databaseHead));
 
-		assertThatThrownBy(() -> service.register("target", "later-visitor")).isInstanceOf(QueueProjectionInconsistentException.class);
+		assertThatThrownBy(() -> service.register("target", "later-visitor")).isInstanceOf(
+				QueueProjectionInconsistentException.class);
 		verify(recovery).blockRedis("target", 1);
 		verify(state, never()).register(anyString(), anyString(), anyString(), any());
 	}

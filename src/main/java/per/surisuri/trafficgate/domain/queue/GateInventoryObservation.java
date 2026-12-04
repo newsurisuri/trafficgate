@@ -42,14 +42,8 @@ import java.time.Instant;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInventoryObservation(String slot,
-									   long totalReports,
-									   long recentReports,
-									   long recentPreserveDisabled,
-									   long recentWorkerConfigured,
-									   Instant lastSeenAt,
-									   long unexpectedRecentReports,
-									   long recentWaitingLeasesDisabled,
-									   long recentWaitingLeasesUnknown)
+public record GateInventoryObservation(String slot, long totalReports, long recentReports, long recentPreserveDisabled,
+									   long recentWorkerConfigured, Instant lastSeenAt, long unexpectedRecentReports,
+									   long recentWaitingLeasesDisabled, long recentWaitingLeasesUnknown)
 {
 }

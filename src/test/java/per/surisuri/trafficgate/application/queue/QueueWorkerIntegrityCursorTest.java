@@ -111,10 +111,16 @@ class QueueWorkerIntegrityCursorTest
 														 }
 														 return List.of("slow-target");
 													 });
-		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("slow-target", new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false)));
+		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("slow-target",
+																									   new RecoverySnapshot(
+																											   ETargetGuardState.REDIS_BLOCKED,
+																											   1, null,
+																											   false),
+																									   false)));
 		when(recovery.completeIntegrityScanCursor(anyString(), anyString())).thenReturn(false);
 		when(recovery.completeIntegrityScanCursor(eq(ownerB), eq("takeover-cursor"))).thenReturn(true);
-		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1, true);
+		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1,
+								 true);
 		TenantContext.set("cursor-tenant");
 
 		var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -151,9 +157,21 @@ class QueueWorkerIntegrityCursorTest
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.claimIntegrityScanCursor(anyString(), anyInt())).thenReturn(Optional.of(""));
 		when(recovery.targetPage("", 16)).thenReturn(List.of("broken-target", "healthy-target"));
-		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("broken-target", new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false), new QueueWorkerSnapshot("healthy-target", new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false)));
+		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("broken-target",
+																									   new RecoverySnapshot(
+																											   ETargetGuardState.REDIS_BLOCKED,
+																											   1, null,
+																											   false),
+																									   false),
+																			   new QueueWorkerSnapshot("healthy-target",
+																									   new RecoverySnapshot(
+																											   ETargetGuardState.REDIS_BLOCKED,
+																											   1, null,
+																											   false),
+																									   false)));
 		when(recovery.reconcileRedisBlock("broken-target", 1)).thenThrow(new IllegalStateException("forced failure"));
-		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1, true);
+		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1,
+								 true);
 		TenantContext.set("cursor-tenant");
 
 		Throwable failure = catchThrowable(() -> invokePage("exception-owner"));
@@ -161,7 +179,7 @@ class QueueWorkerIntegrityCursorTest
 		var targetsMethod = failure.getClass().getDeclaredMethod("targets");
 		targetsMethod.setAccessible(true);
 		assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString)
-				           .toList()).containsExactly("broken-target");
+						   .toList()).containsExactly("broken-target");
 		verify(recovery, never()).completeIntegrityScanCursor(anyString(), anyString());
 		verify(recovery, never()).reconcileRedisBlock("healthy-target", 1);
 		verify(recovery).releaseIntegrityScanCursor(anyString());
@@ -184,8 +202,11 @@ class QueueWorkerIntegrityCursorTest
 		}
 		when(recovery.targetPage("", 16)).thenReturn(targetIds);
 		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(targetIds.stream()
-				                                                               .map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false))
-				                                                               .toList());
+																			   .map(target -> new QueueWorkerSnapshot(
+																					   target, new RecoverySnapshot(
+																					   ETargetGuardState.REDIS_BLOCKED,
+																					   1, null, false), false))
+																			   .toList());
 		var brokenStarted = new CountDownLatch(1);
 		var started = new CountDownLatch(1);
 		var releaseBroken = new CountDownLatch(1);
@@ -193,11 +214,14 @@ class QueueWorkerIntegrityCursorTest
 		when(recovery.reconcileRedisBlock("broken-target", 1)).thenAnswer(call ->
 																		  {
 																			  brokenStarted.countDown();
-																			  if(!releaseBroken.await(5, TimeUnit.SECONDS))
+																			  if(!releaseBroken.await(5,
+																									  TimeUnit.SECONDS))
 																			  {
-																				  throw new IllegalStateException("parallel task timed out");
+																				  throw new IllegalStateException(
+																						  "parallel task timed out");
 																			  }
-																			  throw new IllegalStateException("forced parallel failure");
+																			  throw new IllegalStateException(
+																					  "forced parallel failure");
 																		  });
 		when(recovery.reconcileRedisBlock("started-target", 1)).thenAnswer(call ->
 																		   {
@@ -209,7 +233,9 @@ class QueueWorkerIntegrityCursorTest
 																			   catch(InterruptedException exception)
 																			   {
 																				   Thread.currentThread().interrupt();
-																				   throw new IllegalStateException("started target was cancelled", exception);
+																				   throw new IllegalStateException(
+																						   "started target was cancelled",
+																						   exception);
 																			   }
 																			   return false;
 																		   });
@@ -222,7 +248,8 @@ class QueueWorkerIntegrityCursorTest
 																		 return false;
 																	 });
 		}
-		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2, true);
+		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2,
+								 true);
 		TenantContext.set("cursor-tenant");
 		var invocation = Executors.newSingleThreadExecutor();
 		try
@@ -238,7 +265,7 @@ class QueueWorkerIntegrityCursorTest
 			var targetsMethod = failure.getClass().getDeclaredMethod("targets");
 			targetsMethod.setAccessible(true);
 			assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString)
-					           .toList()).containsExactlyInAnyOrder("broken-target", "started-target");
+							   .toList()).containsExactlyInAnyOrder("broken-target", "started-target");
 			assertThat(queuedStarted.getCount()).isEqualTo(8);
 			verify(recovery, never()).completeIntegrityScanCursor(anyString(), anyString());
 			verify(recovery).releaseIntegrityScanCursor(anyString());
@@ -261,9 +288,15 @@ class QueueWorkerIntegrityCursorTest
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.claimIntegrityScanCursor(anyString(), anyInt())).thenReturn(Optional.of(""));
 		when(recovery.targetPage("", 16)).thenReturn(List.of("ok-target"));
-		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("ok-target", new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false)));
+		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(List.of(new QueueWorkerSnapshot("ok-target",
+																									   new RecoverySnapshot(
+																											   ETargetGuardState.REDIS_BLOCKED,
+																											   1, null,
+																											   false),
+																									   false)));
 		when(recovery.completeIntegrityScanCursor(anyString(), eq(""))).thenReturn(false);
-		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1, true);
+		worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1,
+								 true);
 		TenantContext.set("cursor-tenant");
 
 		assertThatThrownBy(() -> invokePage("commit-owner")).isInstanceOf(IllegalStateException.class);

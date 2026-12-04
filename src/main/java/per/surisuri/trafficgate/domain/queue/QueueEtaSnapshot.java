@@ -51,10 +51,7 @@ import java.util.List;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-public record QueueEtaSnapshot(int capacity,
-							   long reservedCount,
-							   long activeCount,
-							   List<Instant> activeUntil,
+public record QueueEtaSnapshot(int capacity, long reservedCount, long activeCount, List<Instant> activeUntil,
 							   Instant observedAt)
 {
 	/**

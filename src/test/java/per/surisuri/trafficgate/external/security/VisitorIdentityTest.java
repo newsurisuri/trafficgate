@@ -60,6 +60,7 @@ class VisitorIdentityTest
 		assertThat(identity.identify(cookie, "tenant-b", "target-a")).isNotEqualTo(visitor);
 		assertThat(identity.identify(cookie, "tenant-a", "target-b")).isNotEqualTo(visitor);
 		assertThat(visitor).doesNotContain(cookie);
-		assertThatThrownBy(() -> identity.identify("invalid", "tenant-a", "target-a")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> identity.identify("invalid", "tenant-a", "target-a")).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 }

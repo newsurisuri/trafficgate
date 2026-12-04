@@ -104,7 +104,8 @@ class QueueRegistrationTurnstileTest
 		Thread.currentThread().interrupt();
 		try
 		{
-			assertThatThrownBy(() -> turnstile.executeWithTurn("tenant", "target", () -> 1)).isInstanceOf(QueueRegistrationBusyException.class);
+			assertThatThrownBy(() -> turnstile.executeWithTurn("tenant", "target", () -> 1)).isInstanceOf(
+					QueueRegistrationBusyException.class);
 			assertThat(Thread.currentThread().isInterrupted()).isTrue();
 		}
 		finally
@@ -135,7 +136,8 @@ class QueueRegistrationTurnstileTest
 				return 1;
 			}));
 			assertThat(entered.await(1, TimeUnit.SECONDS)).isTrue();
-			assertThatThrownBy(() -> turnstile.executeWithTurn("tenant", "target", () -> 2)).isInstanceOf(QueueRegistrationBusyException.class);
+			assertThatThrownBy(() -> turnstile.executeWithTurn("tenant", "target", () -> 2)).isInstanceOf(
+					QueueRegistrationBusyException.class);
 			release.countDown();
 			assertThat(first.get(1, TimeUnit.SECONDS)).isEqualTo(1);
 			assertThatThrownBy(() -> turnstile.executeWithTurn("tenant", "target", () ->

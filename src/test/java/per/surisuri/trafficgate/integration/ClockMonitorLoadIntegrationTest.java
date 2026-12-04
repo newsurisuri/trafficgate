@@ -75,7 +75,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=5"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.worker.tenants=",
+																				   "trafficgate.worker.auto-promote=false",
+																				   "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+																				   "spring.datasource.hikari.minimum-idle=0",
+																				   "spring.datasource.hikari.maximum-pool-size=5"})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_LOAD_TESTS", matches = "true")
@@ -114,11 +118,11 @@ class ClockMonitorLoadIntegrationTest
 	@DynamicPropertySource
 	static void localDependencies(DynamicPropertyRegistry registry)
 	{
-		String url = System.getenv()
-				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String url = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL",
+												  "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
-		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+")
-				|| !redisHost.equals("127.0.0.1"))
+		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redisHost.equals(
+				"127.0.0.1"))
 		{
 			throw new IllegalStateException("clock load tests require local dependencies");
 		}
@@ -174,9 +178,8 @@ class ClockMonitorLoadIntegrationTest
 			var output = java.nio.file.Path.of("build/reports/trafficgate-clock-load/latest.json");
 			java.nio.file.Files.createDirectories(output.getParent());
 			java.nio.file.Files.writeString(output, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
-			java.nio.file.Files.writeString(output.resolveSibling(
-					"run-" + TARGETS + "-" + UUID.randomUUID() + ".json"), json.writerWithDefaultPrettyPrinter()
-					                                .writeValueAsString(report));
+			java.nio.file.Files.writeString(output.resolveSibling("run-" + TARGETS + "-" + UUID.randomUUID() + ".json"),
+											json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
 			System.out.println("CLOCK_LOAD " + json.writeValueAsString(report));
 		}
 		finally
@@ -243,37 +246,44 @@ class ClockMonitorLoadIntegrationTest
 		{
 			targets.add("target-" + String.format(java.util.Locale.ROOT, "%06d", i));
 		}
-		jdbc.batchUpdate("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,10)", targets, 100, (statement, target) ->
-		{
-			statement.setString(1, TENANT);
-			statement.setString(2, target);
-		});
+		jdbc.batchUpdate("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,10)", targets, 100,
+						 (statement, target) ->
+						 {
+							 statement.setString(1, TENANT);
+							 statement.setString(2, target);
+						 });
 		int activeCount = Math.min(TARGETS - 1, TARGETS * ACTIVE_PERCENT / 100);
 		List<String> activeTargets = targets.subList(1, 1 + activeCount);
-		jdbc.batchUpdate("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'visitor','ACTIVE',1,1,clock_timestamp()+interval '5 minutes')", activeTargets, 100, (statement, target) ->
-		{
-			statement.setObject(1, UUID.randomUUID());
-			statement.setString(2, TENANT);
-			statement.setString(3, target);
-		});
+		jdbc.batchUpdate(
+				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'visitor','ACTIVE',1,1,clock_timestamp()+interval '5 minutes')",
+				activeTargets, 100, (statement, target) ->
+				{
+					statement.setObject(1, UUID.randomUUID());
+					statement.setString(2, TENANT);
+					statement.setString(3, target);
+				});
 		if(WAITING)
 		{
-			jdbc.batchUpdate("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'waiting','WAITING',2,1)", activeTargets, 100, (statement, target) ->
-			{
-				statement.setObject(1, UUID.randomUUID());
-				statement.setString(2, TENANT);
-				statement.setString(3, target);
-			});
+			jdbc.batchUpdate(
+					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES (?,?,?,'waiting','WAITING',2,1)",
+					activeTargets, 100, (statement, target) ->
+					{
+						statement.setObject(1, UUID.randomUUID());
+						statement.setString(2, TENANT);
+						statement.setString(3, target);
+					});
 		}
-		jdbc.batchUpdate("UPDATE target_guard SET capacity=?,next_queue_sequence=?,next_operation_sequence=?,applied_sequence=? WHERE tenant_id=? AND target_id=?", activeTargets, 100, (statement, target) ->
-		{
-			statement.setInt(1, WAITING ? 1 : 10);
-			statement.setInt(2, WAITING ? 2 : 1);
-			statement.setInt(3, WAITING ? 3 : 2);
-			statement.setInt(4, WAITING ? 3 : 2);
-			statement.setString(5, TENANT);
-			statement.setString(6, target);
-		});
+		jdbc.batchUpdate(
+				"UPDATE target_guard SET capacity=?,next_queue_sequence=?,next_operation_sequence=?,applied_sequence=? WHERE tenant_id=? AND target_id=?",
+				activeTargets, 100, (statement, target) ->
+				{
+					statement.setInt(1, WAITING ? 1 : 10);
+					statement.setInt(2, WAITING ? 2 : 1);
+					statement.setInt(3, WAITING ? 3 : 2);
+					statement.setInt(4, WAITING ? 3 : 2);
+					statement.setString(5, TENANT);
+					statement.setString(6, target);
+				});
 		Map<String, UUID> waitingIds = new java.util.HashMap<>();
 		if(WAITING)
 		{
@@ -287,9 +297,8 @@ class ClockMonitorLoadIntegrationTest
 			String target = targets.get(i);
 			QueueRedisKeys keys = QueueRedisKeys.of(TENANT, target, 1);
 			redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence",
-															  i > 0 && i <= activeCount ? (WAITING ? "3" : "2")
-																						: "0", "recovery_id", UUID.randomUUID()
-					                                                  .toString()));
+															  i > 0 && i <= activeCount ? (WAITING ? "3" : "2") : "0",
+															  "recovery_id", UUID.randomUUID().toString()));
 			if(waitingIds.containsKey(target))
 			{
 				redis.opsForZSet().add(keys.waiting(), waitingIds.get(target).toString(), 2);
@@ -297,17 +306,24 @@ class ClockMonitorLoadIntegrationTest
 		}
 		report.put("active_targets", activeCount);
 		AtomicBoolean running = new AtomicBoolean(true);
-		List<Long> firstPasses = Collections.synchronizedList(new ArrayList<>()), secondPasses = Collections.synchronizedList(new ArrayList<>());
+		List<Long> firstPasses = Collections.synchronizedList(
+				new ArrayList<>()), secondPasses = Collections.synchronizedList(new ArrayList<>());
 		List<String> workerErrors = Collections.synchronizedList(new ArrayList<>());
 		var executor = Executors.newFixedThreadPool(2);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.worker.tenants=", "--trafficgate.worker.auto-promote="
-						+ WAITING, "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=5");
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run("--trafficgate.worker.tenants=",
+											 "--trafficgate.worker.auto-promote=" + WAITING,
+											 "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+											 "--spring.datasource.hikari.minimum-idle=0",
+											 "--spring.datasource.hikari.maximum-pool-size=5");
 			Connection lock = dataSource.getConnection())
 		{
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?", TENANT);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?",
+					TENANT);
 			lock.setAutoCommit(false);
-			try(var statement = lock.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
+			try(var statement = lock.prepareStatement(
+					"SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
 			{
 				statement.setString(1, TENANT);
 				statement.setString(2, FIRST);
@@ -336,7 +352,9 @@ class ClockMonitorLoadIntegrationTest
 				}
 				if(!incidentInjected && elapsed >= 10000)
 				{
-					jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", TENANT, FIRST);
+					jdbc.update(
+							"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+							TENANT, FIRST);
 					incidentInjected = true;
 				}
 				Map<String, Object> sample = jdbc.queryForMap("SELECT clock_timestamp() AS db_now, "
@@ -345,7 +363,8 @@ class ClockMonitorLoadIntegrationTest
 																	  + "count(*) FILTER (WHERE epoch != 1 AND target_id != ?) AS other_epoch_changed, "
 																	  + "count(*) FILTER (WHERE state='RUNNING' AND target_id != ? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp() OR clock_timestamp() NOT BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds')) AS unhealthy, "
 																	  + "COALESCE(max(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000) FILTER (WHERE state='RUNNING' AND target_id != ?),0)::bigint AS max_gap "
-																	  + "FROM target_guard WHERE tenant_id=?", FIRST, FIRST, FIRST, FIRST, FIRST, TENANT);
+																	  + "FROM target_guard WHERE tenant_id=?", FIRST,
+															  FIRST, FIRST, FIRST, FIRST, TENANT);
 				Instant dbTime = ((Timestamp) sample.get("db_now")).toInstant(), hostTime = Instant.now();
 				long currentElapsed = elapsed(started);
 				if(previousDb != null)
@@ -354,19 +373,23 @@ class ClockMonitorLoadIntegrationTest
 							.toMillis(), hostGap = Duration.between(previousHost, hostTime).toMillis();
 					if(PresenceLoadClock.hasDiscontinuity(elapsedGap, dbGap, hostGap))
 					{
-						clockEvents.add(Map.of("elapsed_gap_ms", elapsedGap, "db_gap_ms", dbGap, "host_gap_ms", hostGap));
+						clockEvents.add(
+								Map.of("elapsed_gap_ms", elapsedGap, "db_gap_ms", dbGap, "host_gap_ms", hostGap));
 					}
 				}
 				previousDb = dbTime;
 				previousHost = hostTime;
 				previousElapsed = currentElapsed;
 				maxOtherBlocked = Math.max(maxOtherBlocked, ((Number) sample.get("other_blocked")).intValue());
-				maxOtherNotRunning = Math.max(maxOtherNotRunning, ((Number) sample.get("other_not_running")).intValue());
-				maxOtherEpochChanged = Math.max(maxOtherEpochChanged, ((Number) sample.get("other_epoch_changed")).intValue());
+				maxOtherNotRunning = Math.max(maxOtherNotRunning, ((Number) sample.get(
+						"other_not_running")).intValue());
+				maxOtherEpochChanged = Math.max(maxOtherEpochChanged, ((Number) sample.get(
+						"other_epoch_changed")).intValue());
 				maxUnhealthy = Math.max(maxUnhealthy, ((Number) sample.get("unhealthy")).intValue());
 				maxRunningGapMs = Math.max(maxRunningGapMs, ((Number) sample.get("max_gap")).longValue());
-				if(incidentInjected && !incidentObserved
-						&& "TIME_BLOCKED".equals(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, TENANT, FIRST)))
+				if(incidentInjected && !incidentObserved && "TIME_BLOCKED".equals(
+						jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+											String.class, TENANT, FIRST)))
 				{
 					incidentObserved = true;
 					incidentObservedMs = currentElapsed;
@@ -390,9 +413,13 @@ class ClockMonitorLoadIntegrationTest
 			running.set(false);
 			executor.shutdown();
 			assertThat(executor.awaitTermination(20, TimeUnit.SECONDS)).isTrue();
-			int finalOtherBlocked = jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND target_id != ? AND state='TIME_BLOCKED'", Integer.class, TENANT, FIRST);
-			int finalActive = jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='ACTIVE'", Integer.class, TENANT);
-			int finalWaiting = jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='WAITING'", Integer.class, TENANT);
+			int finalOtherBlocked = jdbc.queryForObject(
+					"SELECT count(*) FROM target_guard WHERE tenant_id=? AND target_id != ? AND state='TIME_BLOCKED'",
+					Integer.class, TENANT, FIRST);
+			int finalActive = jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='ACTIVE'", Integer.class, TENANT);
+			int finalWaiting = jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='WAITING'", Integer.class, TENANT);
 			report.put("phase", "assertions");
 			report.put("samples", samples);
 			report.put("clock_discontinuities", clockEvents);

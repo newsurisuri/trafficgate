@@ -159,8 +159,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 		}
 		if(authSeconds < 2 || authSeconds > 30 || pingSeconds < 1 || pingSeconds > 120 || pongSeconds <= pingSeconds
 				|| pongSeconds > 600 || verifySeconds < 1 || verifySeconds > 60 || checkMillis < 50
-				|| checkMillis > 10000
-				|| checkMillis > Math.min(authSeconds, Math.min(pingSeconds, verifySeconds)) * 1000)
+				|| checkMillis > 10000 || checkMillis > Math.min(authSeconds, Math.min(pingSeconds, verifySeconds))
+				* 1000)
 		{
 			throw new IllegalArgumentException("invalid presence timing");
 		}
@@ -174,8 +174,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 		this.pongNanos = TimeUnit.SECONDS.toNanos(pongSeconds);
 		this.verifyNanos = TimeUnit.SECONDS.toNanos(verifySeconds);
 		this.leaseSeconds = Math.max(pongSeconds, verifySeconds) + (checkMillis + 999) / 1000 + 5;
-		this.maxValidationAgeNanos = Math.min(
-				verifyNanos + TimeUnit.SECONDS.toNanos(10), TimeUnit.SECONDS.toNanos(leaseSeconds - 1L));
+		this.maxValidationAgeNanos = Math.min(verifyNanos + TimeUnit.SECONDS.toNanos(10),
+											  TimeUnit.SECONDS.toNanos(leaseSeconds - 1L));
 	}
 
 	/**
@@ -226,16 +226,17 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 			}
 			if(peer.admissionId == null)
 			{
-				if(System.nanoTime() - peer.createdAt > authNanos || body.size() != 2
-						|| !"AUTH".equals(body.path("type").asText()) || !body.path("credential").isTextual())
+				if(System.nanoTime() - peer.createdAt > authNanos || body.size() != 2 || !"AUTH".equals(
+						body.path("type").asText()) || !body.path("credential").isTextual())
 				{
 					remove(session.getId(), CloseStatus.POLICY_VIOLATION);
 					return;
 				}
-				var claims = credentials.verify(body.path("credential")
-						                                .asText(), peer.connection.route(), peer.connection.origin());
+				var claims = credentials.verify(body.path("credential").asText(), peer.connection.route(),
+												peer.connection.origin());
 				TenantContext.set(peer.connection.route().tenantId());
-				admissions.open(peer.connection.route(), claims.admissionId(), claims.epoch(), peer.connectionId, leaseSeconds);
+				admissions.open(peer.connection.route(), claims.admissionId(), claims.epoch(), peer.connectionId,
+								leaseSeconds);
 				peer.epoch = claims.epoch();
 				peer.admissionId = claims.admissionId();
 				peer.lastValidation = System.nanoTime();
@@ -346,7 +347,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 					TenantContext.set(peer.connection.route().tenantId());
 					try
 					{
-						admissions.renew(peer.connection.route(), peer.admissionId, peer.epoch, peer.connectionId, leaseSeconds);
+						admissions.renew(peer.connection.route(), peer.admissionId, peer.epoch, peer.connectionId,
+										 leaseSeconds);
 						peer.lastValidation = System.nanoTime();
 					}
 					catch(QueueSynchronizationPendingException |
@@ -368,8 +370,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(Exception exception)
 			{
-				LOG.warn("Presence validation failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName(), failureCategory(exception));
+				LOG.warn("Presence validation failed: eventId={}, failureType={}, category={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName(), failureCategory(exception));
 				remove(peer.session.getId(), CloseStatus.SERVER_ERROR);
 			}
 			finally
@@ -391,8 +393,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 		if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(5))
 				&& lastAuthenticationFailureWarning.compareAndSet(previous, now))
 		{
-			LOG.warn("Presence authentication failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName(), failureCategory(exception));
+			LOG.warn("Presence authentication failed: eventId={}, failureType={}, category={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName(), failureCategory(exception));
 		}
 	}
 
@@ -455,8 +457,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(RuntimeException exception)
 			{
-				LOG.warn("Presence connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName());
+				LOG.warn("Presence connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName());
 			}
 			finally
 			{

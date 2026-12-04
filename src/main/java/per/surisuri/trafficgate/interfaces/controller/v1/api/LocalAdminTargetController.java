@@ -87,8 +87,8 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	public ResponseEntity<ApiResult<List<AdminTargetService.TargetView>>> list()
 	{
 		var result = service.listForDisplay();
-		return ResponseEntity.ok().header("X-TrafficGate-Targets-Truncated", Boolean.toString(result.truncated()))
-				.body(ApiResult.success(result.targets()));
+		return ResponseEntity.ok().header("X-TrafficGate-Targets-Truncated", Boolean.toString(result.truncated())).body(
+				ApiResult.success(result.targets()));
 	}
 
 	/**
@@ -101,7 +101,14 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	@PostMapping
 	public ApiResult<AdminTargetService.Created> create(@RequestBody CreateRequest request)
 	{
-		return ApiResult.success(service.create(request.targetId(), request.serviceId(), new AdminTargetService.Settings(request.capacity(), request.maxWaiting(), request.waitingLimitEnabled(), request.useSeconds(), request.landingUrl(), request.presenceDisconnectEnabled(), request.presenceGraceSeconds())));
+		return ApiResult.success(service.create(request.targetId(), request.serviceId(),
+												new AdminTargetService.Settings(request.capacity(),
+																				request.maxWaiting(),
+																				request.waitingLimitEnabled(),
+																				request.useSeconds(),
+																				request.landingUrl(),
+																				request.presenceDisconnectEnabled(),
+																				request.presenceGraceSeconds())));
 	}
 
 	/**
@@ -116,7 +123,14 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	public ApiResult<AdminTargetService.TargetView> update(@PathVariable String targetId,
 														   @RequestBody UpdateRequest request)
 	{
-		return ApiResult.success(service.update(targetId, request.routeId(), request.expectedVersion(), new AdminTargetService.Settings(request.capacity(), request.maxWaiting(), request.waitingLimitEnabled(), request.useSeconds(), request.landingUrl(), request.presenceDisconnectEnabled(), request.presenceGraceSeconds())));
+		return ApiResult.success(service.update(targetId, request.routeId(), request.expectedVersion(),
+												new AdminTargetService.Settings(request.capacity(),
+																				request.maxWaiting(),
+																				request.waitingLimitEnabled(),
+																				request.useSeconds(),
+																				request.landingUrl(),
+																				request.presenceDisconnectEnabled(),
+																				request.presenceGraceSeconds())));
 	}
 
 	/**

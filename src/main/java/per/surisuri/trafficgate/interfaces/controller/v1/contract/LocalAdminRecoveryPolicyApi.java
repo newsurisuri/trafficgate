@@ -60,7 +60,9 @@ public interface LocalAdminRecoveryPolicyApi
 	 * @return 현재 테넌트 정책과 현재 Gate의 보존 설정
 	 */
 	@Operation(summary = "복구 보호 정책 조회", description = "현재 테넌트의 보호 정책과 이 Gate의 보존 설정을 조회합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"active\":false,\"activatedAt\":null,\"localPreserveEnabled\":false,\"audit\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"active\":false,\"activatedAt\":null,\"localPreserveEnabled\":false,\"audit\":null},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<TenantRecoveryPolicyService.View> status();
 
 	/**
@@ -69,6 +71,8 @@ public interface LocalAdminRecoveryPolicyApi
 	 * @return 활성화된 정책 상태
 	 */
 	@Operation(summary = "복구 보호 정책 활성화", description = "로컬 보존 설정과 진행 중인 복구를 확인한 뒤 테넌트 보호 정책을 활성화합니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"active\":true,\"activatedAt\":\"2030-01-01T00:00:00Z\",\"localPreserveEnabled\":true,\"audit\":{\"eventId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"occurredAt\":\"2030-01-01T00:00:00Z\",\"actor\":\"LOCAL_ADMIN\"}},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"active\":true,\"activatedAt\":\"2030-01-01T00:00:00Z\",\"localPreserveEnabled\":true,\"audit\":{\"eventId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"occurredAt\":\"2030-01-01T00:00:00Z\",\"actor\":\"LOCAL_ADMIN\"}},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<TenantRecoveryPolicyService.View> activate();
 }

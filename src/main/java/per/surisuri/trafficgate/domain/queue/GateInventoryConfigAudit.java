@@ -49,10 +49,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInventoryConfigAudit(UUID eventId,
-									   long version,
-									   List<String> slots,
-									   EGateInventoryAuditActor actor,
+public record GateInventoryConfigAudit(UUID eventId, long version, List<String> slots, EGateInventoryAuditActor actor,
 									   Instant occurredAt)
 {
 }

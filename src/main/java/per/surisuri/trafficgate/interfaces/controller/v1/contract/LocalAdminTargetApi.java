@@ -78,15 +78,9 @@ public interface LocalAdminTargetApi
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	record CreateRequest(String targetId,
-						 String serviceId,
-						 int capacity,
-						 Integer maxWaiting,
-						 Boolean waitingLimitEnabled,
-						 int useSeconds,
-						 String landingUrl,
-						 Boolean presenceDisconnectEnabled,
-						 Integer presenceGraceSeconds)
+	record CreateRequest(String targetId, String serviceId, int capacity, Integer maxWaiting,
+						 Boolean waitingLimitEnabled, int useSeconds, String landingUrl,
+						 Boolean presenceDisconnectEnabled, Integer presenceGraceSeconds)
 	{
 	}
 
@@ -105,15 +99,9 @@ public interface LocalAdminTargetApi
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	record UpdateRequest(UUID routeId,
-						 long expectedVersion,
-						 int capacity,
-						 Integer maxWaiting,
-						 Boolean waitingLimitEnabled,
-						 int useSeconds,
-						 String landingUrl,
-						 Boolean presenceDisconnectEnabled,
-						 Integer presenceGraceSeconds)
+	record UpdateRequest(UUID routeId, long expectedVersion, int capacity, Integer maxWaiting,
+						 Boolean waitingLimitEnabled, int useSeconds, String landingUrl,
+						 Boolean presenceDisconnectEnabled, Integer presenceGraceSeconds)
 	{
 	}
 
@@ -125,8 +113,7 @@ public interface LocalAdminTargetApi
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	record KeyRequest(UUID routeId,
-					  String serviceId)
+	record KeyRequest(UUID routeId, String serviceId)
 	{
 	}
 
@@ -134,7 +121,9 @@ public interface LocalAdminTargetApi
 	 * @return 현재 테넌트의 대상 목록과 잘림 여부를 나타내는 응답 헤더
 	 */
 	@Operation(summary = "대상 목록 조회", description = "현재 테넌트의 대상을 조회하고 응답 헤더로 목록 잘림 여부를 알립니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":[],\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":[],\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ResponseEntity<ApiResult<List<AdminTargetService.TargetView>>> list();
 
 	/**
@@ -144,8 +133,12 @@ public interface LocalAdminTargetApi
 	 * @return 생성된 대상과 발급된 서비스 키
 	 */
 	@Operation(summary = "대상 등록", description = "새 대상과 초기 서비스 키를 생성합니다. 발급된 비밀은 생성 응답에 포함됩니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
-	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "새 대상과 초기 서비스 설정", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"targetId\":\"shop\",\"serviceId\":\"shop\",\"capacity\":10,\"useSeconds\":1800,\"landingUrl\":\"https://shop.example/landing\"}"), @ExampleObject(name = "추가 예시", value = "{\"targetId\":\"booking\",\"serviceId\":\"booking\",\"capacity\":5,\"maxWaiting\":100,\"waitingLimitEnabled\":true,\"useSeconds\":900,\"landingUrl\":\"https://booking.example/landing\"}")}))
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"target\":{\"targetId\":\"shop\",\"capacity\":10,\"maxWaiting\":100,\"waitingLimitEnabled\":false,\"useSeconds\":1800,\"configVersion\":1,\"state\":\"RUNNING\",\"healthy\":true,\"landingUrl\":\"https://shop.example/landing\",\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expiresAt\":\"2030-01-02T00:00:00Z\",\"waitingUrl\":\"https://gate.example/waiting/index.html?route=v1.demo.payload.signature\",\"presenceDisconnectEnabled\":false,\"presenceGraceSeconds\":60,\"connectedAdmissions\":0,\"connectedConnections\":0,\"clockIncidentId\":null,\"clockCheckedAt\":\"2030-01-01T00:00:00Z\",\"clockBlockedAt\":null,\"clockCheckAgeMillis\":0,\"recoveryRecheckRequired\":false},\"serviceId\":\"shop\",\"keyId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceSecret\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "새 대상과 초기 서비스 설정", content = @Content(mediaType = "application/json", examples = {
+			@ExampleObject(name = "기본 예시", value = "{\"targetId\":\"shop\",\"serviceId\":\"shop\",\"capacity\":10,\"useSeconds\":1800,\"landingUrl\":\"https://shop.example/landing\"}"),
+			@ExampleObject(name = "추가 예시", value = "{\"targetId\":\"booking\",\"serviceId\":\"booking\",\"capacity\":5,\"maxWaiting\":100,\"waitingLimitEnabled\":true,\"useSeconds\":900,\"landingUrl\":\"https://booking.example/landing\"}")}))
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"target\":{\"targetId\":\"shop\",\"capacity\":10,\"maxWaiting\":100,\"waitingLimitEnabled\":false,\"useSeconds\":1800,\"configVersion\":1,\"state\":\"RUNNING\",\"healthy\":true,\"landingUrl\":\"https://shop.example/landing\",\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expiresAt\":\"2030-01-02T00:00:00Z\",\"waitingUrl\":\"https://gate.example/waiting/index.html?route=v1.demo.payload.signature\",\"presenceDisconnectEnabled\":false,\"presenceGraceSeconds\":60,\"connectedAdmissions\":0,\"connectedConnections\":0,\"clockIncidentId\":null,\"clockCheckedAt\":\"2030-01-01T00:00:00Z\",\"clockBlockedAt\":null,\"clockCheckAgeMillis\":0,\"recoveryRecheckRequired\":false},\"serviceId\":\"shop\",\"keyId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceSecret\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<AdminTargetService.Created> create(CreateRequest request);
 
 	/**
@@ -156,8 +149,12 @@ public interface LocalAdminTargetApi
 	 * @return 변경된 대상 상태
 	 */
 	@Operation(summary = "대상 설정 변경", description = "활성 경로와 예상 버전을 확인해 정원과 이용 시간 등 대상 설정을 변경합니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
-	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "활성 경로, 예상 버전과 변경할 설정", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expectedVersion\":1,\"capacity\":10,\"useSeconds\":1800,\"landingUrl\":\"https://shop.example/landing\"}"), @ExampleObject(name = "추가 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expectedVersion\":2,\"capacity\":5,\"maxWaiting\":100,\"waitingLimitEnabled\":true,\"useSeconds\":900,\"landingUrl\":\"https://shop.example/landing\"}")}))
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"targetId\":\"shop\",\"capacity\":10,\"maxWaiting\":100,\"waitingLimitEnabled\":false,\"useSeconds\":1800,\"configVersion\":1,\"state\":\"RUNNING\",\"healthy\":true,\"landingUrl\":\"https://shop.example/landing\",\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expiresAt\":\"2030-01-02T00:00:00Z\",\"waitingUrl\":\"https://gate.example/waiting/index.html?route=v1.demo.payload.signature\",\"presenceDisconnectEnabled\":false,\"presenceGraceSeconds\":60,\"connectedAdmissions\":0,\"connectedConnections\":0,\"clockIncidentId\":null,\"clockCheckedAt\":\"2030-01-01T00:00:00Z\",\"clockBlockedAt\":null,\"clockCheckAgeMillis\":0,\"recoveryRecheckRequired\":false},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "활성 경로, 예상 버전과 변경할 설정", content = @Content(mediaType = "application/json", examples = {
+			@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expectedVersion\":1,\"capacity\":10,\"useSeconds\":1800,\"landingUrl\":\"https://shop.example/landing\"}"),
+			@ExampleObject(name = "추가 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expectedVersion\":2,\"capacity\":5,\"maxWaiting\":100,\"waitingLimitEnabled\":true,\"useSeconds\":900,\"landingUrl\":\"https://shop.example/landing\"}")}))
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"targetId\":\"shop\",\"capacity\":10,\"maxWaiting\":100,\"waitingLimitEnabled\":false,\"useSeconds\":1800,\"configVersion\":1,\"state\":\"RUNNING\",\"healthy\":true,\"landingUrl\":\"https://shop.example/landing\",\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"expiresAt\":\"2030-01-02T00:00:00Z\",\"waitingUrl\":\"https://gate.example/waiting/index.html?route=v1.demo.payload.signature\",\"presenceDisconnectEnabled\":false,\"presenceGraceSeconds\":60,\"connectedAdmissions\":0,\"connectedConnections\":0,\"clockIncidentId\":null,\"clockCheckedAt\":\"2030-01-01T00:00:00Z\",\"clockBlockedAt\":null,\"clockCheckAgeMillis\":0,\"recoveryRecheckRequired\":false},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<AdminTargetService.TargetView> update(
 			@Parameter(name = "targetId", in = ParameterIn.PATH, description = "변경할 대상 식별자", required = true, example = "shop") String targetId,
 			UpdateRequest request);
@@ -170,8 +167,12 @@ public interface LocalAdminTargetApi
 	 * @return 새 키 식별자와 일회성 비밀
 	 */
 	@Operation(summary = "서비스 키 발급", description = "대상에 새 서비스 키를 발급합니다. 새 비밀은 발급 응답에 포함됩니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
-	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "대상 경로와 서비스를 지정", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceId\":\"shop\"}"), @ExampleObject(name = "추가 예시", value = "{\"routeId\":\"e5f01675-9dc4-4bd8-ae59-c0a37c06351f\",\"serviceId\":\"booking\"}")}))
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"serviceId\":\"shop\",\"keyId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceSecret\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "대상 경로와 서비스를 지정", content = @Content(mediaType = "application/json", examples = {
+			@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceId\":\"shop\"}"),
+			@ExampleObject(name = "추가 예시", value = "{\"routeId\":\"e5f01675-9dc4-4bd8-ae59-c0a37c06351f\",\"serviceId\":\"booking\"}")}))
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"serviceId\":\"shop\",\"keyId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceSecret\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<AdminTargetService.IssuedKey> issueKey(
 			@Parameter(name = "targetId", in = ParameterIn.PATH, description = "키를 발급할 대상 식별자", required = true, example = "shop") String targetId,
 			KeyRequest request);

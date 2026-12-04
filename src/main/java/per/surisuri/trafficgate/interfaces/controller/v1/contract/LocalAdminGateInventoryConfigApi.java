@@ -61,7 +61,9 @@ public interface LocalAdminGateInventoryConfigApi
 	 * @return 공유 구성 또는 공유 구성이 없을 때의 환경 기준
 	 */
 	@Operation(summary = "예상 Gate 구성 조회", description = "공유 구성이 있으면 반환하고 없으면 환경 기준을 반환합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"source\":\"NONE\",\"version\":0,\"slots\":[],\"updatedAt\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"source\":\"NONE\",\"version\":0,\"slots\":[],\"updatedAt\":null},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<GateInventoryConfigService.View> current();
 
 	/**
@@ -71,7 +73,9 @@ public interface LocalAdminGateInventoryConfigApi
 	 * @return 변경 이력과 다음 조회 기준
 	 */
 	@Operation(summary = "예상 Gate 구성 이력 조회", description = "현재 테넌트의 구성 변경 이력을 버전 내림차순으로 최대 20건 조회합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"events\":[],\"truncated\":false,\"nextBeforeVersion\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"events\":[],\"truncated\":false,\"nextBeforeVersion\":null},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<GateInventoryConfigService.AuditPage> audit(
 			@Parameter(name = "beforeVersion", description = "이 버전보다 이전의 이력을 조회", required = false, example = "10") String cursor);
 
@@ -82,7 +86,11 @@ public interface LocalAdminGateInventoryConfigApi
 	 * @return 저장된 구성
 	 */
 	@Operation(summary = "예상 Gate 구성 저장", description = "예상 버전이 일치하면 슬롯을 저장하고 변경 이력을 기록합니다. 충돌 시 저장하지 않습니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
-	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "현재 버전과 예상 슬롯; 빈 목록도 허용", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"expectedVersion\":0,\"slots\":[\"gate-a\",\"gate-b\"]}"), @ExampleObject(name = "추가 예시", value = "{\"expectedVersion\":1,\"slots\":[]}")}))
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"source\":\"DATABASE\",\"version\":1,\"slots\":[\"gate-a\"],\"updatedAt\":\"2030-01-01T00:00:00Z\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "현재 버전과 예상 슬롯; 빈 목록도 허용", content = @Content(mediaType = "application/json", examples = {
+			@ExampleObject(name = "기본 예시", value = "{\"expectedVersion\":0,\"slots\":[\"gate-a\",\"gate-b\"]}"),
+			@ExampleObject(name = "추가 예시", value = "{\"expectedVersion\":1,\"slots\":[]}")}))
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"source\":\"DATABASE\",\"version\":1,\"slots\":[\"gate-a\"],\"updatedAt\":\"2030-01-01T00:00:00Z\"},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<GateInventoryConfigService.View> save(JsonNode request);
 }

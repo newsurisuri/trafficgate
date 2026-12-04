@@ -163,15 +163,15 @@ public class ClockSafetyService
 	 */
 	private ResumePlan prepare(String tenant, String target, UUID incidentId)
 	{
-		var incident = safety.lock(tenant, target)
-				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var incident = safety.lock(tenant, target).orElseThrow(
+				() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(!incident.id().equals(incidentId))
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
 		validateClock(incident);
-		var guard = state.lock(tenant, target)
-				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var guard = state.lock(tenant, target).orElseThrow(
+				() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(guard.state() != ETargetGuardState.TIME_BLOCKED || guard.epoch() != incident.epoch()
 				|| guard.nextOperationSequence() < guard.appliedSequence())
 		{
@@ -179,8 +179,8 @@ public class ClockSafetyService
 		}
 		boolean freshAndEmpty = incident.previousState() == ETargetGuardState.RUNNING && guard.epoch() == 1
 				&& guard.nextQueueSequence() == 0 && guard.nextOperationSequence() == 0 && guard.appliedSequence() == 0
-				&& state.waitingHead(tenant, target, guard.epoch()).isEmpty()
-				&& state.occupied(tenant, target, guard.epoch()) == 0;
+				&& state.waitingHead(tenant, target, guard.epoch()).isEmpty() && state.occupied(tenant, target,
+																								guard.epoch()) == 0;
 		if(incident.previousState() == ETargetGuardState.RUNNING && !freshAndEmpty)
 		{
 			var pending = state.pending(tenant, target, guard.epoch());
@@ -206,15 +206,15 @@ public class ClockSafetyService
 	 */
 	private void finish(String tenant, String target, UUID incidentId, boolean freshAndEmpty)
 	{
-		var incident = safety.lock(tenant, target)
-				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var incident = safety.lock(tenant, target).orElseThrow(
+				() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(!incident.id().equals(incidentId))
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
 		Instant now = validateClock(incident);
-		var guard = state.lock(tenant, target)
-				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var guard = state.lock(tenant, target).orElseThrow(
+				() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(guard.state() != ETargetGuardState.TIME_BLOCKED || guard.epoch() != incident.epoch()
 				|| guard.nextOperationSequence() < guard.appliedSequence() || (
 				incident.previousState() != ETargetGuardState.REDIS_BLOCKED
@@ -224,8 +224,15 @@ public class ClockSafetyService
 		}
 		if(incident.previousState() == ETargetGuardState.RUNNING && !freshAndEmpty)
 		{
-			if(state.pending(tenant, target, guard.epoch()).isPresent()
-					|| !projection.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(), after -> state.waitingPage(tenant, target, guard.epoch(), after, 512)))
+			if(state.pending(tenant, target, guard.epoch()).isPresent() || !projection.matchesPaged(tenant, target,
+																									guard.epoch(),
+																									guard.appliedSequence(),
+																									after -> state.waitingPage(
+																											tenant,
+																											target,
+																											guard.epoch(),
+																											after,
+																											512)))
 			{
 				throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 			}
@@ -249,8 +256,9 @@ public class ClockSafetyService
 	private Instant validateClock(per.surisuri.trafficgate.domain.queue.ClockIncident incident)
 	{
 		Instant now = safety.databaseTime();
-		if(now.isBefore(incident.checkedAt()) || now.isBefore(incident.blockedAt())
-				|| Duration.between(now, Instant.now()).abs().compareTo(Duration.ofSeconds(5)) > 0)
+		if(now.isBefore(incident.checkedAt()) || now.isBefore(incident.blockedAt()) || Duration.between(now,
+																										Instant.now())
+				.abs().compareTo(Duration.ofSeconds(5)) > 0)
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
@@ -264,8 +272,7 @@ public class ClockSafetyService
 	 * @version 1.0 2026-11-05
 	 */
 	private record ResumePlan(per.surisuri.trafficgate.domain.queue.ClockIncident incident,
-							  per.surisuri.trafficgate.domain.queue.QueueGuard guard,
-							  boolean freshAndEmpty)
+							  per.surisuri.trafficgate.domain.queue.QueueGuard guard, boolean freshAndEmpty)
 	{
 	}
 }

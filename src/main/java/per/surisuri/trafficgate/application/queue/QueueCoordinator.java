@@ -186,21 +186,22 @@ public class QueueCoordinator
 		String tenant = TenantContext.requireTenantId();
 		requireIdentifier(targetId);
 		requireIdentifier(visitorId);
-		QueueGuard guard = state.share(tenant, targetId)
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(tenant, targetId).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		requireHealthy(guard);
 		requireSynchronized(guard);
 		projection.head(tenant, targetId, guard.epoch(), guard.appliedSequence());
 		Optional<QueueItem> entry = state.findLive(tenant, targetId, visitorId, guard.epoch());
-		List<Long> samples = entry.filter(item -> item.status() == EQueueStatus.WAITING)
-				.map(item -> state.recentPromotionAges(tenant, targetId, guard.epoch())).orElseGet(List::of);
-		var etaSnapshot = entry.filter(item -> item.status() == EQueueStatus.WAITING)
-				.map(item -> state.etaSnapshot(tenant, targetId, guard.epoch(), guard.capacity())).orElse(null);
+		List<Long> samples = entry.filter(item -> item.status() == EQueueStatus.WAITING).map(
+				item -> state.recentPromotionAges(tenant, targetId, guard.epoch())).orElseGet(List::of);
+		var etaSnapshot = entry.filter(item -> item.status() == EQueueStatus.WAITING).map(
+				item -> state.etaSnapshot(tenant, targetId, guard.epoch(), guard.capacity())).orElse(null);
 		Optional<QueueStatus> result = entry.map(item ->
 												 {
-													 Long ahead = item.status() == EQueueStatus.WAITING
-																  ? state.waitingAhead(tenant, targetId, guard.epoch(), item.sequence())
-																  : null;
+													 Long ahead =
+															 item.status() == EQueueStatus.WAITING ? state.waitingAhead(
+																	 tenant, targetId, guard.epoch(), item.sequence())
+																								   : null;
 													 return new QueueStatus(UUID.fromString(item.id()), item.status(),
 																			ahead == null ? null : ahead + 1, ahead,
 																			ahead == null ? null : WaitEstimate.seconds(
@@ -228,27 +229,38 @@ public class QueueCoordinator
 			throw new IllegalArgumentException("invalid visitor batch");
 		}
 		visitors.forEach(QueueCoordinator::requireIdentifier);
-		QueueGuard guard = state.share(tenant, targetId)
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(tenant, targetId).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		requireHealthy(guard);
 		requireSynchronized(guard);
 		projection.head(tenant, targetId, guard.epoch(), guard.appliedSequence());
 		var rows = state.visitorStatuses(tenant, targetId, guard.epoch(), visitors);
-		List<Long> samples = rows.stream().anyMatch(item -> item.position() != null)
-							 ? state.recentPromotionAges(tenant, targetId, guard.epoch()) : List.of();
-		var etaSnapshot = rows.stream().anyMatch(item -> item.position() != null)
-						  ? state.etaSnapshot(tenant, targetId, guard.epoch(), guard.capacity()) : null;
-		Map<String, QueueStatus> result = rows.stream()
-				.collect(Collectors.toUnmodifiableMap(item -> item.visitorId(), item -> new QueueStatus(UUID.fromString(item.entryId()), item.status(), item.position(),
-																										item.position()
-																												== null
-																										? null :
-																										item.position()
-																												- 1,
-																										item.position()
-																												== null
-																										? null
-																										: WaitEstimate.seconds(item.position(), samples, etaSnapshot))));
+		List<Long> samples = rows.stream().anyMatch(item -> item.position() != null) ? state.recentPromotionAges(tenant,
+																												 targetId,
+																												 guard.epoch())
+																					 : List.of();
+		var etaSnapshot = rows.stream().anyMatch(item -> item.position() != null) ? state.etaSnapshot(tenant, targetId,
+																									  guard.epoch(),
+																									  guard.capacity())
+																				  : null;
+		Map<String, QueueStatus> result = rows.stream().collect(Collectors.toUnmodifiableMap(item -> item.visitorId(),
+																							 item -> new QueueStatus(
+																									 UUID.fromString(
+																											 item.entryId()),
+																									 item.status(),
+																									 item.position(),
+																									 item.position()
+																											 == null
+																									 ? null
+																									 : item.position()
+																											 - 1,
+																									 item.position()
+																											 == null
+																									 ? null
+																									 : WaitEstimate.seconds(
+																											 item.position(),
+																											 samples,
+																											 etaSnapshot))));
 		requireStillHealthy(tenant, targetId, guard.epoch());
 		return result;
 	}

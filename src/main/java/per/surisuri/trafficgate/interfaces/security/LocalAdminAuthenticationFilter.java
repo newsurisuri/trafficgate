@@ -103,8 +103,8 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 	public LocalAdminAuthenticationFilter(boolean enabled, String tenant, String tokenHash, String origin,
 										  AdminRateLimiter limiter, ApiFailureWriter failures)
 	{
-		if(enabled && (!tenant.matches("[A-Za-z0-9._~-]{1,128}") || !tokenHash.matches("[0-9a-f]{64}")
-				|| !localOrigin(origin)))
+		if(enabled && (!tenant.matches("[A-Za-z0-9._~-]{1,128}") || !tokenHash.matches("[0-9a-f]{64}") || !localOrigin(
+				origin)))
 		{
 			throw new IllegalArgumentException("invalid local admin configuration");
 		}
@@ -139,15 +139,15 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 			failures.write(response, 404, "경로를 찾을 수 없습니다.");
 			return;
 		}
-		if(!LOCAL.contains(request.getRemoteAddr()) || !LOCAL.contains(request.getServerName())
-				|| request.getHeader("Forwarded") != null || request.getHeader("X-Forwarded-For") != null
-				|| request.getHeader("X-Forwarded-Host") != null || request.getHeader("X-Forwarded-Proto") != null)
+		if(!LOCAL.contains(request.getRemoteAddr()) || !LOCAL.contains(request.getServerName()) || request.getHeader(
+				"Forwarded") != null || request.getHeader("X-Forwarded-For") != null || request.getHeader(
+				"X-Forwarded-Host") != null || request.getHeader("X-Forwarded-Proto") != null)
 		{
 			failures.write(response, 403, "요청을 허용할 수 없습니다.");
 			return;
 		}
-		if(!"GET".equals(request.getMethod()) && !"POST".equals(request.getMethod())
-				&& !"PUT".equals(request.getMethod()))
+		if(!"GET".equals(request.getMethod()) && !"POST".equals(request.getMethod()) && !"PUT".equals(
+				request.getMethod()))
 		{
 			failures.write(response, 405, "지원하지 않는 요청입니다.");
 			return;
@@ -172,8 +172,8 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 		}
 		var headers = request.getHeaders("Authorization");
 		String header = headers.hasMoreElements() ? headers.nextElement() : null;
-		if(headers.hasMoreElements() || header == null || !header.matches("Bearer [A-Za-z0-9_-]{43}")
-				|| !matches(header.substring(7)))
+		if(headers.hasMoreElements() || header == null || !header.matches("Bearer [A-Za-z0-9_-]{43}") || !matches(
+				header.substring(7)))
 		{
 			failures.write(response, 401, "인증이 필요합니다.");
 			return;
@@ -186,7 +186,9 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 			return;
 		}
 		var context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated("local-admin", null, List.of(new SimpleGrantedAuthority("LOCAL_ADMIN"))));
+		context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated("local-admin", null,
+																					List.of(new SimpleGrantedAuthority(
+																							"LOCAL_ADMIN"))));
 		SecurityContextHolder.setContext(context);
 		TenantContext.set(tenant);
 		try

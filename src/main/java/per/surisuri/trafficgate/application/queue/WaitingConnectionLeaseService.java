@@ -146,8 +146,8 @@ public class WaitingConnectionLeaseService
 			throw new IllegalArgumentException("invalid connection");
 		}
 		QueueGuard guard = lock(route, null);
-		var item = state.findLive(route.tenantId(), route.targetId(), visitor, guard.epoch())
-				.orElseThrow(() -> new IllegalStateException("waiting entry is unavailable"));
+		var item = state.findLive(route.tenantId(), route.targetId(), visitor, guard.epoch()).orElseThrow(
+				() -> new IllegalStateException("waiting entry is unavailable"));
 		if(item.status() == EQueueStatus.RESERVED && allowReserved)
 		{
 			requireHealthy(route, guard.epoch());
@@ -328,8 +328,8 @@ public class WaitingConnectionLeaseService
 	 */
 	private QueueGuard lockTarget(String tenant, String target, Long expectedEpoch)
 	{
-		QueueGuard guard = state.lock(tenant, target)
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.lock(tenant, target).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy()
 				|| guard.nextOperationSequence() != guard.appliedSequence() || (expectedEpoch != null
 				&& guard.epoch() != expectedEpoch))

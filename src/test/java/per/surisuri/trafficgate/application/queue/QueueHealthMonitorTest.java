@@ -79,7 +79,8 @@ class QueueHealthMonitorTest
 		var recovery = mock(QueueRecoveryService.class);
 		var blocked = new CountDownLatch(1);
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 7, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 7, null, false)));
 		when(recovery.refreshHealth("target", false)).thenThrow(new QueueProjectionUnavailableException());
 		when(recovery.blockRedis("target", 7)).thenAnswer(call ->
 														  {
@@ -110,7 +111,8 @@ class QueueHealthMonitorTest
 		var recovery = mock(QueueRecoveryService.class);
 		var blocked = new CountDownLatch(1);
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 8, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 8, null, false)));
 		when(recovery.refreshHealth("target", false)).thenThrow(new QueueProjectionUnavailableException());
 		when(recovery.blockRedis("target", 8)).thenAnswer(call ->
 														  {
@@ -141,7 +143,8 @@ class QueueHealthMonitorTest
 		var recovery = mock(QueueRecoveryService.class);
 		var blocked = new CountDownLatch(1);
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 9, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 9, null, false)));
 		when(recovery.refreshHealth("target", false)).thenThrow(new QueueProjectionInconsistentException());
 		when(recovery.blockRedis("target", 9)).thenAnswer(call ->
 														  {
@@ -170,8 +173,11 @@ class QueueHealthMonitorTest
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenAnswer(call ->
 																					{
-																						assertThat(TenantContext.requireTenantId()).isEqualTo("worker-tenant");
-																						throw new IllegalStateException("synthetic");
+																						assertThat(
+																								TenantContext.requireTenantId()).isEqualTo(
+																								"worker-tenant");
+																						throw new IllegalStateException(
+																								"synthetic");
 																					});
 		var monitor = new QueueHealthMonitor(recovery, "worker-tenant", false, 1, 2, 1, 2000, 200);
 		TenantContext.set("caller-tenant");
@@ -201,9 +207,12 @@ class QueueHealthMonitorTest
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("same-target"));
 		when(recovery.checkClockSnapshot("same-target", true)).thenAnswer(call ->
 																		  {
-																			  tenants.add(TenantContext.requireTenantId());
+																			  tenants.add(
+																					  TenantContext.requireTenantId());
 																			  checked.countDown();
-																			  return Optional.of(new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false));
+																			  return Optional.of(new RecoverySnapshot(
+																					  ETargetGuardState.RUNNING, 1,
+																					  null, false));
 																		  });
 		var monitor = new QueueHealthMonitor(recovery, "tenant-a,tenant-b", false, 2, 4, 1, 2000, 200);
 		try
@@ -287,8 +296,10 @@ class QueueHealthMonitorTest
 	void invalidBoundsAreRejected()
 	{
 		var recovery = mock(QueueRecoveryService.class);
-		assertThatThrownBy(() -> new QueueHealthMonitor(recovery, "tenant", true, 4, 3, 64, 2000, 200)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new QueueHealthMonitor(recovery, "tenant", true, 4, 128, 257, 2000, 200)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new QueueHealthMonitor(recovery, "tenant", true, 4, 3, 64, 2000, 200)).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> new QueueHealthMonitor(recovery, "tenant", true, 4, 128, 257, 2000, 200)).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 
 	/**
@@ -365,7 +376,8 @@ class QueueHealthMonitorTest
 		CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenAnswer(call ->
 																					{
-																						scanned.add(TenantContext.requireTenantId());
+																						scanned.add(
+																								TenantContext.requireTenantId());
 																						return List.of("target");
 																					});
 		when(recovery.checkClockSnapshot("target", true)).thenAnswer(call ->
@@ -384,7 +396,9 @@ class QueueHealthMonitorTest
 			org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(3)).untilAsserted(() ->
 																						  {
 																							  monitor.runOnce();
-																							  assertThat(scanned).contains("tenant-b");
+																							  assertThat(
+																									  scanned).contains(
+																									  "tenant-b");
 																						  });
 		}
 		finally
@@ -402,11 +416,12 @@ class QueueHealthMonitorTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		Set<String> scanned = ConcurrentHashMap.newKeySet();
-		String tenants = java.util.stream.IntStream.range(0, 50).mapToObj(i -> "tenant-" + i)
-				.collect(java.util.stream.Collectors.joining(","));
+		String tenants = java.util.stream.IntStream.range(0, 50).mapToObj(i -> "tenant-" + i).collect(
+				java.util.stream.Collectors.joining(","));
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenAnswer(call ->
 																					{
-																						scanned.add(TenantContext.requireTenantId());
+																						scanned.add(
+																								TenantContext.requireTenantId());
 																						return List.of();
 																					});
 		var monitor = new QueueHealthMonitor(recovery, tenants, false, 1, 2, 1, 2000, 200);
@@ -460,9 +475,10 @@ class QueueHealthMonitorTest
 	void failedChecksAndFailedCandidateQueriesAreCountedSeparately()
 	{
 		var recovery = mock(QueueRecoveryService.class);
-		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target"))
-				.thenThrow(new IllegalStateException("synthetic query failure"));
-		when(recovery.checkClockSnapshot("target", true)).thenThrow(new IllegalStateException("synthetic check failure"));
+		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target")).thenThrow(
+				new IllegalStateException("synthetic query failure"));
+		when(recovery.checkClockSnapshot("target", true)).thenThrow(
+				new IllegalStateException("synthetic check failure"));
 		var monitor = new QueueHealthMonitor(recovery, "tenant", false, 1, 2, 1, 2000, 200);
 		try
 		{
@@ -530,15 +546,22 @@ class QueueHealthMonitorTest
 			assertThat(interruptRestored).isTrue();
 			org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
 																						  {
-																							  TenantContext.set("tenant");
+																							  TenantContext.set(
+																									  "tenant");
 																							  try
 																							  {
 																								  var snapshot = monitor.forCurrentAdmin()
-							                                                                              .metrics();
-																								  assertThat(snapshot.pending()).isZero();
-																								  assertThat(snapshot.runningTasks()).isZero();
-																								  assertThat(snapshot.cancelled()).isEqualTo(1);
-																								  assertThat(snapshot.completed()).isEqualTo(1);
+																										  .metrics();
+																								  assertThat(
+																										  snapshot.pending()).isZero();
+																								  assertThat(
+																										  snapshot.runningTasks()).isZero();
+																								  assertThat(
+																										  snapshot.cancelled()).isEqualTo(
+																										  1);
+																								  assertThat(
+																										  snapshot.completed()).isEqualTo(
+																										  1);
 																							  }
 																							  finally
 																							  {

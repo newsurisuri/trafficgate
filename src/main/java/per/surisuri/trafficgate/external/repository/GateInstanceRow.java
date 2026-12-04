@@ -54,17 +54,9 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record GateInstanceRow(String instanceId,
-							  String applicationVersion,
-							  String recoveryProtocol,
-							  boolean preserveEnabled,
-							  boolean workerConfigured,
-							  Timestamp workerStartedAt,
-							  Timestamp workerFinishedAt,
-							  Timestamp firstSeenAt,
-							  Timestamp lastSeenAt,
-							  boolean recent,
-							  String deploymentSlot,
-							  Boolean waitingLeasesEnabled)
+public record GateInstanceRow(String instanceId, String applicationVersion, String recoveryProtocol,
+							  boolean preserveEnabled, boolean workerConfigured, Timestamp workerStartedAt,
+							  Timestamp workerFinishedAt, Timestamp firstSeenAt, Timestamp lastSeenAt, boolean recent,
+							  String deploymentSlot, Boolean waitingLeasesEnabled)
 {
 }

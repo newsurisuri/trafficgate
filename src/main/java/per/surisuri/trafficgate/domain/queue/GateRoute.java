@@ -42,8 +42,6 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record GateRoute(String tenantId,
-						String targetId,
-						UUID routeId)
+public record GateRoute(String tenantId, String targetId, UUID routeId)
 {
 }

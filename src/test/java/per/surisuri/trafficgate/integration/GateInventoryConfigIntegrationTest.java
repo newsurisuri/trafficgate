@@ -71,7 +71,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.instance-report.expected-slots=env-a,env-b"})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.instance-report.expected-slots=env-a,env-b"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class GateInventoryConfigIntegrationTest
@@ -103,8 +104,8 @@ class GateInventoryConfigIntegrationTest
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.admin.token-hash", () -> hash);
 	}
 
@@ -205,8 +206,8 @@ class GateInventoryConfigIntegrationTest
 	 */
 	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder change(String payload)
 	{
-		return put(URL).header("Authorization", "Bearer " + TOKEN).header("Origin", ORIGIN)
-				.contentType(MediaType.APPLICATION_JSON).content(payload);
+		return put(URL).header("Authorization", "Bearer " + TOKEN).header("Origin", ORIGIN).contentType(
+				MediaType.APPLICATION_JSON).content(payload);
 	}
 
 	/**
@@ -219,11 +220,15 @@ class GateInventoryConfigIntegrationTest
 		TenantContext.set(TENANT);
 		try
 		{
-			org.assertj.core.api.Assertions.assertThatThrownBy(() -> actualConfigs.save(other, 0, java.util.List.of("gate-a"), UUID.randomUUID()))
-					.satisfies(failure -> assertThat(failure instanceof IllegalArgumentException
-															 || failure.getCause() instanceof IllegalArgumentException).isTrue());
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config WHERE tenant_id=?", Integer.class, other)).isZero();
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?", Integer.class, other)).isZero();
+			org.assertj.core.api.Assertions.assertThatThrownBy(
+					() -> actualConfigs.save(other, 0, java.util.List.of("gate-a"), UUID.randomUUID())).satisfies(
+					failure -> assertThat(failure instanceof IllegalArgumentException
+												  || failure.getCause() instanceof IllegalArgumentException).isTrue());
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config WHERE tenant_id=?", Integer.class,
+										other)).isZero();
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?",
+										   Integer.class, other)).isZero();
 		}
 		finally
 		{
@@ -240,28 +245,30 @@ class GateInventoryConfigIntegrationTest
 	void storesSharedVersionedConfigurationAndAuditWithFallbackForExistingDeployments() throws Exception
 	{
 		mvc.perform(get(URL)).andExpect(status().isUnauthorized());
-		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.source").value("ENVIRONMENT"))
-				.andExpect(jsonPath("$.data.version").value(0)).andExpect(jsonPath("$.data.slots[0]").value("env-a"));
+		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+						jsonPath("$.data.source").value("ENVIRONMENT")).andExpect(jsonPath("$.data.version").value(0))
+				.andExpect(jsonPath("$.data.slots[0]").value("env-a"));
 		mvc.perform(put(URL).header("Authorization", "Bearer " + TOKEN).header("Origin", "http://attacker.test")
-				            .contentType(MediaType.APPLICATION_JSON)
-				            .content("{\"expectedVersion\":0,\"slots\":[\"gate-a\"]}"))
-				.andExpect(status().isForbidden());
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"expectedVersion\":0,\"slots\":[\"gate-a\"]}")).andExpect(
+				status().isForbidden());
 		mvc.perform(change("{\"expectedVersion\":0,\"slots\":[\"dup\",\"dup\"]}")).andExpect(status().isBadRequest());
 		mvc.perform(change("{\"expectedVersion\":0,\"slots\":[\"gate-b\",\"gate-a\"]}")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.source").value("DATABASE")).andExpect(jsonPath("$.data.version").value(1))
 				.andExpect(jsonPath("$.data.slots[0]").value("gate-a"));
-		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.slots[0].slot").value("gate-a"));
+		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN)).andExpect(
+				status().isOk()).andExpect(jsonPath("$.data.slots[0].slot").value("gate-a"));
 		mvc.perform(change("{\"expectedVersion\":0,\"slots\":[\"old\"]}")).andExpect(status().isConflict());
-		mvc.perform(change("{\"expectedVersion\":1,\"slots\":[]}")).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.version").value(2)).andExpect(jsonPath("$.data.slots.length()").value(0));
-		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.configured").value(false));
+		mvc.perform(change("{\"expectedVersion\":1,\"slots\":[]}")).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.version").value(2)).andExpect(jsonPath("$.data.slots.length()").value(0));
+		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN)).andExpect(
+				status().isOk()).andExpect(jsonPath("$.data.configured").value(false));
 		mvc.perform(get(URL + "/audit").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.events.length()").value(2))
-				.andExpect(jsonPath("$.data.events[0].version").value(2));
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?", Integer.class, TENANT)).isEqualTo(2);
+				.andExpect(jsonPath("$.data.events.length()").value(2)).andExpect(
+						jsonPath("$.data.events[0].version").value(2));
+		assertThat(
+				jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?", Integer.class,
+									TENANT)).isEqualTo(2);
 	}
 
 	/**
@@ -281,18 +288,21 @@ class GateInventoryConfigIntegrationTest
 									  {
 										  start.await();
 										  return mvc.perform(change("{\"expectedVersion\":1,\"slots\":[\"one\"]}"))
-						                          .andReturn().getResponse().getStatus();
+												  .andReturn().getResponse().getStatus();
 									  });
 			var two = executor.submit(() ->
 									  {
 										  start.await();
 										  return mvc.perform(change("{\"expectedVersion\":1,\"slots\":[\"two\"]}"))
-						                          .andReturn().getResponse().getStatus();
+												  .andReturn().getResponse().getStatus();
 									  });
 			start.countDown();
-			assertThat(java.util.List.of(one.get(10, TimeUnit.SECONDS), two.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?", Integer.class, TENANT)).isEqualTo(2);
-			assertThat(jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?", Long.class, TENANT)).isEqualTo(2L);
+			assertThat(java.util.List.of(one.get(10, TimeUnit.SECONDS),
+										 two.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_inventory_config_audit WHERE tenant_id=?",
+										   Integer.class, TENANT)).isEqualTo(2);
+			assertThat(jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?", Long.class,
+										   TENANT)).isEqualTo(2L);
 		}
 		finally
 		{
@@ -308,8 +318,9 @@ class GateInventoryConfigIntegrationTest
 	{
 		UUID event = UUID.randomUUID();
 		assertThat(configs.save(TENANT, 0, java.util.List.of("first"), event)).isTrue();
-		org.assertj.core.api.Assertions.assertThatThrownBy(() -> configs.save(TENANT, 1, java.util.List.of("changed"), event))
-				.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(
+				() -> configs.save(TENANT, 1, java.util.List.of("changed"), event)).isInstanceOf(
+				org.springframework.dao.DataIntegrityViolationException.class);
 		assertThat(configs.find(TENANT).orElseThrow().version()).isEqualTo(1);
 		assertThat(configs.find(TENANT).orElseThrow().slots()).containsExactly("first");
 		assertThat(configs.audit(TENANT)).hasSize(1);
@@ -327,9 +338,9 @@ class GateInventoryConfigIntegrationTest
 		try
 		{
 			assertThat(configs.save(other, 0, java.util.List.of("foreign"), UUID.randomUUID())).isTrue();
-			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-					.andExpect(jsonPath("$.data.source").value("ENVIRONMENT"))
-					.andExpect(jsonPath("$.data.slots[0]").value("env-a"));
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk()).andExpect(
+					jsonPath("$.data.source").value("ENVIRONMENT")).andExpect(
+					jsonPath("$.data.slots[0]").value("env-a"));
 			mvc.perform(get(URL + "/audit").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
 					.andExpect(jsonPath("$.data.events.length()").value(0));
 			mvc.perform(get(URL + "/audit").param("beforeVersion", "2").header("Authorization", "Bearer " + TOKEN))
@@ -350,7 +361,11 @@ class GateInventoryConfigIntegrationTest
 	@Test
 	void invalidTypedInputsCannotCreateConfigurationOrAudit() throws Exception
 	{
-		for(String body : java.util.List.of("{\"expectedVersion\":0.5,\"slots\":[]}", "{\"expectedVersion\":\"0\",\"slots\":[]}", "{\"expectedVersion\":0,\"slots\":[1]}", "{\"expectedVersion\":0,\"slots\":null}", "{\"expectedVersion\":-1,\"slots\":[]}"))
+		for(String body : java.util.List.of("{\"expectedVersion\":0.5,\"slots\":[]}",
+											"{\"expectedVersion\":\"0\",\"slots\":[]}",
+											"{\"expectedVersion\":0,\"slots\":[1]}",
+											"{\"expectedVersion\":0,\"slots\":null}",
+											"{\"expectedVersion\":-1,\"slots\":[]}"))
 		{
 			mvc.perform(change(body)).andExpect(status().isBadRequest());
 		}
@@ -374,16 +389,17 @@ class GateInventoryConfigIntegrationTest
 									  {
 										  start.await();
 										  return mvc.perform(change("{\"expectedVersion\":0,\"slots\":[\"one\"]}"))
-						                          .andReturn().getResponse().getStatus();
+												  .andReturn().getResponse().getStatus();
 									  });
 			var two = executor.submit(() ->
 									  {
 										  start.await();
 										  return mvc.perform(change("{\"expectedVersion\":0,\"slots\":[\"two\"]}"))
-						                          .andReturn().getResponse().getStatus();
+												  .andReturn().getResponse().getStatus();
 									  });
 			start.countDown();
-			assertThat(java.util.List.of(one.get(10, TimeUnit.SECONDS), two.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
+			assertThat(java.util.List.of(one.get(10, TimeUnit.SECONDS),
+										 two.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
 			assertThat(configs.audit(TENANT)).hasSize(1);
 		}
 		finally
@@ -405,15 +421,13 @@ class GateInventoryConfigIntegrationTest
 			assertThat(configs.save(TENANT, version, java.util.List.of("gate-a"), UUID.randomUUID())).isTrue();
 		}
 		mvc.perform(get(URL + "/audit").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.events.length()").value(20))
-				.andExpect(jsonPath("$.data.truncated").value(true))
-				.andExpect(jsonPath("$.data.events[0].version").value(21))
-				.andExpect(jsonPath("$.data.events[19].version").value(2))
-				.andExpect(jsonPath("$.data.nextBeforeVersion").value(2));
+				.andExpect(jsonPath("$.data.events.length()").value(20)).andExpect(
+						jsonPath("$.data.truncated").value(true)).andExpect(jsonPath("$.data.events[0].version").value(21))
+				.andExpect(jsonPath("$.data.events[19].version").value(2)).andExpect(
+						jsonPath("$.data.nextBeforeVersion").value(2));
 		mvc.perform(get(URL + "/audit").param("beforeVersion", "2").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(1))
-				.andExpect(jsonPath("$.data.events[0].version").value(1))
-				.andExpect(jsonPath("$.data.truncated").value(false))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(1)).andExpect(
+						jsonPath("$.data.events[0].version").value(1)).andExpect(jsonPath("$.data.truncated").value(false))
 				.andExpect(jsonPath("$.data.nextBeforeVersion").doesNotExist());
 	}
 
@@ -430,17 +444,16 @@ class GateInventoryConfigIntegrationTest
 			assertThat(configs.save(TENANT, version, java.util.List.of("gate-a"), UUID.randomUUID())).isTrue();
 		}
 		mvc.perform(get(URL + "/audit").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.events[0].version").value(43))
-				.andExpect(jsonPath("$.data.nextBeforeVersion").value(24));
+				.andExpect(jsonPath("$.data.events[0].version").value(43)).andExpect(
+						jsonPath("$.data.nextBeforeVersion").value(24));
 		assertThat(configs.save(TENANT, 43, java.util.List.of("gate-b"), UUID.randomUUID())).isTrue();
 		mvc.perform(get(URL + "/audit").param("beforeVersion", "24").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(20))
-				.andExpect(jsonPath("$.data.events[0].version").value(23))
-				.andExpect(jsonPath("$.data.nextBeforeVersion").value(4));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(20)).andExpect(
+						jsonPath("$.data.events[0].version").value(23)).andExpect(
+						jsonPath("$.data.nextBeforeVersion").value(4));
 		mvc.perform(get(URL + "/audit").param("beforeVersion", "4").header("Authorization", "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(3))
-				.andExpect(jsonPath("$.data.events[2].version").value(1))
-				.andExpect(jsonPath("$.data.truncated").value(false));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.events.length()").value(3)).andExpect(
+						jsonPath("$.data.events[2].version").value(1)).andExpect(jsonPath("$.data.truncated").value(false));
 		mvc.perform(get(URL + "/audit").header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.events[0].version").value(44));
 	}
@@ -454,7 +467,8 @@ class GateInventoryConfigIntegrationTest
 	void auditCursorRejectsInvalidInputAndUnauthenticatedRequests() throws Exception
 	{
 		mvc.perform(get(URL + "/audit").param("beforeVersion", "2")).andExpect(status().isUnauthorized());
-		for(String cursor : java.util.List.of("0", "-1", "01", "1.2", "abc", "9007199254740992", "99999999999999999999"))
+		for(String cursor : java.util.List.of("0", "-1", "01", "1.2", "abc", "9007199254740992",
+											  "99999999999999999999"))
 		{
 			mvc.perform(get(URL + "/audit").param("beforeVersion", cursor).header("Authorization", "Bearer " + TOKEN))
 					.andExpect(status().isBadRequest());
@@ -480,8 +494,8 @@ class GateInventoryConfigIntegrationTest
 											 throw new IllegalStateException("timed out");
 										 }
 										 return call.callRealMethod();
-									 }).when(inventory)
-				.compare(org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.anyList());
+									 }).when(inventory).compare(org.mockito.ArgumentMatchers.eq(TENANT),
+																org.mockito.ArgumentMatchers.anyList());
 		var executor = Executors.newSingleThreadExecutor();
 		try
 		{
@@ -499,7 +513,9 @@ class GateInventoryConfigIntegrationTest
 										  });
 			assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 			assertThat(configs.save(TENANT, 1, java.util.List.of("gate-b"), UUID.randomUUID())).isTrue();
-			jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot) VALUES (?,?,'test','blocked-recheck-v1',true,true,'gate-a')", TENANT, UUID.randomUUID());
+			jdbc.update(
+					"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot) VALUES (?,?,'test','blocked-recheck-v1',true,true,'gate-a')",
+					TENANT, UUID.randomUUID());
 			release.countDown();
 			var result = pending.get(5, TimeUnit.SECONDS);
 			assertThat(result.configVersion()).isEqualTo(1);

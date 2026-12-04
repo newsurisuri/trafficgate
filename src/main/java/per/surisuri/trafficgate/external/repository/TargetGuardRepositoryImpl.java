@@ -98,8 +98,8 @@ public class TargetGuardRepositoryImpl implements TargetGuardRepository
 		{
 			throw new IllegalArgumentException("targetId must not be blank");
 		}
-		return Optional.ofNullable(mapper.findForUpdate(TenantContext.requireTenantId(), targetId))
-				.map(TargetGuardAssembler::toDomain);
+		return Optional.ofNullable(mapper.findForUpdate(TenantContext.requireTenantId(), targetId)).map(
+				TargetGuardAssembler::toDomain);
 	}
 
 	/**

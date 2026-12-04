@@ -43,9 +43,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record WaitingConnectionLease(UUID entryId,
-									 UUID connectionId,
-									 long epoch)
+public record WaitingConnectionLease(UUID entryId, UUID connectionId, long epoch)
 {
 	/**
 	 * 리스 식별자와 세대를 검증한다.

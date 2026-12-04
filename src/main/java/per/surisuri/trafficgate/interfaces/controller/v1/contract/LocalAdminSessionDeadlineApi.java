@@ -71,7 +71,9 @@ public interface LocalAdminSessionDeadlineApi
 	 */
 	@GetMapping("/api/v1/admin/targets/{targetId}/session-deadlines")
 	@Operation(summary = "입장 기한 집계 조회", description = "대상의 현재 입장 기한을 집계합니다. 이전 기준과 비교하려면 세 기준 값을 모두 전달해야 합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"targetId\":\"shop\",\"observedAt\":\"2030-01-01T00:00:00Z\",\"currentEpoch\":1,\"currentSequence\":0,\"baselineReady\":false,\"activeCount\":0,\"missingDeadlineCount\":0,\"latestActiveUntil\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"targetId\":\"shop\",\"observedAt\":\"2030-01-01T00:00:00Z\",\"currentEpoch\":1,\"currentSequence\":0,\"baselineReady\":false,\"activeCount\":0,\"missingDeadlineCount\":0,\"latestActiveUntil\":null},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<AdminSessionDeadlineStatus> getSessionDeadlines(
 			@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId,
 			@Parameter(description = "비교 기준 경로 식별자; 비교 시 세 기준을 모두 지정", required = false, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @RequestParam(value = "routeId", required = false) UUID routeId,

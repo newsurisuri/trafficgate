@@ -42,10 +42,6 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-public record AdminServiceKeyAuditRow(String id,
-									  Timestamp createdAt,
-									  String action,
-									  String serviceId,
-									  String keyId)
+public record AdminServiceKeyAuditRow(String id, Timestamp createdAt, String action, String serviceId, String keyId)
 {
 }

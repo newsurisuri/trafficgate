@@ -111,14 +111,15 @@ public class PresenceCredentialService
 			throw new IllegalArgumentException("tenant mismatch");
 		}
 		AdmissionResult admission = admissions.verify(route.targetId(), serviceId, keyId, secret, admissionId);
-		QueueGuard guard = state.share(route.tenantId(), route.targetId())
-				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(route.tenantId(), route.targetId()).orElseThrow(
+				() -> new IllegalStateException("target is unavailable"));
 		String landing = routes.landingUrl(route);
 		if(landing == null)
 		{
 			throw new IllegalStateException("target destination is unavailable");
 		}
-		return credentials.issue(route, admission.admissionId(), guard.epoch(), origin(landing), admission.activeUntil());
+		return credentials.issue(route, admission.admissionId(), guard.epoch(), origin(landing),
+								 admission.activeUntil());
 	}
 
 	/**
@@ -140,8 +141,8 @@ public class PresenceCredentialService
 		}
 		try
 		{
-			return new URI(scheme, null, url.getHost()
-					.toLowerCase(Locale.ROOT), port, null, null, null).toASCIIString();
+			return new URI(scheme, null, url.getHost().toLowerCase(Locale.ROOT), port, null, null,
+						   null).toASCIIString();
 		}
 		catch(URISyntaxException exception)
 		{

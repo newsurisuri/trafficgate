@@ -62,25 +62,11 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record AdminTargetRow(String targetId,
-							 int capacity,
-							 int maxWaiting,
-							 boolean waitingLimitEnabled,
-							 int useSeconds,
-							 long configVersion,
-							 String state,
-							 boolean healthy,
-							 String landingUrl,
-							 String routeId,
-							 Timestamp expiresAt,
-							 boolean presenceDisconnectEnabled,
-							 int presenceGraceSeconds,
-							 long connectedAdmissions,
-							 long connectedConnections,
-							 String clockIncidentId,
-							 Timestamp clockCheckedAt,
-							 Timestamp clockBlockedAt,
-							 long clockCheckAgeMillis,
+public record AdminTargetRow(String targetId, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds,
+							 long configVersion, String state, boolean healthy, String landingUrl, String routeId,
+							 Timestamp expiresAt, boolean presenceDisconnectEnabled, int presenceGraceSeconds,
+							 long connectedAdmissions, long connectedConnections, String clockIncidentId,
+							 Timestamp clockCheckedAt, Timestamp clockBlockedAt, long clockCheckAgeMillis,
 							 boolean recoveryRecheckRequired)
 {
 }

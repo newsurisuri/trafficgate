@@ -43,10 +43,6 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-public record ClockIncident(UUID id,
-							ETargetGuardState previousState,
-							long epoch,
-							Instant checkedAt,
-							Instant blockedAt)
+public record ClockIncident(UUID id, ETargetGuardState previousState, long epoch, Instant checkedAt, Instant blockedAt)
 {
 }

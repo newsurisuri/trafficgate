@@ -70,7 +70,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.health-monitor.enabled=false", "trafficgate.worker.delay-ms=3600000", "trafficgate.worker.initial-delay-ms=3600000", "spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=4"})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.health-monitor.enabled=false", "trafficgate.worker.delay-ms=3600000",
+							  "trafficgate.worker.initial-delay-ms=3600000", "spring.datasource.hikari.minimum-idle=0",
+							  "spring.datasource.hikari.maximum-pool-size=4"})
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
@@ -158,7 +161,9 @@ class HealthMonitorAdminApiIntegrationTest
 	{
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", TENANT, TARGET);
 		worker.runTenantOnce(TENANT);
-		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", TENANT, TARGET);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?",
+				TENANT, TARGET);
 		monitor.runOnce();
 		await().atMost(5, TimeUnit.SECONDS).untilAsserted(() ->
 														  {
@@ -166,7 +171,8 @@ class HealthMonitorAdminApiIntegrationTest
 															  try
 															  {
 																  assertThat(monitor.forCurrentAdmin().metrics()
-						                                                             .completed()).isGreaterThanOrEqualTo(1);
+																					 .completed()).isGreaterThanOrEqualTo(
+																		  1);
 															  }
 															  finally
 															  {
@@ -176,21 +182,24 @@ class HealthMonitorAdminApiIntegrationTest
 		mvc.perform(get("/api/v1/admin/health-monitor")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/v1/admin/health-monitor").header("Authorization", "Bearer " + TOKEN).with(request ->
 																										{
-																											request.setRemoteAddr("203.0.113.7");
+																											request.setRemoteAddr(
+																													"203.0.113.7");
 																											return request;
-																										}))
-				.andExpect(status().isForbidden());
-		mvc.perform(get("/api/v1/admin/health-monitor?tenantId=other-tenant").header("Authorization",
-		                                                                             "Bearer " + TOKEN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
-				.andExpect(jsonPath("$.data.available").value(true))
-				.andExpect(jsonPath("$.data.metrics.capacity").value(128))
-				.andExpect(jsonPath("$.data.metrics.completed").value(1))
-				.andExpect(jsonPath("$.data.metrics.refreshed").value(1))
-				.andExpect(jsonPath("$.data.metrics.instanceId").isNotEmpty())
-				.andExpect(jsonPath("$.data.metrics.since").isNotEmpty());
-		assertThat(jdbc.queryForObject("SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, TENANT, TARGET)).isTrue();
-		assertThat(org.assertj.core.api.Assertions.catchThrowable(TenantContext::requireTenantId)).isInstanceOf(IllegalStateException.class);
+																										})).andExpect(
+				status().isForbidden());
+		mvc.perform(
+						get("/api/v1/admin/health-monitor?tenantId=other-tenant").header("Authorization", "Bearer " + TOKEN))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(
+						jsonPath("$.data.available").value(true)).andExpect(jsonPath("$.data.metrics.capacity").value(128))
+				.andExpect(jsonPath("$.data.metrics.completed").value(1)).andExpect(
+						jsonPath("$.data.metrics.refreshed").value(1)).andExpect(
+						jsonPath("$.data.metrics.instanceId").isNotEmpty()).andExpect(
+						jsonPath("$.data.metrics.since").isNotEmpty());
+		assertThat(jdbc.queryForObject(
+				"SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Boolean.class, TENANT, TARGET)).isTrue();
+		assertThat(org.assertj.core.api.Assertions.catchThrowable(TenantContext::requireTenantId)).isInstanceOf(
+				IllegalStateException.class);
 	}
 
 	/**
@@ -203,8 +212,8 @@ class HealthMonitorAdminApiIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

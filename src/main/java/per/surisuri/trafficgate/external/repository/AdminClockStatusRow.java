@@ -40,10 +40,7 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-public record AdminClockStatusRow(String targetId,
-								  String state,
-								  boolean healthy,
-								  long clockCheckAgeMillis,
+public record AdminClockStatusRow(String targetId, String state, boolean healthy, long clockCheckAgeMillis,
 								  String clockIncidentId)
 {
 }

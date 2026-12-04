@@ -87,7 +87,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.worker.auto-promote=false", "trafficgate.public.rate-limit-per-client=2", "trafficgate.target.require-https=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.public.rate-limit-per-client=2",
+		"trafficgate.target.require-https=false"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class TargetServerApiIntegrationTest
@@ -193,8 +200,11 @@ class TargetServerApiIntegrationTest
 		target = UUID.randomUUID().toString();
 		route = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, target, route);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", digest(SECRET));
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, target,
+					route);
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "shop", "key-1", digest(SECRET));
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		try
@@ -209,9 +219,10 @@ class TargetServerApiIntegrationTest
 				{
 					var guard = jdbc.queryForMap(
 							"SELECT state, COALESCE(health_valid_until > clock_timestamp(), false) AS healthy, "
-									+ "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
-					throw new AssertionError(
-							"initial target health unavailable; guard after failure=" + guard, failure);
+									+ "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?",
+							tenant, target);
+					throw new AssertionError("initial target health unavailable; guard after failure=" + guard,
+											 failure);
 				}
 				catch(org.springframework.dao.DataAccessException diagnosticFailure)
 				{
@@ -271,10 +282,10 @@ class TargetServerApiIntegrationTest
 		assertThat(json.readTree(first).path("data").path("admissionId").asText()).isEqualTo(entry.toString());
 		assertThat(exchange("exchange-key")).isEqualTo(first);
 		mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", "another-key")
-				            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
-				.andExpect(status().isConflict());
-		mvc.perform(auth(post(path + "/admissions/" + entry + "/verify"))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.admissionId").value(entry.toString()));
+							.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(
+				status().isConflict());
+		mvc.perform(auth(post(path + "/admissions/" + entry + "/verify"))).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.admissionId").value(entry.toString()));
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/release"))).andExpect(status().isOk());
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/release"))).andExpect(status().isOk());
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/verify"))).andExpect(status().isForbidden());
@@ -288,13 +299,15 @@ class TargetServerApiIntegrationTest
 	@Test
 	void presenceCredentialRequiresAnActiveAdmissionAndTargetServiceAuthentication() throws Exception
 	{
-		jdbc.update("UPDATE public_gate_route SET landing_url = 'https://shop.example/landing' WHERE tenant_id = ? AND target_id = ?", tenant, target);
+		jdbc.update(
+				"UPDATE public_gate_route SET landing_url = 'https://shop.example/landing' WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
 		String endpoint = path + "/admissions/" + entry + "/presence-credential";
 		mvc.perform(post(endpoint)).andExpect(status().isUnauthorized());
 		mvc.perform(auth(post(endpoint))).andExpect(status().isForbidden());
 		exchange("exchange-key");
-		var response = mvc.perform(auth(post(endpoint))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.credential").isString()).andReturn();
+		var response = mvc.perform(auth(post(endpoint))).andExpect(status().isOk()).andExpect(
+				jsonPath("$.data.credential").isString()).andReturn();
 		assertThat(response.getResponse().getHeader("Cache-Control")).contains("no-store");
 		String token = json.readTree(response.getResponse().getContentAsString()).path("data").path("credential")
 				.asText();
@@ -302,9 +315,12 @@ class TargetServerApiIntegrationTest
 		var route = signer.verify(routeToken);
 		var claims = presenceCredentials.verify(token, route, "https://shop.example");
 		assertThat(claims.admissionId()).isEqualTo(entry);
-		assertThat(claims.epoch()).isEqualTo(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target));
-		assertThat(claims.expiresAt()).isBeforeOrEqualTo(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", java.sql.Timestamp.class, tenant, target, entry)
-				                                                 .toInstant());
+		assertThat(claims.epoch()).isEqualTo(
+				jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class,
+									tenant, target));
+		assertThat(claims.expiresAt()).isBeforeOrEqualTo(jdbc.queryForObject(
+				"SELECT active_until FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				java.sql.Timestamp.class, tenant, target, entry).toInstant());
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/release"))).andExpect(status().isOk());
 		mvc.perform(auth(post(endpoint))).andExpect(status().isForbidden());
 	}
@@ -317,17 +333,20 @@ class TargetServerApiIntegrationTest
 	@Test
 	void visitorCookieAndInvalidServiceKeysCannotExchange() throws Exception
 	{
-		mvc.perform(post(
-						path + "/codes/exchange").cookie(new jakarta.servlet.http.Cookie("__Host-trafficgate-visitor", "x"))
-				            .header("Origin", "https://gate.test").header("Idempotency-Key", "exchange-key")
-				            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
-				.andExpect(status().isUnauthorized());
-		mvc.perform(post(
-				path + "/codes/exchange").header("Authorization", "Bearer wrong-secret-that-is-long-enough-for-testing")
-				            .header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1")
-				            .header("Idempotency-Key", "exchange-key").contentType(MediaType.APPLICATION_JSON)
-				            .content("{\"code\":\"" + code + "\"}")).andExpect(status().isUnauthorized());
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("RESERVED");
+		mvc.perform(post(path + "/codes/exchange").cookie(
+						new jakarta.servlet.http.Cookie("__Host-trafficgate-visitor", "x")).header("Origin",
+																								   "https://gate.test").header(
+						"Idempotency-Key", "exchange-key").contentType(MediaType.APPLICATION_JSON)
+							.content("{\"code\":\"" + code + "\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(post(path + "/codes/exchange").header("Authorization",
+														  "Bearer wrong-secret-that-is-long-enough-for-testing").header(
+						"X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1").header("Idempotency-Key",
+																										"exchange-key")
+							.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(
+				status().isUnauthorized());
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("RESERVED");
 	}
 
 	/**
@@ -339,16 +358,21 @@ class TargetServerApiIntegrationTest
 	void revokedKeyAndLostRedisFailClosed() throws Exception
 	{
 		exchange("exchange-key");
-		jdbc.update("UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'", tenant, target);
+		jdbc.update(
+				"UPDATE target_service_key SET active = false WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'",
+				tenant, target);
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/verify"))).andExpect(status().isUnauthorized());
-		mvc.perform(auth(post(path + "/admissions/" + entry + "/presence-credential")))
-				.andExpect(status().isUnauthorized());
-		jdbc.update("UPDATE target_service_key SET active = true WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'", tenant, target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		mvc.perform(auth(post(path + "/admissions/" + entry + "/presence-credential"))).andExpect(
+				status().isUnauthorized());
+		jdbc.update(
+				"UPDATE target_service_key SET active = true WHERE tenant_id = ? AND target_id = ? AND key_id = 'key-1'",
+				tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
 		mvc.perform(auth(post(path + "/admissions/" + entry + "/verify"))).andExpect(status().isServiceUnavailable());
-		mvc.perform(auth(post(path + "/admissions/" + entry + "/presence-credential")))
-				.andExpect(status().isServiceUnavailable());
+		mvc.perform(auth(post(path + "/admissions/" + entry + "/presence-credential"))).andExpect(
+				status().isServiceUnavailable());
 	}
 
 	/**
@@ -359,11 +383,15 @@ class TargetServerApiIntegrationTest
 	@Test
 	void expiredCodeCannotActivateAnAdmission() throws Exception
 	{
-		jdbc.update("UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
+		jdbc.update(
+				"UPDATE queue_entry SET exchange_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, entry);
 		mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", "exchange-key")
-				            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
-				.andExpect(status().isForbidden());
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("RESERVED");
+							.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(
+				status().isForbidden());
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, entry)).isEqualTo("RESERVED");
 	}
 
 	/**
@@ -381,7 +409,8 @@ class TargetServerApiIntegrationTest
 			var first = executor.submit(() -> exchangeStatusAfter(start, "exchange-a"));
 			var second = executor.submit(() -> exchangeStatusAfter(start, "exchange-b"));
 			start.countDown();
-			assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
+			assertThat(List.of(first.get(10, TimeUnit.SECONDS),
+							   second.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
 		}
 		finally
 		{
@@ -399,11 +428,11 @@ class TargetServerApiIntegrationTest
 	void malformedOrOversizedInputsAreRejected() throws Exception
 	{
 		mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", "exchange-key")
-				            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"bad\"}"))
-				.andExpect(status().isBadRequest());
+							.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"bad\"}")).andExpect(
+				status().isBadRequest());
 		mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", "exchange-key")
-				            .contentType(MediaType.APPLICATION_JSON).content("x".repeat(1025)))
-				.andExpect(status().isPayloadTooLarge());
+							.contentType(MediaType.APPLICATION_JSON).content("x".repeat(1025))).andExpect(
+				status().isPayloadTooLarge());
 	}
 
 	/**
@@ -433,18 +462,24 @@ class TargetServerApiIntegrationTest
 		String otherTenant = UUID.randomUUID().toString();
 		String otherTarget = UUID.randomUUID().toString();
 		UUID otherRoute = UUID.randomUUID();
-		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", otherTenant, otherTarget);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", otherTenant, otherTarget, otherRoute);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", otherTenant, otherTarget, "shop", "key-1", digest(SECRET));
+		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", otherTenant,
+					otherTarget);
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", otherTenant,
+					otherTarget, otherRoute);
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				otherTenant, otherTarget, "shop", "key-1", digest(SECRET));
 		try
 		{
 			worker.runTenantOnce(otherTenant);
-			String otherPath = "/api/v1/gates/" + signer.issue(otherTenant, otherTarget, otherRoute, Instant.now()
-					.plusSeconds(600)) + "/target";
+			String otherPath = "/api/v1/gates/" + signer.issue(otherTenant, otherTarget, otherRoute,
+															   Instant.now().plusSeconds(600)) + "/target";
 			mvc.perform(auth(post(otherPath + "/codes/exchange")).header("Idempotency-Key", "exchange-key")
-					            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
+								.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
 					.andExpect(status().isForbidden());
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, entry)).isEqualTo("RESERVED");
+			assertThat(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+					tenant, target, entry)).isEqualTo("RESERVED");
 		}
 		finally
 		{
@@ -453,9 +488,12 @@ class TargetServerApiIntegrationTest
 				QueueRedisKeys keys = QueueRedisKeys.of(otherTenant, otherTarget, epoch);
 				redis.delete(List.of(keys.metadata(), keys.waiting()));
 			}
-			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
-			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
-			jdbc.update("DELETE FROM target_service_key WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
+			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", otherTenant,
+						otherTarget);
+			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", otherTenant,
+						otherTarget);
+			jdbc.update("DELETE FROM target_service_key WHERE tenant_id = ? AND target_id = ?", otherTenant,
+						otherTarget);
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?", otherTenant, otherTarget);
 			String prefix = "trafficgate:target-rate:{" + digest(otherTenant) + "}:";
 			redis.delete(List.of(prefix + "tenant", prefix + "client:" + digest("127.0.0.1")));
@@ -473,15 +511,18 @@ class TargetServerApiIntegrationTest
 		String otherTarget = UUID.randomUUID().toString();
 		UUID otherRoute = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, otherTarget);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, otherTarget, otherRoute);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, otherTarget, "shop", "key-1", digest(SECRET));
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant,
+					otherTarget, otherRoute);
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, otherTarget, "shop", "key-1", digest(SECRET));
 		try
 		{
 			worker.runTenantOnce(tenant);
-			String otherPath = "/api/v1/gates/" + signer.issue(tenant, otherTarget, otherRoute, Instant.now()
-					.plusSeconds(600)) + "/target";
+			String otherPath = "/api/v1/gates/" + signer.issue(tenant, otherTarget, otherRoute,
+															   Instant.now().plusSeconds(600)) + "/target";
 			mvc.perform(auth(post(otherPath + "/codes/exchange")).header("Idempotency-Key", "exchange-key")
-					            .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
+								.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
 					.andExpect(status().isForbidden());
 		}
 		finally
@@ -506,15 +547,15 @@ class TargetServerApiIntegrationTest
 	@Test
 	void targetCanExchangeThroughRealHttp() throws Exception
 	{
-		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path + "/codes/exchange"))
-				.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop")
-				.header("X-TrafficGate-Key-Id", "key-1").header("Idempotency-Key", "exchange-key")
-				.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(
-						"{\"code\":\"" + code + "\"}")).build();
+		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path + "/codes/exchange")).header(
+						"Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop").header(
+						"X-TrafficGate-Key-Id", "key-1").header("Idempotency-Key", "exchange-key").header("Content-Type",
+																										  "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString("{\"code\":\"" + code + "\"}")).build();
 		var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
-		assertThat(json.readTree(response.body()).path("data").path("admissionId")
-				           .asText()).isEqualTo(entry.toString());
+		assertThat(json.readTree(response.body()).path("data").path("admissionId").asText()).isEqualTo(
+				entry.toString());
 	}
 
 	/**
@@ -533,12 +574,15 @@ class TargetServerApiIntegrationTest
 		}
 		String targetOrigin = "http://127.0.0.1:" + targetPort;
 		String routeToken = path.substring("/api/v1/gates/".length(), path.length() - "/target".length());
-		var command = new ArrayList<>(List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev", "--config", "dist/server/wrangler.json", "--local", "--persist-to", ".wrangler/test-state", "--ip", "127.0.0.1", "--port", Integer.toString(targetPort), "--inspector-port", "0"));
-		for(String value : List.of(
-				"TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + port, "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true",
-				"TRAFFICGATE_ROUTE_TOKEN:" + routeToken, "TRAFFICGATE_SERVICE_ID:shop", "TRAFFICGATE_KEY_ID:key-1",
-				"TRAFFICGATE_SERVICE_SECRET:"
-						+ SECRET, "TRAFFICGATE_SESSION_KEY:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
+		var command = new ArrayList<>(
+				List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev",
+						"--config", "dist/server/wrangler.json", "--local", "--persist-to", ".wrangler/test-state",
+						"--ip", "127.0.0.1", "--port", Integer.toString(targetPort), "--inspector-port", "0"));
+		for(String value : List.of("TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + port,
+								   "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true", "TRAFFICGATE_ROUTE_TOKEN:" + routeToken,
+								   "TRAFFICGATE_SERVICE_ID:shop", "TRAFFICGATE_KEY_ID:key-1",
+								   "TRAFFICGATE_SERVICE_SECRET:" + SECRET,
+								   "TRAFFICGATE_SESSION_KEY:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
 		{
 			command.add("--var");
 			command.add(value);
@@ -557,8 +601,8 @@ class TargetServerApiIntegrationTest
 				}
 				try
 				{
-					if(client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/styles.css")).GET()
-							               .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200)
+					if(client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/styles.css")).GET().build(),
+								   HttpResponse.BodyHandlers.discarding()).statusCode() == 200)
 					{
 						ready = true;
 						break;
@@ -570,26 +614,24 @@ class TargetServerApiIntegrationTest
 				}
 			}
 			assertThat(ready).isTrue();
-			var direct = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html")).GET()
-					                         .build(), HttpResponse.BodyHandlers.discarding());
+			var direct = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html")).GET().build(),
+									 HttpResponse.BodyHandlers.discarding());
 			assertThat(direct.statusCode()).isEqualTo(401);
-			var landing = client.send(HttpRequest.newBuilder(URI.create(
-							targetOrigin + "/trafficgate/landing?code=" + code)).GET()
-					                          .build(), HttpResponse.BodyHandlers.discarding());
+			var landing = client.send(HttpRequest.newBuilder(
+											  URI.create(targetOrigin + "/trafficgate/landing?code=" + code)).GET().build(),
+									  HttpResponse.BodyHandlers.discarding());
 			assertThat(landing.statusCode()).isEqualTo(303);
 			String cookie = landing.headers().firstValue("set-cookie").orElseThrow().split(";")[0];
-			var verified = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html"))
-					                           .header("Cookie", cookie).GET()
-					                           .build(), HttpResponse.BodyHandlers.discarding());
+			var verified = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html")).header(
+					"Cookie", cookie).GET().build(), HttpResponse.BodyHandlers.discarding());
 			assertThat(verified.statusCode()).isIn(200, 301, 302, 307, 308);
-			var release = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/trafficgate/release"))
-					                          .header("Cookie", cookie).header("Origin", targetOrigin)
-					                          .POST(HttpRequest.BodyPublishers.noBody())
-					                          .build(), HttpResponse.BodyHandlers.discarding());
+			var release = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/trafficgate/release")).header(
+											  "Cookie", cookie).header("Origin", targetOrigin).POST(HttpRequest.BodyPublishers.noBody()).build(),
+									  HttpResponse.BodyHandlers.discarding());
 			assertThat(release.statusCode()).isEqualTo(204);
-			var denied = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html"))
-					                         .header("Cookie", cookie).GET()
-					                         .build(), HttpResponse.BodyHandlers.discarding());
+			var denied = client.send(HttpRequest.newBuilder(URI.create(targetOrigin + "/planner.html")).header("Cookie",
+																											   cookie)
+											 .GET().build(), HttpResponse.BodyHandlers.discarding());
 			assertThat(denied.statusCode()).isEqualTo(403);
 		}
 		finally
@@ -632,13 +674,15 @@ class TargetServerApiIntegrationTest
 		{
 			waitForFreetour(client, oldWorker, oldOrigin);
 			worker.runTenantOnce(tenant);
-			var landing = client.send(HttpRequest.newBuilder(URI.create(
-							oldOrigin + "/trafficgate/landing?code=" + code)).GET()
-					                          .build(), HttpResponse.BodyHandlers.discarding());
+			var landing = client.send(HttpRequest.newBuilder(
+											  URI.create(oldOrigin + "/trafficgate/landing?code=" + code)).GET().build(),
+									  HttpResponse.BodyHandlers.discarding());
 			assertThat(landing.statusCode()).isEqualTo(303);
 			String cookie = landing.headers().firstValue("set-cookie").orElseThrow().split(";")[0];
 			assertThat(landing.headers().toString()).doesNotContain(SECRET);
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, entry);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, entry);
 			AdminTargetService.IssuedKey replacement;
 			TenantContext.set(tenant);
 			try
@@ -649,12 +693,15 @@ class TargetServerApiIntegrationTest
 			{
 				TenantContext.clear();
 			}
-			newWorker = startRotationWorker(newPort, routeToken, replacement.keyId(), replacement.serviceSecret(), temporary.resolve("new-worker"));
+			newWorker = startRotationWorker(newPort, routeToken, replacement.keyId(), replacement.serviceSecret(),
+											temporary.resolve("new-worker"));
 			waitForFreetour(client, newWorker, newOrigin);
 			worker.runTenantOnce(tenant);
 			assertThat(protectedPage(client, oldOrigin, cookie)).isIn(200, 301, 302, 307, 308);
 			assertThat(protectedPage(client, newOrigin, cookie)).isIn(200, 301, 302, 307, 308);
-			mismatchedWorker = startRotationWorker(mismatchedPort, routeToken, replacement.keyId(), replacement.serviceSecret(), temporary.resolve("mismatched-worker"), "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=");
+			mismatchedWorker = startRotationWorker(mismatchedPort, routeToken, replacement.keyId(),
+												   replacement.serviceSecret(), temporary.resolve("mismatched-worker"),
+												   "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=");
 			waitForFreetour(client, mismatchedWorker, mismatchedOrigin);
 			assertThat(protectedPage(client, mismatchedOrigin, cookie)).isEqualTo(401);
 			stopRotationWorker(mismatchedWorker);
@@ -669,29 +716,39 @@ class TargetServerApiIntegrationTest
 				TenantContext.clear();
 			}
 			worker.runTenantOnce(tenant);
-			var gateDenied = client.send(HttpRequest.newBuilder(URI.create(
-							"http://127.0.0.1:" + port + path + "/admissions/" + entry + "/verify"))
-					                             .timeout(java.time.Duration.ofSeconds(4)).header("Authorization",
-					                                                                              "Bearer " + SECRET)
-					                             .header("X-TrafficGate-Service", "shop")
-					                             .header("X-TrafficGate-Key-Id", "key-1")
-					                             .POST(HttpRequest.BodyPublishers.noBody())
-					                             .build(), HttpResponse.BodyHandlers.discarding());
+			var gateDenied = client.send(HttpRequest.newBuilder(
+														 URI.create("http://127.0.0.1:" + port + path + "/admissions/" + entry + "/verify")).timeout(
+														 java.time.Duration.ofSeconds(4)).header("Authorization", "Bearer " + SECRET).header(
+														 "X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1")
+												 .POST(HttpRequest.BodyPublishers.noBody()).build(),
+										 HttpResponse.BodyHandlers.discarding());
 			assertThat(gateDenied.statusCode()).isEqualTo(401);
 			assertThat(protectedPage(client, oldOrigin, cookie)).isEqualTo(503);
 			assertThat(protectedPage(client, newOrigin, cookie)).isIn(200, 301, 302, 307, 308);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entry)).isEqualTo("ACTIVE");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, entry)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, target, entry)).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, entry)).isEqualTo(deadline);
 			var replay = client.send(HttpRequest.newBuilder(URI.create(newOrigin + "/trafficgate/landing?code=" + code))
-					                         .GET().build(), HttpResponse.BodyHandlers.discarding());
+											 .GET().build(), HttpResponse.BodyHandlers.discarding());
 			assertThat(replay.statusCode()).isEqualTo(303);
 			assertThat(replay.headers().toString()).doesNotContain(SECRET, replacement.serviceSecret());
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", Integer.class, tenant, target)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, entry)).isEqualTo(deadline);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='KEY_ISSUE' AND service_id='shop' AND key_id=?", Integer.class, tenant, target, replacement.keyId())).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='KEY_REVOKE' AND service_id='shop' AND key_id='key-1'", Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'",
+					Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, entry)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='KEY_ISSUE' AND service_id='shop' AND key_id=?",
+					Integer.class, tenant, target, replacement.keyId())).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='KEY_REVOKE' AND service_id='shop' AND key_id='key-1'",
+					Integer.class, tenant, target)).isEqualTo(1);
 			assertThat(releaseFromFreetour(client, oldOrigin, cookie)).isEqualTo(503);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entry)).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, target, entry)).isEqualTo("ACTIVE");
 			assertThat(releaseFromFreetour(client, newOrigin, cookie)).isEqualTo(204);
 			assertThat(protectedPage(client, newOrigin, cookie)).isEqualTo(403);
 		}
@@ -717,7 +774,8 @@ class TargetServerApiIntegrationTest
 	private Process startRotationWorker(int workerPort, String routeToken, String keyId, String secret,
 										Path workerState) throws Exception
 	{
-		return startRotationWorker(workerPort, routeToken, keyId, secret, workerState, "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=");
+		return startRotationWorker(workerPort, routeToken, keyId, secret, workerState,
+								   "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=");
 	}
 
 	/**
@@ -735,18 +793,20 @@ class TargetServerApiIntegrationTest
 	private Process startRotationWorker(int workerPort, String routeToken, String keyId, String secret,
 										Path workerState, String sessionKey) throws Exception
 	{
-		var command = new ArrayList<>(List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev", "--config", "dist/server/wrangler.json", "--local", "--persist-to", workerState.toString(), "--ip", "127.0.0.1", "--port", Integer.toString(workerPort), "--inspector-port", "0"));
-		for(String value : List.of(
-				"TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + port, "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true",
-				"TRAFFICGATE_ROUTE_TOKEN:" + routeToken, "TRAFFICGATE_SERVICE_ID:shop",
-				"TRAFFICGATE_KEY_ID:" + keyId,
-				"TRAFFICGATE_SERVICE_SECRET:" + secret, "TRAFFICGATE_SESSION_KEY:" + sessionKey))
+		var command = new ArrayList<>(
+				List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev",
+						"--config", "dist/server/wrangler.json", "--local", "--persist-to", workerState.toString(),
+						"--ip", "127.0.0.1", "--port", Integer.toString(workerPort), "--inspector-port", "0"));
+		for(String value : List.of("TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + port,
+								   "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true", "TRAFFICGATE_ROUTE_TOKEN:" + routeToken,
+								   "TRAFFICGATE_SERVICE_ID:shop", "TRAFFICGATE_KEY_ID:" + keyId,
+								   "TRAFFICGATE_SERVICE_SECRET:" + secret, "TRAFFICGATE_SESSION_KEY:" + sessionKey))
 		{
 			command.add("--var");
 			command.add(value);
 		}
-		return new ProcessBuilder(command).directory(new java.io.File("integrations/freetour-local"))
-				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		return new ProcessBuilder(command).directory(new java.io.File("integrations/freetour-local")).redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 	}
 
 	/**
@@ -767,9 +827,9 @@ class TargetServerApiIntegrationTest
 			}
 			try
 			{
-				if(client.send(HttpRequest.newBuilder(URI.create(origin + "/styles.css"))
-						               .timeout(java.time.Duration.ofSeconds(1)).GET()
-						               .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200)
+				if(client.send(HttpRequest.newBuilder(URI.create(origin + "/styles.css")).timeout(
+								java.time.Duration.ofSeconds(1)).GET().build(), HttpResponse.BodyHandlers.discarding())
+						.statusCode() == 200)
 				{
 					return;
 				}
@@ -793,9 +853,9 @@ class TargetServerApiIntegrationTest
 	 */
 	private static int protectedPage(HttpClient client, String origin, String cookie) throws Exception
 	{
-		return client.send(HttpRequest.newBuilder(URI.create(origin + "/planner.html"))
-				                   .timeout(java.time.Duration.ofSeconds(4)).header("Cookie", cookie).GET()
-				                   .build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+		return client.send(HttpRequest.newBuilder(URI.create(origin + "/planner.html")).timeout(
+								   java.time.Duration.ofSeconds(4)).header("Cookie", cookie).GET().build(),
+						   HttpResponse.BodyHandlers.discarding()).statusCode();
 	}
 
 	/**
@@ -809,10 +869,10 @@ class TargetServerApiIntegrationTest
 	 */
 	private static int releaseFromFreetour(HttpClient client, String origin, String cookie) throws Exception
 	{
-		return client.send(HttpRequest.newBuilder(URI.create(origin + "/trafficgate/release"))
-				                   .timeout(java.time.Duration.ofSeconds(4)).header("Cookie", cookie)
-				                   .header("Origin", origin).POST(HttpRequest.BodyPublishers.noBody())
-				                   .build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+		return client.send(HttpRequest.newBuilder(URI.create(origin + "/trafficgate/release")).timeout(
+										   java.time.Duration.ofSeconds(4)).header("Cookie", cookie).header("Origin", origin)
+								   .POST(HttpRequest.BodyPublishers.noBody()).build(),
+						   HttpResponse.BodyHandlers.discarding()).statusCode();
 	}
 
 	/**
@@ -858,10 +918,10 @@ class TargetServerApiIntegrationTest
 	private String exchange(String idempotencyKey) throws Exception
 	{
 		return mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", idempotencyKey)
-				                   .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
-				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-						           .string("Cache-Control", "no-store")).andReturn().getResponse().getContentAsString();
+								   .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andExpect(
+						org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+								.string("Cache-Control", "no-store")).andReturn().getResponse().getContentAsString();
 	}
 
 	/**
@@ -876,7 +936,7 @@ class TargetServerApiIntegrationTest
 	{
 		start.await();
 		return mvc.perform(auth(post(path + "/codes/exchange")).header("Idempotency-Key", key)
-				                   .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
+								   .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
 				.andReturn().getResponse().getStatus();
 	}
 
@@ -889,8 +949,8 @@ class TargetServerApiIntegrationTest
 	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder auth(
 			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
 	{
-		return request.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop")
-				.header("X-TrafficGate-Key-Id", "key-1");
+		return request.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop").header(
+				"X-TrafficGate-Key-Id", "key-1");
 	}
 
 	/**
@@ -902,7 +962,7 @@ class TargetServerApiIntegrationTest
 	 */
 	private static String digest(String value) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 	}
 }

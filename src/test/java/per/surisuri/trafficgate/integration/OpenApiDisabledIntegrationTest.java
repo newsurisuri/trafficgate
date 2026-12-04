@@ -51,7 +51,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-10
  */
-@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.admin.tenant=openapi-disabled-test", "trafficgate.admin.token-hash=0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a", "trafficgate.public.origin=http://127.0.0.1:7777", "trafficgate.public.route-key-id=test-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="})
+@SpringBootTest(properties = {"trafficgate.admin.enabled=true", "trafficgate.admin.tenant=openapi-disabled-test",
+							  "trafficgate.admin.token-hash=0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a",
+							  "trafficgate.public.origin=http://127.0.0.1:7777",
+							  "trafficgate.public.route-key-id=test-key",
+							  "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+							  "trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class OpenApiDisabledIntegrationTest
@@ -70,8 +75,8 @@ class OpenApiDisabledIntegrationTest
 	@Test
 	void authenticatedAdministratorCannotAccessDisabledDocument() throws Exception
 	{
-		mvc.perform(get("/api/v1/admin/openapi").header("Authorization", "Bearer " + "A".repeat(43)))
-				.andExpect(status().isNotFound()).andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.message").value("요청한 항목을 찾을 수 없습니다."));
+		mvc.perform(get("/api/v1/admin/openapi").header("Authorization", "Bearer " + "A".repeat(43))).andExpect(
+				status().isNotFound()).andExpect(jsonPath("$.success").value(false)).andExpect(
+				jsonPath("$.message").value("요청한 항목을 찾을 수 없습니다."));
 	}
 }

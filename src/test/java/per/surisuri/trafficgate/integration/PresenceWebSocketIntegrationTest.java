@@ -80,7 +80,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-04
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=60", "trafficgate.presence.auth-seconds=2", "trafficgate.presence.check-ms=200", "spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=4", "trafficgate.target.require-https=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"trafficgate.public.origin=https://gate.test", "trafficgate.public.route-key-id=test-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=60",
+		"trafficgate.presence.auth-seconds=2", "trafficgate.presence.check-ms=200",
+		"spring.datasource.hikari.minimum-idle=0", "spring.datasource.hikari.maximum-pool-size=4",
+		"trafficgate.target.require-https=false"})
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
@@ -169,9 +178,12 @@ class PresenceWebSocketIntegrationTest
 		target = UUID.randomUUID().toString();
 		UUID route = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, route, "https://shop.example/landing");
-		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", HexFormat.of()
-				.formatHex(MessageDigest.getInstance("SHA-256").digest(SECRET.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant,
+					target, route, "https://shop.example/landing");
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)",
+				tenant, target, "shop", "key-1", HexFormat.of().formatHex(
+						MessageDigest.getInstance("SHA-256").digest(SECRET.getBytes(StandardCharsets.UTF_8))));
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		try
@@ -245,7 +257,8 @@ class PresenceWebSocketIntegrationTest
 			assertThat(first.ready.get(8, TimeUnit.SECONDS)).isEqualTo("{\"type\":\"READY\"}");
 			assertThat(second.ready.get(8, TimeUnit.SECONDS)).isEqualTo("{\"type\":\"READY\"}");
 			a.sendText("{\"type\":\"ACTIVITY\"}", true).get(5, TimeUnit.SECONDS);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entry)).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, target, entry)).isEqualTo("ACTIVE");
 			mvc.perform(auth(post(gatePath + "/target/admissions/" + entry + "/release"))).andExpect(status().isOk());
 			assertThat(first.closed.get(12, TimeUnit.SECONDS)).isNotNull();
 			assertThat(second.closed.get(12, TimeUnit.SECONDS)).isNotNull();
@@ -265,8 +278,8 @@ class PresenceWebSocketIntegrationTest
 	@Test
 	void wrongOriginAndInvalidCredentialAreRejected() throws Exception
 	{
-		mvc.perform(get(gatePath + "/presence").header("Origin", "https://other.example"))
-				.andExpect(status().isForbidden());
+		mvc.perform(get(gatePath + "/presence").header("Origin", "https://other.example")).andExpect(
+				status().isForbidden());
 		mvc.perform(get(gatePath + "/presence")).andExpect(status().isForbidden());
 		var listener = new Listener();
 		WebSocket socket = connect(listener);
@@ -317,8 +330,8 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
-					.get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5,
+																													  TimeUnit.SECONDS);
 			assertThat(listener.closed.get(8, TimeUnit.SECONDS)).isNotNull();
 			assertThat(listener.ready).isNotCompleted();
 		}
@@ -337,9 +350,11 @@ class PresenceWebSocketIntegrationTest
 	void oldEpochCredentialCannotReconnectAfterRecovery() throws Exception
 	{
 		String token = credential();
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
 		// This test models an older unprotected target to isolate stale-credential behavior.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant,
+					target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -354,8 +369,8 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
-					.get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5,
+																													  TimeUnit.SECONDS);
 			assertThat(listener.closed.get(8, TimeUnit.SECONDS)).isNotNull();
 			assertThat(listener.ready).isNotCompleted();
 		}
@@ -378,10 +393,11 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
-					.get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5,
+																													  TimeUnit.SECONDS);
 			assertThat(listener.ready.get(8, TimeUnit.SECONDS)).isEqualTo("{\"type\":\"READY\"}");
-			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+											 Long.class, tenant, target);
 			redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
 			assertThat(listener.closed.get(12, TimeUnit.SECONDS)).isNotNull();
 		}
@@ -413,9 +429,8 @@ class PresenceWebSocketIntegrationTest
 	 */
 	private WebSocket connect(Listener listener) throws Exception
 	{
-		return HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", "https://shop.example")
-				.buildAsync(URI.create("ws://127.0.0.1:" + port + gatePath + "/presence"), listener)
-				.get(8, TimeUnit.SECONDS);
+		return HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", "https://shop.example").buildAsync(
+				URI.create("ws://127.0.0.1:" + port + gatePath + "/presence"), listener).get(8, TimeUnit.SECONDS);
 	}
 
 	/**
@@ -427,8 +442,8 @@ class PresenceWebSocketIntegrationTest
 	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder auth(
 			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
 	{
-		return request.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop")
-				.header("X-TrafficGate-Key-Id", "key-1");
+		return request.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop").header(
+				"X-TrafficGate-Key-Id", "key-1");
 	}
 
 	/**
@@ -441,8 +456,8 @@ class PresenceWebSocketIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(input.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(Exception exception)
 		{

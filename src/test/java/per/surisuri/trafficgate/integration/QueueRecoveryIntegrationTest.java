@@ -70,7 +70,8 @@ import static org.awaitility.Awaitility.await;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.security.code-encryption-key=", "trafficgate.worker.auto-promote=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.security.code-encryption-key=", "trafficgate.worker.auto-promote=true"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class QueueRecoveryIntegrationTest
 {
@@ -147,7 +148,8 @@ class QueueRecoveryIntegrationTest
 		assertThatThrownBy(TenantContext::requireTenantId).isInstanceOf(IllegalStateException.class);
 		assertThat(state()).isEqualTo("RUNNING");
 		Double remaining = jdbc.queryForObject("SELECT extract(epoch FROM (health_valid_until - clock_timestamp())) "
-													   + "FROM target_guard WHERE tenant_id = ? AND target_id = ?", Double.class, tenantId, targetId);
+													   + "FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+											   Double.class, tenantId, targetId);
 		assertThat(remaining).isPositive().isLessThanOrEqualTo(5.0);
 		long epoch = epoch();
 		TenantContext.set(tenantId);
@@ -157,8 +159,12 @@ class QueueRecoveryIntegrationTest
 		worker.runTenantOnce(tenantId);
 		QueueRedisKeys keys = QueueRedisKeys.of(tenantId, targetId, epoch);
 		assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(entry.toString());
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
-		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenantId, targetId)).isEqualTo(1L);
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
+		assertThat(
+				jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+									Long.class, tenantId, targetId)).isEqualTo(1L);
 	}
 
 	/**
@@ -179,7 +185,9 @@ class QueueRecoveryIntegrationTest
 		worker.runTenantOnce(tenantId);
 		assertThat(epoch()).isEqualTo(oldEpoch);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
 		TenantContext.set(tenantId);
 		assertThat(recovery.beginRecovery(targetId, oldEpoch, UUID.randomUUID())).isFalse();
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
@@ -193,12 +201,15 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(tenantId);
 		long protectedEpoch = epoch();
-		assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenantId, targetId)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class,
+				tenantId, targetId)).isTrue();
 
 		TenantContext.set(tenantId);
 		try
 		{
-			assertThatThrownBy(() -> recovery.beginRecovery(targetId, protectedEpoch, UUID.randomUUID())).isInstanceOf(DataIntegrityViolationException.class);
+			assertThatThrownBy(() -> recovery.beginRecovery(targetId, protectedEpoch, UUID.randomUUID())).isInstanceOf(
+					DataIntegrityViolationException.class);
 		}
 		finally
 		{
@@ -218,7 +229,8 @@ class QueueRecoveryIntegrationTest
 		worker.runTenantOnce(tenantId);
 		long oldEpoch = epoch();
 		// Exercise legacy direct recovery mechanics; protected-reset behavior has separate coverage.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenantId, targetId);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?",
+					tenantId, targetId);
 		TenantContext.set(tenantId);
 		assertThat(recovery.beginRecovery(targetId, oldEpoch, UUID.randomUUID())).isTrue();
 		assertThatThrownBy(() -> coordinator.register(targetId, "visitor-a")).isInstanceOf(IllegalStateException.class);
@@ -257,7 +269,8 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(tenantId);
 		// Exercise recovery initialization without bypassing the protected-reset regression test.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenantId, targetId);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?",
+					tenantId, targetId);
 		TenantContext.set(tenantId);
 		assertThat(recovery.beginRecovery(targetId, epoch(), UUID.randomUUID())).isTrue();
 		RecoverySnapshot delayed = recovery.advanceRecovery(targetId);
@@ -287,7 +300,8 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(tenantId);
 		// Model an older unprotected target; corrupted metadata must still move to a fresh epoch.
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenantId, targetId);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?",
+					tenantId, targetId);
 		TenantContext.set(tenantId);
 		assertThat(recovery.beginRecovery(targetId, epoch(), UUID.randomUUID())).isTrue();
 		RecoverySnapshot attempted = recovery.advanceRecovery(targetId);
@@ -308,7 +322,9 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(UUID.randomUUID().toString());
 		assertThat(epoch()).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT health_valid_until IS NULL FROM target_guard WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenantId, targetId)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT health_valid_until IS NULL FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+				Boolean.class, tenantId, targetId)).isTrue();
 	}
 
 	/**
@@ -317,8 +333,9 @@ class QueueRecoveryIntegrationTest
 	@Test
 	void configuredSchedulerAutomaticallyInitializesTheTarget()
 	{
-		try(ConfigurableApplicationContext scheduled = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.worker.tenants=" + tenantId, "--trafficgate.worker.delay-ms=100"))
+		try(ConfigurableApplicationContext scheduled = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run("--trafficgate.worker.tenants=" + tenantId,
+											 "--trafficgate.worker.delay-ms=100"))
 		{
 			await().atMost(8, TimeUnit.SECONDS).untilAsserted(() ->
 															  {
@@ -326,7 +343,8 @@ class QueueRecoveryIntegrationTest
 																  assertThat(state()).isEqualTo("RUNNING");
 																  assertThat(jdbc.queryForObject(
 																		  "SELECT health_valid_until > clock_timestamp() FROM target_guard "
-																				  + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenantId, targetId)).isTrue();
+																				  + "WHERE tenant_id = ? AND target_id = ?",
+																		  Boolean.class, tenantId, targetId)).isTrue();
 															  });
 		}
 	}
@@ -339,8 +357,8 @@ class QueueRecoveryIntegrationTest
 	@Test
 	void twoApplicationContextsConvergeOnOneRunningRecovery() throws Exception
 	{
-		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run())
+		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(
+				TrafficGateApplication.class).web(WebApplicationType.NONE).run())
 		{
 			QueueWorker second = secondContext.getBean(QueueWorker.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -368,8 +386,8 @@ class QueueRecoveryIntegrationTest
 				UUID entry = coordinator.register(targetId, "visitor-a");
 				TenantContext.clear();
 				worker.runTenantOnce(tenantId);
-				assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenantId, targetId, epoch())
-						                                    .waiting(), 0, -1)).containsExactly(entry.toString());
+				assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenantId, targetId, epoch()).waiting(), 0,
+													-1)).containsExactly(entry.toString());
 			}
 			finally
 			{
@@ -387,14 +405,15 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(tenantId);
 		long originalEpoch = epoch();
-		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--spring.data.redis.port=1"))
+		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(
+				TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.data.redis.port=1"))
 		{
 			disconnected.getBean(QueueWorker.class).runTenantOnce(tenantId);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 			assertThat(epoch()).isEqualTo(originalEpoch);
 			TenantContext.set(tenantId);
-			assertThatThrownBy(() -> coordinator.register(targetId, "visitor-a")).isInstanceOf(IllegalStateException.class);
+			assertThatThrownBy(() -> coordinator.register(targetId, "visitor-a")).isInstanceOf(
+					IllegalStateException.class);
 			TenantContext.clear();
 		}
 		worker.runTenantOnce(tenantId);
@@ -410,7 +429,8 @@ class QueueRecoveryIntegrationTest
 	 */
 	private long epoch()
 	{
-		return jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenantId, targetId);
+		return jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class,
+								   tenantId, targetId);
 	}
 
 	/**
@@ -418,6 +438,7 @@ class QueueRecoveryIntegrationTest
 	 */
 	private String state()
 	{
-		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenantId, targetId);
+		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class,
+								   tenantId, targetId);
 	}
 }

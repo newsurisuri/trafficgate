@@ -105,8 +105,8 @@ class QueueRegistrationServiceTest
 	void reconcilesCommittedPendingWorkThenRetriesRegistration()
 	{
 		UUID entry = UUID.randomUUID();
-		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException())
-				.thenReturn(entry);
+		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException()).thenReturn(
+				entry);
 		when(queue.dispatchNext("target")).thenReturn(true);
 		assertThat(service(3).register("target", "visitor")).isEqualTo(entry);
 		var order = inOrder(queue);
@@ -122,7 +122,8 @@ class QueueRegistrationServiceTest
 	void retriesAreBoundedAndOtherFailuresNeverTriggerDispatch()
 	{
 		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException());
-		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(QueueSynchronizationPendingException.class);
+		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(
+				QueueSynchronizationPendingException.class);
 		verify(queue, times(3)).register("target", "visitor");
 		verify(queue, times(2)).dispatchNext("target");
 		reset(queue);
@@ -152,8 +153,10 @@ class QueueRegistrationServiceTest
 	void sixAttemptsAllowProgressAfterThreeCompetingRegistrations()
 	{
 		UUID entry = UUID.randomUUID();
-		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException())
-				.thenReturn(entry);
+		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException(),
+															new QueueSynchronizationPendingException(),
+															new QueueSynchronizationPendingException()).thenReturn(
+				entry);
 		assertThat(service(6).register("target", "visitor")).isEqualTo(entry);
 		verify(queue, times(3)).dispatchNext("target");
 		verify(queue, times(4)).register("target", "visitor");
@@ -168,7 +171,8 @@ class QueueRegistrationServiceTest
 		assertThatThrownBy(() -> service(0)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> service(11)).isInstanceOf(IllegalArgumentException.class);
 		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException());
-		assertThatThrownBy(() -> service(5).register("target", "visitor")).isInstanceOf(QueueSynchronizationPendingException.class);
+		assertThatThrownBy(() -> service(5).register("target", "visitor")).isInstanceOf(
+				QueueSynchronizationPendingException.class);
 		verify(queue, times(5)).register("target", "visitor");
 		verify(queue, times(4)).dispatchNext("target");
 	}

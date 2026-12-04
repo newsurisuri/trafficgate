@@ -102,8 +102,8 @@ public class WaitingHandshakeInterceptor implements HandshakeInterceptor
 		Object routeValue = http.getAttribute(GateRouteFilter.ROUTE_ATTRIBUTE);
 		Object tokenValue = http.getAttribute(GateRouteFilter.ROUTE_TOKEN_ATTRIBUTE);
 		String cookie = cookie(http);
-		if(!(routeValue instanceof GateRoute route) || !(tokenValue instanceof String routeToken)
-				|| !visitors.valid(cookie))
+		if(!(routeValue instanceof GateRoute route) || !(tokenValue instanceof String routeToken) || !visitors.valid(
+				cookie))
 		{
 			response.setStatusCode(HttpStatus.UNAUTHORIZED);
 			return false;

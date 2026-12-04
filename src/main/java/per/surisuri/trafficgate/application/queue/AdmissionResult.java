@@ -43,7 +43,6 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record AdmissionResult(UUID admissionId,
-							  Instant activeUntil)
+public record AdmissionResult(UUID admissionId, Instant activeUntil)
 {
 }

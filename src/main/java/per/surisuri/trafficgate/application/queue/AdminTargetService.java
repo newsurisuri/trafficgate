@@ -134,13 +134,8 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record Settings(int capacity,
-						   Integer maxWaiting,
-						   Boolean waitingLimitEnabled,
-						   int useSeconds,
-						   String landingUrl,
-						   Boolean presenceDisconnectEnabled,
-						   Integer presenceGraceSeconds)
+	public record Settings(int capacity, Integer maxWaiting, Boolean waitingLimitEnabled, int useSeconds,
+						   String landingUrl, Boolean presenceDisconnectEnabled, Integer presenceGraceSeconds)
 	{
 	}
 
@@ -171,27 +166,12 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record TargetView(String targetId,
-							 int capacity,
-							 int maxWaiting,
-							 boolean waitingLimitEnabled,
-							 int useSeconds,
-							 long configVersion,
-							 String state,
-							 boolean healthy,
-							 String landingUrl,
-							 UUID routeId,
-							 Instant expiresAt,
-							 String waitingUrl,
-							 boolean presenceDisconnectEnabled,
-							 int presenceGraceSeconds,
-							 long connectedAdmissions,
-							 long connectedConnections,
-							 UUID clockIncidentId,
-							 Instant clockCheckedAt,
-							 Instant clockBlockedAt,
-							 long clockCheckAgeMillis,
-							 boolean recoveryRecheckRequired)
+	public record TargetView(String targetId, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds,
+							 long configVersion, String state, boolean healthy, String landingUrl, UUID routeId,
+							 Instant expiresAt, String waitingUrl, boolean presenceDisconnectEnabled,
+							 int presenceGraceSeconds, long connectedAdmissions, long connectedConnections,
+							 UUID clockIncidentId, Instant clockCheckedAt, Instant clockBlockedAt,
+							 long clockCheckAgeMillis, boolean recoveryRecheckRequired)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -215,10 +195,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record Created(TargetView target,
-						  String serviceId,
-						  String keyId,
-						  String serviceSecret)
+	public record Created(TargetView target, String serviceId, String keyId, String serviceSecret)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -240,8 +217,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record TargetList(List<TargetView> targets,
-							 boolean truncated)
+	public record TargetList(List<TargetView> targets, boolean truncated)
 	{
 	}
 
@@ -253,8 +229,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record TargetCursor(String targetId,
-							   UUID routeId)
+	public record TargetCursor(String targetId, UUID routeId)
 	{
 	}
 
@@ -266,8 +241,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record TargetPage(List<TargetView> targets,
-							 TargetCursor nextCursor)
+	public record TargetPage(List<TargetView> targets, TargetCursor nextCursor)
 	{
 	}
 
@@ -279,8 +253,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record RouteRenewal(TargetView target,
-							   boolean extended)
+	public record RouteRenewal(TargetView target, boolean extended)
 	{
 	}
 
@@ -293,9 +266,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record IssuedKey(String serviceId,
-							String keyId,
-							String serviceSecret)
+	public record IssuedKey(String serviceId, String keyId, String serviceSecret)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -317,8 +288,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record ServiceKeyPage(List<AdminServiceKey> keys,
-								 String nextAfter)
+	public record ServiceKeyPage(List<AdminServiceKey> keys, String nextAfter)
 	{
 	}
 
@@ -330,8 +300,7 @@ public class AdminTargetService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record ServiceKeyAuditPage(List<AdminServiceKeyAuditEvent> events,
-									  UUID nextBefore)
+	public record ServiceKeyAuditPage(List<AdminServiceKeyAuditEvent> events, UUID nextBefore)
 	{
 	}
 
@@ -524,7 +493,8 @@ public class AdminTargetService
 		guards.create(new TargetGuard(tenant, targetId, ETargetGuardState.RUNNING, 1, input.capacity()));
 		targets.setInitialLimits(targetId, input.useSeconds(), maxWaiting, enabled, presenceEnabled, presenceGrace);
 		targets.createRouteAndKey(targetId, route, expires, landing, serviceId, keyId, secrets.digest(secret));
-		targets.audit(targetId, EAdminAuditAction.CREATE, 1, input.capacity(), maxWaiting, enabled, input.useSeconds(), landing, presenceEnabled, presenceGrace, serviceId, keyId);
+		targets.audit(targetId, EAdminAuditAction.CREATE, 1, input.capacity(), maxWaiting, enabled, input.useSeconds(),
+					  landing, presenceEnabled, presenceGrace, serviceId, keyId);
 		AdminTarget target = targets.findLocked(targetId, route);
 		if(target == null)
 		{
@@ -571,13 +541,15 @@ public class AdminTargetService
 		int presenceGrace =
 				input.presenceGraceSeconds() == null ? current.presenceGraceSeconds() : input.presenceGraceSeconds();
 		requirePresenceKey(presenceEnabled);
-		if(current.configVersion() != expectedVersion
-				|| !targets.update(targetId, routeId, expectedVersion, input.capacity(), maxWaiting, enabled, input.useSeconds(), landing, presenceEnabled, presenceGrace))
+		if(current.configVersion() != expectedVersion || !targets.update(targetId, routeId, expectedVersion,
+																		 input.capacity(), maxWaiting, enabled,
+																		 input.useSeconds(), landing, presenceEnabled,
+																		 presenceGrace))
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
-		targets.audit(targetId, EAdminAuditAction.UPDATE, expectedVersion
-				+ 1, input.capacity(), maxWaiting, enabled, input.useSeconds(), landing, presenceEnabled, presenceGrace, null, null);
+		targets.audit(targetId, EAdminAuditAction.UPDATE, expectedVersion + 1, input.capacity(), maxWaiting, enabled,
+					  input.useSeconds(), landing, presenceEnabled, presenceGrace, null, null);
 		AdminTarget updated = targets.findLocked(targetId, routeId);
 		if(updated == null)
 		{
@@ -612,7 +584,9 @@ public class AdminTargetService
 		String keyId = "key-" + UUID.randomUUID();
 		String secret = secrets.newCode();
 		targets.createServiceKey(targetId, serviceId, keyId, secrets.digest(secret));
-		targets.audit(targetId, EAdminAuditAction.KEY_ISSUE, current.configVersion(), current.capacity(), current.maxWaiting(), current.waitingLimitEnabled(), current.useSeconds(), current.landingUrl(), current.presenceDisconnectEnabled(), current.presenceGraceSeconds(), serviceId, keyId);
+		targets.audit(targetId, EAdminAuditAction.KEY_ISSUE, current.configVersion(), current.capacity(),
+					  current.maxWaiting(), current.waitingLimitEnabled(), current.useSeconds(), current.landingUrl(),
+					  current.presenceDisconnectEnabled(), current.presenceGraceSeconds(), serviceId, keyId);
 		return new IssuedKey(serviceId, keyId, secret);
 	}
 
@@ -763,8 +737,13 @@ public class AdminTargetService
 		String waitingUrl = target.expiresAt() == null || !target.expiresAt().isAfter(Instant.now()) ? null
 																									 : publicOrigin
 									+ "/" + target.targetId();
-		return new TargetView(target.targetId(), target.capacity(), target.maxWaiting(), target.waitingLimitEnabled(), target.useSeconds(), target.configVersion(), target.state()
-				.name(), target.healthy(), target.landingUrl(), target.routeId(), target.expiresAt(), waitingUrl, target.presenceDisconnectEnabled(), target.presenceGraceSeconds(), target.connectedAdmissions(), target.connectedConnections(), target.clockIncidentId(), target.clockCheckedAt(), target.clockBlockedAt(), target.clockCheckAgeMillis(), target.recoveryRecheckRequired());
+		return new TargetView(target.targetId(), target.capacity(), target.maxWaiting(), target.waitingLimitEnabled(),
+							  target.useSeconds(), target.configVersion(), target.state().name(), target.healthy(),
+							  target.landingUrl(), target.routeId(), target.expiresAt(), waitingUrl,
+							  target.presenceDisconnectEnabled(), target.presenceGraceSeconds(),
+							  target.connectedAdmissions(), target.connectedConnections(), target.clockIncidentId(),
+							  target.clockCheckedAt(), target.clockBlockedAt(), target.clockCheckAgeMillis(),
+							  target.recoveryRecheckRequired());
 	}
 
 	/**

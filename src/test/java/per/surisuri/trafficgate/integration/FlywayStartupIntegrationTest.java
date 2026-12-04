@@ -53,7 +53,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-13
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class FlywayStartupIntegrationTest
 {
@@ -79,12 +80,17 @@ class FlywayStartupIntegrationTest
 	@Test
 	void appliesAndValidatesMigrationsBeforeApplicationStartup()
 	{
-		assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success = true AND type = 'SQL'", String.class)).containsAll(IntStream.rangeClosed(1, 35)
-				                                                                                                                                           .mapToObj(Integer::toString)
-				                                                                                                                                           .toList());
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = true AND type = 'SQL' AND checksum IS NULL", Integer.class)).isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'gate_instance_report' AND column_name = 'waiting_leases_enabled'", Integer.class)).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT to_regprocedure('public.fence_legacy_gate_role(text)') IS NOT NULL", Boolean.class)).isTrue();
+		assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success = true AND type = 'SQL'",
+									 String.class)).containsAll(IntStream.rangeClosed(1, 35).mapToObj(Integer::toString)
+																		.toList());
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM flyway_schema_history WHERE success = true AND type = 'SQL' AND checksum IS NULL",
+				Integer.class)).isZero();
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'gate_instance_report' AND column_name = 'waiting_leases_enabled'",
+				Integer.class)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT to_regprocedure('public.fence_legacy_gate_role(text)') IS NOT NULL",
+									   Boolean.class)).isTrue();
 		flyway.validate();
 		assertThat(redis.execute((RedisCallback<String>) connection -> connection.ping())).isEqualTo("PONG");
 	}

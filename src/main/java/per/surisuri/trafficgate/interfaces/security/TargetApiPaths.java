@@ -49,7 +49,8 @@ public final class TargetApiPaths
 	/**
 	 * 대상 서버 API 요청 경로의 허용 형식.
 	 */
-	private static final Pattern PATH = Pattern.compile("^/api/v1/gates/[A-Za-z0-9._-]{1,1024}/target/(codes/exchange|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(verify|release|presence-credential))$");
+	private static final Pattern PATH = Pattern.compile(
+			"^/api/v1/gates/[A-Za-z0-9._-]{1,1024}/target/(codes/exchange|admissions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(verify|release|presence-credential))$");
 
 	/**
 	 * 유틸리티 클래스의 인스턴스 생성을 막는다.

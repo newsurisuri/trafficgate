@@ -52,7 +52,8 @@ class PublicOriginPolicyTest
 	@Test
 	void keepsConfiguredOriginOnlyWhenLocalHttpIsDisabled()
 	{
-		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080", false)).containsExactly("http://127.0.0.1:8080");
+		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080", false)).containsExactly(
+				"http://127.0.0.1:8080");
 		assertThat(PublicOriginPolicy.allows("http://127.0.0.1:8080", "http://localhost:8080", false)).isFalse();
 	}
 
@@ -62,10 +63,12 @@ class PublicOriginPolicyTest
 	@Test
 	void allowsLocalHostAliasesForLoopbackHttpOrigin()
 	{
-		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080", true)).containsExactly("http://127.0.0.1:8080", "http://localhost:8080");
+		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080", true)).containsExactly(
+				"http://127.0.0.1:8080", "http://localhost:8080");
 		assertThat(PublicOriginPolicy.allows("http://127.0.0.1:8080", "http://localhost:8080", true)).isTrue();
 		assertThat(PublicOriginPolicy.allows("http://127.0.0.1:8080", "http://127.0.0.1:8080", true)).isTrue();
-		assertThat(PublicOriginPolicy.allowedOrigins("http://localhost:8080", true)).containsExactly("http://localhost:8080", "http://127.0.0.1:8080");
+		assertThat(PublicOriginPolicy.allowedOrigins("http://localhost:8080", true)).containsExactly(
+				"http://localhost:8080", "http://127.0.0.1:8080");
 	}
 
 	/**
@@ -74,8 +77,10 @@ class PublicOriginPolicyTest
 	@Test
 	void doesNotExpandRemoteOrHttpsOrigins()
 	{
-		assertThat(PublicOriginPolicy.allowedOrigins("https://gate.example.com", true)).containsExactly("https://gate.example.com");
-		assertThat(PublicOriginPolicy.allowedOrigins("http://gate.example.com", true)).containsExactly("http://gate.example.com");
+		assertThat(PublicOriginPolicy.allowedOrigins("https://gate.example.com", true)).containsExactly(
+				"https://gate.example.com");
+		assertThat(PublicOriginPolicy.allowedOrigins("http://gate.example.com", true)).containsExactly(
+				"http://gate.example.com");
 	}
 
 	/**
@@ -84,6 +89,7 @@ class PublicOriginPolicyTest
 	@Test
 	void doesNotExpandOriginWithPath()
 	{
-		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080/gate", true)).containsExactly("http://127.0.0.1:8080/gate");
+		assertThat(PublicOriginPolicy.allowedOrigins("http://127.0.0.1:8080/gate", true)).containsExactly(
+				"http://127.0.0.1:8080/gate");
 	}
 }

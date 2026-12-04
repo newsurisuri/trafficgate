@@ -40,13 +40,8 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueOperation(String id,
-							 String entryId,
-							 long queueSequence,
-							 long operationSequence,
-							 long epoch,
-							 EQueueOperationType operation,
-							 String digest)
+public record QueueOperation(String id, String entryId, long queueSequence, long operationSequence, long epoch,
+							 EQueueOperationType operation, String digest)
 {
 	/**
 	 * 대기열 작업 유형의 필수 값을 검증한다.

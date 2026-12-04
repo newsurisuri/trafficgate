@@ -42,11 +42,7 @@ import java.sql.Timestamp;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record WaitingLivenessEvidenceRow(String entryId,
-										 Timestamp observedAt,
-										 Timestamp initialAnchorAt,
-										 long liveConnections,
-										 Timestamp latestLiveUntil,
-										 Timestamp lastEndedAt)
+public record WaitingLivenessEvidenceRow(String entryId, Timestamp observedAt, Timestamp initialAnchorAt,
+										 long liveConnections, Timestamp latestLiveUntil, Timestamp lastEndedAt)
 {
 }

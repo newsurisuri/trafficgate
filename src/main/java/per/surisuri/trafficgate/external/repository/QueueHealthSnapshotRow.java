@@ -40,9 +40,7 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-05
  */
-public record QueueHealthSnapshotRow(String waitingHead,
-									 boolean hasDueWork,
-									 boolean hasCapacity,
+public record QueueHealthSnapshotRow(String waitingHead, boolean hasDueWork, boolean hasCapacity,
 									 java.sql.Timestamp observedAt)
 {
 }

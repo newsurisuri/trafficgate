@@ -42,10 +42,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-06
  */
-public record AdminClockStatus(String targetId,
-							   ETargetGuardState state,
-							   boolean healthy,
-							   long clockCheckAgeMillis,
+public record AdminClockStatus(String targetId, ETargetGuardState state, boolean healthy, long clockCheckAgeMillis,
 							   UUID clockIncidentId)
 {
 }

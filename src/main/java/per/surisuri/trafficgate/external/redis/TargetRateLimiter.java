@@ -110,9 +110,8 @@ public class TargetRateLimiter
 	public boolean allow(String tenant, String remoteAddress)
 	{
 		String prefix = "trafficgate:target-rate:{" + digest(tenant) + "}:";
-		Long allowed = redis.execute(LIMIT, List.of(
-				prefix + "tenant", prefix + "client:"
-						+ digest(remoteAddress)), Integer.toString(tenantLimit), Integer.toString(clientLimit));
+		Long allowed = redis.execute(LIMIT, List.of(prefix + "tenant", prefix + "client:" + digest(remoteAddress)),
+									 Integer.toString(tenantLimit), Integer.toString(clientLimit));
 		if(allowed == null)
 		{
 			throw new IllegalStateException("target rate limit unavailable");
@@ -131,8 +130,8 @@ public class TargetRateLimiter
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(NoSuchAlgorithmException exception)
 		{

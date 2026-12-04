@@ -97,7 +97,15 @@ import static org.mockito.Mockito.doReturn;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {"trafficgate.public.route-key-id=test-key", "trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "trafficgate.target.require-https=false", "trafficgate.public.allow-local-destination=true", "trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=120", "trafficgate.websocket.update-ms=100"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {
+		"trafficgate.public.route-key-id=test-key",
+		"trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+		"trafficgate.target.require-https=false", "trafficgate.public.allow-local-destination=true",
+		"trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=120",
+		"trafficgate.websocket.update-ms=100"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_BROWSER_TESTS", matches = "true")
 class WaitingBrowserIntegrationTest
@@ -140,7 +148,8 @@ class WaitingBrowserIntegrationTest
 	@BeforeAll
 	static void requireIsolatedBrowserEnvironment()
 	{
-		validateBrowserEnvironment(System.getProperty("os.name"), System.getenv("TRAFFICGATE_ISOLATED_BROWSER_TESTS"), System.getenv("TRAFFICGATE_CHROME_BIN"));
+		validateBrowserEnvironment(System.getProperty("os.name"), System.getenv("TRAFFICGATE_ISOLATED_BROWSER_TESTS"),
+								   System.getenv("TRAFFICGATE_CHROME_BIN"));
 	}
 
 	/**
@@ -154,7 +163,8 @@ class WaitingBrowserIntegrationTest
 	{
 		if(!"Linux".equals(os) || !"true".equals(isolated) || binary == null || !Path.of(binary).isAbsolute())
 		{
-			throw new IllegalStateException("browser integration tests require an explicitly isolated Linux environment and absolute TRAFFICGATE_CHROME_BIN");
+			throw new IllegalStateException(
+					"browser integration tests require an explicitly isolated Linux environment and absolute TRAFFICGATE_CHROME_BIN");
 		}
 	}
 
@@ -285,9 +295,11 @@ class WaitingBrowserIntegrationTest
 		route = UUID.randomUUID();
 		targetPort = freePort();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
-		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)", tenant, target, route,
-					"http://127.0.0.1:" + targetPort + "/trafficgate/landing");
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "freetour", "key-1", digest(SECRET));
+		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)",
+					tenant, target, route, "http://127.0.0.1:" + targetPort + "/trafficgate/landing");
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "freetour", "key-1", digest(SECRET));
 		worker.runTenantOnce(tenant);
 		routeToken = signer.issue(tenant, target, route, Instant.now().plusSeconds(600));
 	}
@@ -326,13 +338,18 @@ class WaitingBrowserIntegrationTest
 				QueueRedisKeys keys = QueueRedisKeys.of(tenant, browserCreatedTarget, epoch);
 				redis.delete(List.of(keys.metadata(), keys.waiting()));
 			}
-			jdbc.update("DELETE FROM admin_config_audit WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
-			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
-			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
-			jdbc.update("DELETE FROM clock_recovery_event WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
+			jdbc.update("DELETE FROM admin_config_audit WHERE tenant_id = ? AND target_id = ?", tenant,
+						browserCreatedTarget);
+			jdbc.update("DELETE FROM public_gate_route WHERE tenant_id = ? AND target_id = ?", tenant,
+						browserCreatedTarget);
+			jdbc.update("DELETE FROM queue_recovery_event WHERE tenant_id = ? AND target_id = ?", tenant,
+						browserCreatedTarget);
+			jdbc.update("DELETE FROM clock_recovery_event WHERE tenant_id = ? AND target_id = ?", tenant,
+						browserCreatedTarget);
 			jdbc.update("DELETE FROM queue_outbox WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
 			jdbc.update("DELETE FROM queue_entry WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
-			jdbc.update("DELETE FROM target_service_key WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
+			jdbc.update("DELETE FROM target_service_key WHERE tenant_id = ? AND target_id = ?", tenant,
+						browserCreatedTarget);
 			jdbc.update("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?", tenant, browserCreatedTarget);
 		}
 		for(String kind : List.of("trafficgate:rate:", "trafficgate:target-rate:"))
@@ -354,14 +371,21 @@ class WaitingBrowserIntegrationTest
 		int gatePort = freePort(), debugPort = freePort();
 		String primary = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", alternate = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 		String origin = "http://127.0.0.1:" + gatePort;
-		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=" + gatePort, "--trafficgate.public.origin="
-							 + origin, "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.allow-local-destination=true", "--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-					 "--trafficgate.waiting-ingress.token-hash=" + digest(primary),
-					 "--trafficgate.waiting-ingress.alternate-token-hash="
-							 + digest(alternate), "--trafficgate.admin.enabled=true",
-					 "--trafficgate.admin.tenant=" + tenant, "--trafficgate.admin.token-hash="
-							 + digest(ADMIN_TOKEN), "--trafficgate.worker.auto-promote=false", "--trafficgate.worker.tenants="))
+		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=" + gatePort, "--trafficgate.public.origin=" + origin,
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.public.allow-local-destination=true",
+												"--trafficgate.websocket.waiting-leases-enabled=true",
+												"--trafficgate.waiting-ingress.enabled=true",
+												"--trafficgate.waiting-ingress.token-hash=" + digest(primary),
+												"--trafficgate.waiting-ingress.alternate-token-hash=" + digest(
+														alternate), "--trafficgate.admin.enabled=true",
+												"--trafficgate.admin.tenant=" + tenant,
+												"--trafficgate.admin.token-hash=" + digest(ADMIN_TOKEN),
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.worker.tenants="))
 		{
 			for(String key : List.of(primary, alternate))
 			{
@@ -369,23 +393,26 @@ class WaitingBrowserIntegrationTest
 						.header("X-TrafficGate-Ingress-Token", key).build();
 				assertThat(http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
 			}
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("ingress-admin-chrome"),
-			                             origin + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
+										 origin + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
 					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/", gatePort)))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#waiting-ingress-status').textContent.includes('보조 키 통과 1건')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#waiting-ingress-status').textContent.includes('보조 키 통과 1건')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#waiting-ingress-status').textContent")).contains("보조 키 설정됨", "주 키 통과 1건", "보조 키 통과 1건")
-						.doesNotContain(primary, alternate, digest(primary), digest(alternate));
-				dev.evaluate("window.originalIngressFetch=window.fetch; window.fetch=(...args)=>window.originalIngressFetch(...args).then(r=>String(args[0]).endsWith('/waiting-ingress')?new Promise(resolve=>{window.releaseIngress=()=>resolve(r)}):r); document.querySelector('#gate-instances-refresh').click(); 'ok'");
+				assertThat(dev.evaluate("document.querySelector('#waiting-ingress-status').textContent")).contains(
+						"보조 키 설정됨", "주 키 통과 1건", "보조 키 통과 1건").doesNotContain(primary, alternate, digest(primary),
+																			  digest(alternate));
+				dev.evaluate(
+						"window.originalIngressFetch=window.fetch; window.fetch=(...args)=>window.originalIngressFetch(...args).then(r=>String(args[0]).endsWith('/waiting-ingress')?new Promise(resolve=>{window.releaseIngress=()=>resolve(r)}):r); document.querySelector('#gate-instances-refresh').click(); 'ok'");
 				await(() -> dev.evaluate("typeof window.releaseIngress === 'function'").equals("true"));
 				dev.evaluate("document.querySelector('#logout').click(); window.releaseIngress(); 'ok'");
 				Thread.sleep(200);
@@ -405,27 +432,38 @@ class WaitingBrowserIntegrationTest
 		int gatePort = freePort(), proxyPort = freePort(), debugPort = freePort();
 		String ingressToken = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 		String proxyOrigin = "http://127.0.0.1:" + proxyPort;
-		Instant clockBeforeStartup = jdbc.queryForObject("SELECT clock_checked_at FROM target_guard WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, target)
-				.toInstant();
-		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=" + gatePort, "--trafficgate.public.origin="
-							 + proxyOrigin, "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.allow-local-destination=true", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-					 "--trafficgate.waiting-ingress.token-hash="
-							 + digest(ingressToken), "--trafficgate.websocket.update-ms=100", "--trafficgate.worker.auto-promote=false",
-					 "--trafficgate.worker.tenants=" + tenant))
+		Instant clockBeforeStartup = jdbc.queryForObject(
+				"SELECT clock_checked_at FROM target_guard WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class,
+				tenant, target).toInstant();
+		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=" + gatePort,
+												"--trafficgate.public.origin=" + proxyOrigin,
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.public.allow-local-destination=true",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.websocket.waiting-leases-enabled=true",
+												"--trafficgate.waiting-ingress.enabled=true",
+												"--trafficgate.waiting-ingress.token-hash=" + digest(ingressToken),
+												"--trafficgate.websocket.update-ms=100",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.worker.tenants=" + tenant))
 		{
 			awaitGateClockAdvance(clockBeforeStartup);
 			startFreetour();
-			var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(temporary.resolve("ingress-proxy-error.log").toFile());
+			var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(
+					temporary.resolve("ingress-proxy-error.log").toFile());
 			builder.environment().put("TEST_PROXY_PORT", Integer.toString(proxyPort));
 			builder.environment().put("TEST_GATE_PORT", Integer.toString(gatePort));
 			builder.environment().put("TEST_INGRESS_TOKEN", ingressToken);
 			builder.environment().remove("TEST_INGRESS_TOKEN_FILE");
 			testProxy = builder.start();
 			String publicPath = "/api/v1/gates/" + routeToken + "/visitor";
-			assertThat(http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + gatePort + publicPath))
-					                     .build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+			assertThat(
+					http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + gatePort + publicPath)).build(),
+							  HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
 			AtomicInteger proxyStatus = new AtomicInteger(-1);
 			try
 			{
@@ -434,10 +472,10 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  proxyStatus.set(http.send(HttpRequest.newBuilder(URI.create(proxyOrigin + publicPath))
-								                                .version(HttpClient.Version.HTTP_1_1)
-								                                .header("X-TrafficGate-Ingress-Token", "invalid-from-client")
-								                                .build(), HttpResponse.BodyHandlers.discarding())
-								                      .statusCode());
+																.version(HttpClient.Version.HTTP_1_1)
+																.header("X-TrafficGate-Ingress-Token",
+																		"invalid-from-client").build(),
+														HttpResponse.BodyHandlers.discarding()).statusCode());
 							  return proxyStatus.get() == 200;
 						  }
 						  catch(Exception e)
@@ -450,42 +488,45 @@ class WaitingBrowserIntegrationTest
 			{
 				throw new AssertionError(
 						"test ingress proxy unavailable; status=" + proxyStatus.get() + ", alive=" + testProxy.isAlive()
-								+ ", stderr="
-								+ java.nio.file.Files.readString(temporary.resolve("ingress-proxy-error.log")), failure);
+								+ ", stderr=" + java.nio.file.Files.readString(
+								temporary.resolve("ingress-proxy-error.log")), failure);
 			}
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("ingress-chrome"),
-										 proxyOrigin + "/waiting/index.html?route="
-												 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 proxyOrigin + "/waiting/index.html?route=" + routeToken).redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 			{
 				try
 				{
-					await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-							== 1);
+					await(() -> jdbc.queryForObject(
+							"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant,
+							target) == 1);
 				}
 				catch(AssertionError error)
 				{
 					throw new AssertionError(
 							"ingress waiting registration timed out; page=" + dev.evaluate("document.body.innerText")
-									+ "; target-state="
-									+ jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)
-									+ "; proxy-failures="
-									+ java.nio.file.Files.readString(temporary.resolve("ingress-proxy-error.log")), error);
+									+ "; target-state=" + jdbc.queryForObject(
+									"SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+									tenant, target) + "; proxy-failures=" + java.nio.file.Files.readString(
+									temporary.resolve("ingress-proxy-error.log")), error);
 				}
 				worker.runTenantOnce(tenant);
 				await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)
-						== 1);
-				String entry = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target) == 1);
+				String entry = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?",
+												   String.class, tenant, target);
 				dev.command("Page.reload", json.createObjectNode());
 				await(() -> dev.evaluate("performance.getEntriesByType('navigation')[0]?.type").equals("reload"));
 				await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo(entry);
+				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											   String.class, tenant, target)).isEqualTo(entry);
 				TenantContext.set(tenant);
 				try
 				{
@@ -497,7 +538,8 @@ class WaitingBrowserIntegrationTest
 					TenantContext.clear();
 				}
 				await(() -> dev.evaluate("location.origin").equals("http://127.0.0.1:" + targetPort));
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("ACTIVE");
+				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											   String.class, tenant, target)).isEqualTo("ACTIVE");
 			}
 		}
 	}
@@ -564,18 +606,25 @@ class WaitingBrowserIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		var initialDeadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active);
-		long originalEpoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
-		int originalRecoveries = jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target);
+		var initialDeadline = jdbc.queryForObject(
+				"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+				java.sql.Timestamp.class, tenant, target, active);
+		long originalEpoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+												 Long.class, tenant, target);
+		int originalRecoveries = jdbc.queryForObject(
+				"SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant,
+				target);
 		IngressTestGate ingressGate = null;
 		try(var redisProxy = new QueueMultiprocessIntegrationTest.RedisProxy())
 		{
 			try
 			{
-				ingressGate = startIngressTestGate(gatePort, proxyOrigin, ingressToken, null, true, redisProxy.port(), true, true);
+				ingressGate = startIngressTestGate(gatePort, proxyOrigin, ingressToken, null, true, redisProxy.port(),
+												   true, true);
 				startFreetour("key-1", SECRET, temporary.resolve("redis-crash-worker").toString());
-				var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-						.redirectError(temporary.resolve("redis-crash-proxy.log").toFile());
+				var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(
+						ProcessBuilder.Redirect.DISCARD).redirectError(
+						temporary.resolve("redis-crash-proxy.log").toFile());
 				builder.environment().put("TEST_PROXY_PORT", Integer.toString(proxyPort));
 				builder.environment().put("TEST_GATE_PORT", Integer.toString(gatePort));
 				builder.environment().put("TEST_INGRESS_TOKEN", ingressToken);
@@ -586,79 +635,109 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  return http.send(HttpRequest.newBuilder(URI.create(proxyOrigin + "/waiting/index.html"))
-								                       .version(HttpClient.Version.HTTP_1_1)
-								                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-									  == 200;
+													   .version(HttpClient.Version.HTTP_1_1).build(),
+											   HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 						  }
 						  catch(Exception ignored)
 						  {
 							  return false;
 						  }
 					  });
-				String chrome = System.getenv()
-						.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-				browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
+				String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+															 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+				browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+											 "--remote-debugging-address=127.0.0.1",
 											 "--remote-debugging-port=" + debugPort,
 											 "--user-data-dir=" + temporary.resolve("redis-crash-chrome"),
-											 proxyOrigin + "/waiting/index.html?route="
-													 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
-						.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+											 proxyOrigin + "/waiting/index.html?route=" + routeToken).redirectOutput(
+						ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 				try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 				{
 					await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-					UUID waiting = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", UUID.class, tenant, target);
+					UUID waiting = jdbc.queryForObject(
+							"SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'",
+							UUID.class, tenant, target);
 					QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, originalEpoch);
 					assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(waiting.toString());
-					await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL", Integer.class, tenant, target, waiting)
-							== 1);
-					UUID oldConnection = jdbc.queryForObject("SELECT connection_id FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL", UUID.class, tenant, target, waiting);
+					await(() -> jdbc.queryForObject(
+							"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL",
+							Integer.class, tenant, target, waiting) == 1);
+					UUID oldConnection = jdbc.queryForObject(
+							"SELECT connection_id FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL",
+							UUID.class, tenant, target, waiting);
 					assertThat(targetAdmissionRequest(gatePort, active, "verify")).isEqualTo(200);
 					assertThat(targetAdmissionRequest(GATE_PORT, active, "verify")).isEqualTo(200);
 
 					redisProxy.block();
 					try
 					{
-						await(() -> "REDIS_BLOCKED".equals(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)));
+						await(() -> "REDIS_BLOCKED".equals(
+								jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+													String.class, tenant, target)));
 					}
 					catch(AssertionError failure)
 					{
 						throw new AssertionError("redis state diagnostic=" + jdbc.queryForMap("SELECT state,epoch,"
 																									  + "COALESCE(health_valid_until>clock_timestamp(),false) AS health_valid,"
 																									  + "clock_timestamp() BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds' AS clock_valid "
-																									  + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target), failure);
+																									  + "FROM target_guard WHERE tenant_id=? AND target_id=?",
+																							  tenant, target), failure);
 					}
 					await(() -> dev.evaluate("document.querySelector('#message')?.textContent")
 							.contains("대기 정보를 다시 확인"));
 					assertThat(targetAdmissionRequest(gatePort, active, "verify")).isEqualTo(503);
 					assertThat(targetAdmissionRequest(GATE_PORT, active, "verify")).isEqualTo(503);
-					assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, waiting)).isEqualTo("WAITING");
-					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(originalEpoch);
+					assertThat(jdbc.queryForObject(
+							"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class,
+							tenant, target, waiting)).isEqualTo("WAITING");
+					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+												   Long.class, tenant, target)).isEqualTo(originalEpoch);
 					assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(waiting.toString());
 					ingressGate.crash();
 					ingressGate = null;
-					assertThat(jdbc.queryForObject("SELECT closed_at IS NULL FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", Boolean.class, tenant, target, oldConnection)).isTrue();
-					ingressGate = startIngressTestGate(gatePort, proxyOrigin, ingressToken, null, true, redisProxy.port(), true, true);
+					assertThat(jdbc.queryForObject(
+							"SELECT closed_at IS NULL FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?",
+							Boolean.class, tenant, target, oldConnection)).isTrue();
+					ingressGate = startIngressTestGate(gatePort, proxyOrigin, ingressToken, null, true,
+													   redisProxy.port(), true, true);
 					assertThat(targetAdmissionRequest(gatePort, active, "verify")).isEqualTo(503);
 					assertThat(targetAdmissionRequest(GATE_PORT, active, "verify")).isEqualTo(503);
-					assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
-					assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, active)).isEqualTo("ACTIVE");
-					assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(initialDeadline);
+					assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+												   String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
+					assertThat(jdbc.queryForObject(
+							"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class,
+							tenant, target, active)).isEqualTo("ACTIVE");
+					assertThat(jdbc.queryForObject(
+							"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+							java.sql.Timestamp.class, tenant, target, active)).isEqualTo(initialDeadline);
 
 					redisProxy.unblock();
-					await(() -> "RUNNING".equals(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)));
+					await(() -> "RUNNING".equals(
+							jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+												String.class, tenant, target)));
 					await(() -> targetAdmissionRequest(gatePort, active, "verify") == 200);
 					assertThat(targetAdmissionRequest(GATE_PORT, active, "verify")).isEqualTo(200);
 					await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-					await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL AND connection_id<>?", Integer.class, tenant, target, waiting, oldConnection)
-							>= 1);
-					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(originalEpoch);
-					assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(originalRecoveries);
+					await(() -> jdbc.queryForObject(
+							"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND closed_at IS NULL AND connection_id<>?",
+							Integer.class, tenant, target, waiting, oldConnection) >= 1);
+					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+												   Long.class, tenant, target)).isEqualTo(originalEpoch);
+					assertThat(jdbc.queryForObject(
+							"SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?",
+							Integer.class, tenant, target)).isEqualTo(originalRecoveries);
 					assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(waiting.toString());
-					assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, waiting)).isEqualTo("WAITING");
-					assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(initialDeadline);
+					assertThat(jdbc.queryForObject(
+							"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class,
+							tenant, target, waiting)).isEqualTo("WAITING");
+					assertThat(jdbc.queryForObject(
+							"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+							java.sql.Timestamp.class, tenant, target, active)).isEqualTo(initialDeadline);
 					await(() -> targetAdmissionRequest(gatePort, active, "release") == 200);
 					await(() -> dev.evaluate("location.origin").equals("http://127.0.0.1:" + targetPort));
-					await(() -> "ACTIVE".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, waiting)));
+					await(() -> "ACTIVE".equals(jdbc.queryForObject(
+							"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class,
+							tenant, target, waiting)));
 				}
 			}
 			finally
@@ -683,10 +762,10 @@ class WaitingBrowserIntegrationTest
 	private int targetAdmissionRequest(int port, UUID admission, String operation) throws Exception
 	{
 		var request = HttpRequest.newBuilder(URI.create(
-						"http://127.0.0.1:" + port + "/api/v1/gates/" + routeToken + "/target/admissions/" + admission + "/"
-								+ operation)).header("Authorization", "Bearer " + SECRET)
-				.header("X-TrafficGate-Service", "freetour").header("X-TrafficGate-Key-Id", "key-1")
-				.POST(HttpRequest.BodyPublishers.noBody()).build();
+				"http://127.0.0.1:" + port + "/api/v1/gates/" + routeToken + "/target/admissions/" + admission + "/"
+						+ operation)).header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service",
+																						 "freetour").header(
+				"X-TrafficGate-Key-Id", "key-1").POST(HttpRequest.BodyPublishers.noBody()).build();
 		return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
 	}
 
@@ -707,13 +786,15 @@ class WaitingBrowserIntegrationTest
 		IngressTestGate ingressGate = null;
 		try
 		{
-			Instant clockBeforeStartup = jdbc.queryForObject("SELECT clock_checked_at FROM target_guard WHERE tenant_id=? AND target_id=?", java.sql.Timestamp.class, tenant, target)
-					.toInstant();
+			Instant clockBeforeStartup = jdbc.queryForObject(
+					"SELECT clock_checked_at FROM target_guard WHERE tenant_id=? AND target_id=?",
+					java.sql.Timestamp.class, tenant, target).toInstant();
 			ingressGate = startIngressTestGate(gatePort, proxyOrigin, oldKey, newKey, independentProcess);
 			awaitGateClockAdvance(clockBeforeStartup);
 			startFreetour();
-			var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(temporary.resolve("rotation-proxy-error.log").toFile());
+			var builder = new ProcessBuilder("node", "src/test/resources/waiting-ingress-proxy.cjs").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(
+					temporary.resolve("rotation-proxy-error.log").toFile());
 			builder.environment().put("TEST_PROXY_PORT", Integer.toString(proxyPort));
 			builder.environment().put("TEST_GATE_PORT", Integer.toString(gatePort));
 			builder.environment().put("TEST_INGRESS_TOKEN_FILE", tokenFile.toString());
@@ -724,29 +805,28 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return http.send(HttpRequest.newBuilder(URI.create(proxyOrigin + "/waiting/index.html"))
-							                       .version(HttpClient.Version.HTTP_1_1)
-							                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-								  == 200;
+												   .version(HttpClient.Version.HTTP_1_1).build(),
+										   HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 					  }
 					  catch(Exception ignored)
 					  {
 						  return false;
 					  }
 				  });
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("ingress-rotation-chrome"),
-										 proxyOrigin + "/waiting/index.html?route="
-												 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 proxyOrigin + "/waiting/index.html?route=" + routeToken).redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/", proxyPort)))
 			{
 				try
 				{
-					await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-							== 1);
+					await(() -> jdbc.queryForObject(
+							"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant,
+							target) == 1);
 				}
 				catch(AssertionError failure)
 				{
@@ -756,8 +836,8 @@ class WaitingBrowserIntegrationTest
 									"SELECT state,COALESCE(health_valid_until>clock_timestamp(),false) AS health_valid, "
 											+ "clock_timestamp() BETWEEN clock_checked_at-interval '1 second' AND clock_checked_at+interval '15 seconds' AS clock_valid "
 											+ "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target)
-									+ "; proxy="
-									+ java.nio.file.Files.readString(temporary.resolve("rotation-proxy-error.log")), failure);
+									+ "; proxy=" + java.nio.file.Files.readString(
+									temporary.resolve("rotation-proxy-error.log")), failure);
 				}
 				worker.runTenantOnce(tenant);
 				try
@@ -772,13 +852,15 @@ class WaitingBrowserIntegrationTest
 									"SELECT state,epoch,COALESCE(health_valid_until>clock_timestamp(),false) AS health_valid, "
 											+ "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS clock_age_seconds, "
 											+ "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds, "
-											+ "next_operation_sequence,applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target)
-									+ "; proxy="
-									+ java.nio.file.Files.readString(temporary.resolve("rotation-proxy-error.log")), failure);
+											+ "next_operation_sequence,applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+									tenant, target) + "; proxy=" + java.nio.file.Files.readString(
+									temporary.resolve("rotation-proxy-error.log")), failure);
 				}
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)
-						== 1);
-				String entry = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target) == 1);
+				String entry = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?",
+												   String.class, tenant, target);
 				JsonNode initialMetrics = ingressTestMetrics(gatePort);
 				assertThat(initialMetrics.path("primaryAccepted").asLong()).isGreaterThan(0);
 				assertThat(initialMetrics.path("alternateAccepted").asLong()).isZero();
@@ -788,20 +870,32 @@ class WaitingBrowserIntegrationTest
 				await(() -> dev.evaluate("performance.getEntriesByType('navigation')[0]?.type").equals("reload"));
 				await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
 				await(() -> ingressTestMetrics(gatePort).path("alternateAccepted").asLong() > 0);
-				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo(entry);
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)
-						== 1);
-				UUID previousConnection = jdbc.queryForObject("SELECT connection_id FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", UUID.class, tenant, target);
+				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											   String.class, tenant, target)).isEqualTo(entry);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target) == 1);
+				UUID previousConnection = jdbc.queryForObject(
+						"SELECT connection_id FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						UUID.class, tenant, target);
 				String previousObservation = ingressTestMetrics(gatePort).path("observationId").asText();
-				Long originalEpoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+				Long originalEpoch = jdbc.queryForObject(
+						"SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
 
 				if(forcedExit)
 				{
-					assertThat(jdbc.queryForObject("SELECT lease_until>clock_timestamp() FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", Boolean.class, tenant, target, previousConnection)).isTrue();
+					assertThat(jdbc.queryForObject(
+							"SELECT lease_until>clock_timestamp() FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?",
+							Boolean.class, tenant, target, previousConnection)).isTrue();
 					ingressGate.crash();
-					assertThat(jdbc.queryForObject("SELECT closed_at IS NULL FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", Boolean.class, tenant, target, previousConnection)).isTrue();
-					assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=CAST(? AS uuid)", String.class, tenant, target, entry)).isEqualTo("WAITING");
-					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(originalEpoch);
+					assertThat(jdbc.queryForObject(
+							"SELECT closed_at IS NULL FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?",
+							Boolean.class, tenant, target, previousConnection)).isTrue();
+					assertThat(jdbc.queryForObject(
+							"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=CAST(? AS uuid)",
+							String.class, tenant, target, entry)).isEqualTo("WAITING");
+					assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+												   Long.class, tenant, target)).isEqualTo(originalEpoch);
 				}
 				else
 				{
@@ -810,17 +904,20 @@ class WaitingBrowserIntegrationTest
 				ingressGate = null;
 				ingressGate = startIngressTestGate(gatePort, proxyOrigin, newKey, null, independentProcess);
 				worker.runTenantOnce(tenant);
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND connection_id<>?", Integer.class, tenant, target, previousConnection)
-						>= 1);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL AND connection_id<>?",
+						Integer.class, tenant, target, previousConnection) >= 1);
 				await(() -> ingressTestMetrics(gatePort).path("primaryAccepted").asLong() > 0);
-				assertThat(ingressTestMetrics(gatePort).path("observationId")
-						           .asText()).isNotEqualTo(previousObservation);
-				assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(originalEpoch);
+				assertThat(ingressTestMetrics(gatePort).path("observationId").asText()).isNotEqualTo(
+						previousObservation);
+				assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+											   Long.class, tenant, target)).isEqualTo(originalEpoch);
 				await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo(entry);
-				var oldRequest = HttpRequest.newBuilder(URI.create(
-								"http://127.0.0.1:" + gatePort + "/api/v1/gates/" + routeToken + "/visitor"))
-						.header("X-TrafficGate-Ingress-Token", oldKey).build();
+				assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											   String.class, tenant, target)).isEqualTo(entry);
+				var oldRequest = HttpRequest.newBuilder(
+						URI.create("http://127.0.0.1:" + gatePort + "/api/v1/gates/" + routeToken + "/visitor")).header(
+						"X-TrafficGate-Ingress-Token", oldKey).build();
 				assertThat(http.send(oldRequest, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
 				TenantContext.set(tenant);
 				try
@@ -833,7 +930,8 @@ class WaitingBrowserIntegrationTest
 					TenantContext.clear();
 				}
 				await(() -> dev.evaluate("location.origin").equals("http://127.0.0.1:" + targetPort));
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("ACTIVE");
+				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											   String.class, tenant, target)).isEqualTo("ACTIVE");
 			}
 		}
 		finally
@@ -902,16 +1000,23 @@ class WaitingBrowserIntegrationTest
 												 boolean independentProcess, Integer redisPort, boolean preserve,
 												 boolean autoPromote) throws Exception
 	{
-		List<String> options = new ArrayList<>(List.of(
-				"--server.port=" + port, "--trafficgate.public.origin="
-						+ origin, "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.allow-local-destination=true", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.websocket.waiting-leases-enabled=true", "--trafficgate.waiting-ingress.enabled=true",
-				"--trafficgate.waiting-ingress.token-hash="
-						+ digest(primary), "--trafficgate.websocket.update-ms=100", "--trafficgate.admin.enabled=true",
-				"--trafficgate.admin.tenant=" + tenant,
-				"--trafficgate.admin.token-hash=" + digest(ADMIN_TOKEN),
-				"--trafficgate.worker.auto-promote=" + autoPromote,
-				"--trafficgate.worker.tenants=" + tenant, "--trafficgate.worker.preserve-on-redis-unavailable="
-						+ preserve, "--trafficgate.target.require-https=false"));
+		List<String> options = new ArrayList<>(List.of("--server.port=" + port, "--trafficgate.public.origin=" + origin,
+													   "--trafficgate.public.route-key-id=test-key",
+													   "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+													   "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+													   "--trafficgate.public.allow-local-destination=true",
+													   "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+													   "--trafficgate.websocket.waiting-leases-enabled=true",
+													   "--trafficgate.waiting-ingress.enabled=true",
+													   "--trafficgate.waiting-ingress.token-hash=" + digest(primary),
+													   "--trafficgate.websocket.update-ms=100",
+													   "--trafficgate.admin.enabled=true",
+													   "--trafficgate.admin.tenant=" + tenant,
+													   "--trafficgate.admin.token-hash=" + digest(ADMIN_TOKEN),
+													   "--trafficgate.worker.auto-promote=" + autoPromote,
+													   "--trafficgate.worker.tenants=" + tenant,
+													   "--trafficgate.worker.preserve-on-redis-unavailable=" + preserve,
+													   "--trafficgate.target.require-https=false"));
 		if(redisPort != null)
 		{
 			options.add("--spring.data.redis.host=127.0.0.1");
@@ -945,8 +1050,9 @@ class WaitingBrowserIntegrationTest
 		}
 		Path jar = Path.of("build/libs/trafficgate-0.0.1-SNAPSHOT.jar").toAbsolutePath();
 		assertThat(jar).exists();
-		List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java")
-				                                               .toString(), "-jar", jar.toString(), "--server.address=127.0.0.1", "--spring.datasource.hikari.minimum-idle=0"));
+		List<String> command = new ArrayList<>(
+				List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-jar", jar.toString(),
+						"--server.address=127.0.0.1", "--spring.datasource.hikari.minimum-idle=0"));
 		command.addAll(options);
 		Path log = temporary.resolve("ingress-gate-" + UUID.randomUUID() + ".log");
 		Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
@@ -961,11 +1067,10 @@ class WaitingBrowserIntegrationTest
 					  }
 					  try
 					  {
-						  return http.send(HttpRequest.newBuilder(URI.create(
-									      "http://127.0.0.1:" + port + "/waiting/index.html"))
-							                       .version(HttpClient.Version.HTTP_1_1)
-							                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-								  == 200;
+						  return http.send(HttpRequest.newBuilder(
+														   URI.create("http://127.0.0.1:" + port + "/waiting/index.html"))
+												   .version(HttpClient.Version.HTTP_1_1).build(),
+										   HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 					  }
 					  catch(Exception ignored)
 					  {
@@ -1037,10 +1142,10 @@ class WaitingBrowserIntegrationTest
 		startFreetour();
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -1048,8 +1153,8 @@ class WaitingBrowserIntegrationTest
 		String debuggerUrl = waitForPage(debugPort, "/waiting/");
 		try(DevTools dev = new DevTools(debuggerUrl))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)
-					== 1);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+											Integer.class, tenant, target) == 1);
 			worker.runTenantOnce(tenant);
 			try
 			{
@@ -1062,24 +1167,33 @@ class WaitingBrowserIntegrationTest
 			boolean tracking = "true".equals(System.getenv("TRAFFICGATE_WAITING_LEASES_ENABLED"));
 			if(tracking)
 			{
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)
-						== 1);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target) == 1);
 			}
-			String first = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ?", String.class, tenant, target);
+			String first = jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+											   String.class, tenant, target);
 			dev.command("Page.reload", json.createObjectNode());
 			await(() -> dev.evaluate("performance.getEntriesByType('navigation')[0]?.type").equals("reload"));
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
 			if(tracking)
 			{
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-						>= 2);
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)
-						== 1);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=?", Integer.class,
+						tenant, target) >= 2);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target) == 1);
 				waitingCleanup.runTenantOnce(tenant);
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(1);
+				assertThat(jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=?",
+						Integer.class, tenant, target)).isEqualTo(1);
+				assertThat(jdbc.queryForObject(
+						"SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL",
+						Integer.class, tenant, target)).isEqualTo(1);
 			}
-			assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ?", String.class, tenant, target)).isEqualTo(first);
+			assertThat(jdbc.queryForObject("SELECT id::text FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+										   String.class, tenant, target)).isEqualTo(first);
 			worker.runTenantOnce(tenant);
 			TenantContext.set(tenant);
 			try
@@ -1095,7 +1209,8 @@ class WaitingBrowserIntegrationTest
 			await(() -> dev.evaluate("document.title").contains("여정"));
 			await(() -> dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨"));
 			assertThat(dev.evaluate("location.search")).doesNotContain("code=");
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ?", String.class, tenant, target)).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+										   String.class, tenant, target)).isEqualTo("ACTIVE");
 			dev.command("Page.reload", json.createObjectNode());
 			await(() ->
 				  {
@@ -1109,7 +1224,9 @@ class WaitingBrowserIntegrationTest
 					  }
 				  });
 			await(() -> dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨"));
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, UUID.fromString(first))).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+					tenant, target, UUID.fromString(first))).isEqualTo("ACTIVE");
 			UUID next;
 			TenantContext.set(tenant);
 			try
@@ -1123,7 +1240,9 @@ class WaitingBrowserIntegrationTest
 			}
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, UUID.fromString(first))));
+			await(() -> "RELEASED".equals(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+					tenant, target, UUID.fromString(first))));
 			await(() ->
 				  {
 					  try
@@ -1135,13 +1254,20 @@ class WaitingBrowserIntegrationTest
 						  return false;
 					  }
 				  });
-			try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-					.run("--trafficgate.worker.tenants="
-								 + tenant, "--trafficgate.worker.delay-ms=200", "--trafficgate.worker.auto-promote=true", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
+			try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(
+					TrafficGateApplication.class).web(WebApplicationType.NONE).run(
+					"--trafficgate.worker.tenants=" + tenant, "--trafficgate.worker.delay-ms=200",
+					"--trafficgate.worker.auto-promote=true", "--spring.datasource.hikari.minimum-idle=0",
+					"--spring.datasource.hikari.maximum-pool-size=2",
+					"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
 			{
-				await(() -> "RESERVED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, next)));
+				await(() -> "RESERVED".equals(jdbc.queryForObject(
+						"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+						tenant, target, next)));
 			}
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, next)).isEqualTo("RESERVED");
+			assertThat(jdbc.queryForObject(
+					"SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class,
+					tenant, target, next)).isEqualTo("RESERVED");
 		}
 	}
 
@@ -1156,26 +1282,29 @@ class WaitingBrowserIntegrationTest
 		startFreetour("key-1", SECRET, temporary.resolve("status-outage-worker").toString());
 		try(DevTools dev = openWaitingBrowser("status-outage-chrome"))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-					== 1);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											Integer.class, tenant, target) == 1);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-			UUID entry = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
-			org.mockito.Mockito.doThrow(new QueueProjectionUnavailableException()).when(waitingStatuses)
-					.statuses(org.mockito.ArgumentMatchers.eq(target), org.mockito.ArgumentMatchers.anyList());
+			UUID entry = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+											 tenant, target);
+			org.mockito.Mockito.doThrow(new QueueProjectionUnavailableException()).when(waitingStatuses).statuses(
+					org.mockito.ArgumentMatchers.eq(target), org.mockito.ArgumentMatchers.anyList());
 			try
 			{
 				await(() -> dev.evaluate("document.querySelector('#message')?.textContent").contains("대기 정보를 다시 확인"));
 				assertThat(dev.evaluate("document.querySelector('#position')?.textContent")).isEqualTo("—");
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, entry)).isEqualTo("WAITING");
+				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class,
+											   entry)).isEqualTo("WAITING");
 			}
 			finally
 			{
-				org.mockito.Mockito.doCallRealMethod().when(waitingStatuses)
-						.statuses(org.mockito.ArgumentMatchers.eq(target), org.mockito.ArgumentMatchers.anyList());
+				org.mockito.Mockito.doCallRealMethod().when(waitingStatuses).statuses(
+						org.mockito.ArgumentMatchers.eq(target), org.mockito.ArgumentMatchers.anyList());
 			}
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-			assertThat(jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target)).isEqualTo(entry);
+			assertThat(jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+										   tenant, target)).isEqualTo(entry);
 			TenantContext.set(tenant);
 			try
 			{
@@ -1187,7 +1316,8 @@ class WaitingBrowserIntegrationTest
 				TenantContext.clear();
 			}
 			awaitTargetNavigation(dev, entry);
-			await(() -> "ACTIVE".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, entry)));
+			await(() -> "ACTIVE".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, entry)));
 		}
 	}
 
@@ -1218,26 +1348,29 @@ class WaitingBrowserIntegrationTest
 		}
 		final int proxyControlPort = controlPort;
 		String controlSecret = "Z".repeat(43);
-		freetour = launchFreetour(oldPort, "key-1", SECRET, temporary.resolve("local-drain-old")
-				.toString(), oldRoute, null, newRoute);
+		freetour = launchFreetour(oldPort, "key-1", SECRET, temporary.resolve("local-drain-old").toString(), oldRoute,
+								  null, newRoute);
 		String diagnosticSecret = "D".repeat(43);
-		secondFreetour = launchFreetour(newPort, "key-1", SECRET, temporary.resolve("local-drain-new")
-				.toString(), newRoute, null, oldRoute, "new", diagnosticSecret);
-		var command = new ProcessBuilder("node", "scripts/local-rollout-proxy.mjs").directory(new java.io.File("integrations/freetour-local"))
-				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
+		secondFreetour = launchFreetour(newPort, "key-1", SECRET, temporary.resolve("local-drain-new").toString(),
+										newRoute, null, oldRoute, "new", diagnosticSecret);
+		var command = new ProcessBuilder("node", "scripts/local-rollout-proxy.mjs").directory(
+						new java.io.File("integrations/freetour-local")).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD);
 		command.environment().put("TRAFFICGATE_LOCAL_PROXY_PORT", Integer.toString(targetPort));
 		command.environment().put("TRAFFICGATE_LOCAL_PROXY_CONTROL_PORT", Integer.toString(controlPort));
 		command.environment().put("TRAFFICGATE_LOCAL_PROXY_CONTROL_SECRET", controlSecret);
-		command.environment()
-				.put("TRAFFICGATE_LOCAL_PROXY_NODES", json.writeValueAsString(List.of(java.util.Map.of("id", "old", "port", oldPort, "enabled", true), java.util.Map.of("id", "new", "port", newPort, "enabled", false))));
+		command.environment().put("TRAFFICGATE_LOCAL_PROXY_NODES", json.writeValueAsString(
+				List.of(java.util.Map.of("id", "old", "port", oldPort, "enabled", true),
+						java.util.Map.of("id", "new", "port", newPort, "enabled", false))));
 		testProxy = command.start();
 		await(() ->
 			  {
 				  try
 				  {
-					  return http.send(HttpRequest.newBuilder(URI.create(
-								      "http://127.0.0.1:" + targetPort + "/styles.css")).version(HttpClient.Version.HTTP_1_1)
-						                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+					  return http.send(HttpRequest.newBuilder(
+													   URI.create("http://127.0.0.1:" + targetPort + "/styles.css"))
+											   .version(HttpClient.Version.HTTP_1_1).build(),
+									   HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 				  }
 				  catch(Exception ignored)
 				  {
@@ -1247,22 +1380,25 @@ class WaitingBrowserIntegrationTest
 		try(DevTools dev = openWaitingBrowser("local-drain-chrome"))
 		{
 			UUID first = enterFreetour(dev);
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
 			dev.evaluate("localStorage.setItem('local-drain-test','kept'); 'ok'");
 			JsonNode initial = localProxyStatus(proxyControlPort, controlSecret);
 			String processId = initial.path("processId").asText();
 			assertThat(processId).isNotEmpty();
-			assertThat(localProxyAction(proxyControlPort, controlSecret, processId, initial.path("revision")
-					.asLong(), "new", "enable")).isEqualTo(200);
+			assertThat(localProxyAction(proxyControlPort, controlSecret, processId, initial.path("revision").asLong(),
+										"new", "enable")).isEqualTo(200);
 			long enabledRevision = localProxyStatus(proxyControlPort, controlSecret).path("revision").asLong();
-			assertThat(localProxyAction(proxyControlPort, controlSecret, processId, enabledRevision, "old", "drain")).isEqualTo(200);
+			assertThat(localProxyAction(proxyControlPort, controlSecret, processId, enabledRevision, "old",
+										"drain")).isEqualTo(200);
 			long drainedRevision = enabledRevision + 1;
 			await(() ->
 				  {
 					  JsonNode current = localProxyStatus(proxyControlPort, controlSecret);
-					  return current.path("processId").asText().equals(processId)
-							  && current.path("revision").asLong() == drainedRevision && current.path("nodes").get(0)
-						      .path("state").asText().equals("drained");
+					  return current.path("processId").asText().equals(processId) && current.path("revision").asLong()
+							  == drainedRevision && current.path("nodes").get(0).path("state").asText().equals(
+							  "drained");
 				  });
 			stop(freetour);
 			freetour = null;
@@ -1274,7 +1410,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("typeof window.beforeLocalDrainReload === 'undefined'").equals("true")
 								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+								  .equals("연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1282,7 +1418,9 @@ class WaitingBrowserIntegrationTest
 					  }
 				  });
 			assertThat(dev.evaluate("localStorage.getItem('local-drain-test')")).isEqualTo("kept");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
 			worker.runTenantOnce(tenant);
 			JsonNode baseline = sessionDeadlineSnapshot(null);
 			assertThat(baseline.path("baselineReady").asBoolean()).isTrue();
@@ -1317,7 +1455,9 @@ class WaitingBrowserIntegrationTest
 			assertThat(receipt).isNotEmpty();
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
+			await(() -> "RELEASED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, first)));
 			worker.runTenantOnce(tenant);
 			assertThat(sessionDeadlineSnapshot(query).path("activeCount").asLong()).isZero();
 			observationEnv.put("TRAFFICGATE_CUTOVER_BASELINE_RECEIPT", receipt);
@@ -1354,15 +1494,17 @@ class WaitingBrowserIntegrationTest
 		String newState = temporary.resolve("retirement-new").toString();
 		freetour = launchFreetour(oldPort, "key-1", SECRET, oldState, oldRoute, null, newRoute);
 		secondFreetour = launchFreetour(newPort, "key-1", SECRET, newState, newRoute, null, oldRoute);
-		testProxy = new ProcessBuilder("node", "test/route-transition-proxy.mjs", Integer.toString(targetPort), Integer.toString(oldPort), Integer.toString(newPort)).directory(new java.io.File("integrations/freetour-local"))
-				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		testProxy = new ProcessBuilder("node", "test/route-transition-proxy.mjs", Integer.toString(targetPort),
+									   Integer.toString(oldPort), Integer.toString(newPort)).directory(
+						new java.io.File("integrations/freetour-local")).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		await(() ->
 			  {
 				  try
 				  {
-					  return http.send(HttpRequest.newBuilder(URI.create(
-								      "http://127.0.0.1:" + targetPort + "/styles.css"))
-						                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+					  return http.send(
+							  HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort + "/styles.css"))
+									  .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 				  }
 				  catch(Exception ignored)
 				  {
@@ -1372,9 +1514,11 @@ class WaitingBrowserIntegrationTest
 		try(DevTools firstBrowser = openWaitingBrowser("retirement-old-chrome"))
 		{
 			UUID first = enterFreetour(firstBrowser);
-			var firstDeadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
-			JsonNode cookies = firstBrowser.command("Network.getCookies", json.createObjectNode()).path("result")
-					.path("cookies");
+			var firstDeadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
+			JsonNode cookies = firstBrowser.command("Network.getCookies", json.createObjectNode()).path("result").path(
+					"cookies");
 			String oldCookie = null;
 			for(JsonNode item : cookies)
 			{
@@ -1392,8 +1536,8 @@ class WaitingBrowserIntegrationTest
 					  try
 					  {
 						  return firstBrowser.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
-								  && firstBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+								  && firstBrowser.evaluate(
+								  "document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1411,17 +1555,24 @@ class WaitingBrowserIntegrationTest
 			long baselineSequence = baseline.path("currentSequence").asLong();
 			String query =
 					"routeId=" + route + "&baselineEpoch=" + baselineEpoch + "&baselineSequence=" + baselineSequence;
-			assertThat(jdbc.queryForObject("SELECT queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Long.class, tenant, target, first)).isLessThanOrEqualTo(baselineSequence);
+			assertThat(jdbc.queryForObject(
+					"SELECT queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Long.class,
+					tenant, target, first)).isLessThanOrEqualTo(baselineSequence);
 			otherBrowser = browser;
 			browser = null;
 			try(DevTools newBrowser = openWaitingBrowser("retirement-new-chrome"))
 			{
-				await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", Integer.class, tenant, target, first)
-						== 1);
+				await(() -> jdbc.queryForObject(
+						"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", Integer.class,
+						tenant, target, first) == 1);
 				worker.runTenantOnce(tenant);
 				await(() -> newBrowser.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-				UUID second = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", UUID.class, tenant, target, first);
-				assertThat(jdbc.queryForObject("SELECT queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Long.class, tenant, target, second)).isGreaterThan(baselineSequence);
+				UUID second = jdbc.queryForObject(
+						"SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", UUID.class, tenant,
+						target, first);
+				assertThat(jdbc.queryForObject(
+						"SELECT queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Long.class,
+						tenant, target, second)).isGreaterThan(baselineSequence);
 				TenantContext.set(tenant);
 				try
 				{
@@ -1437,20 +1588,29 @@ class WaitingBrowserIntegrationTest
 						.equals("연결 확인됨"));
 				assertWorkerResponse(newBrowser, "new");
 				newBrowser.evaluate("localStorage.setItem('retirement-test','kept'); 'ok'");
-				var secondDeadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, second);
+				var secondDeadline = jdbc.queryForObject(
+						"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, second);
 				assertThat(sessionDeadlineSnapshot(query).path("activeCount").asLong()).isEqualTo(1);
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", Integer.class, tenant, target)).isEqualTo(2);
-				assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(firstDeadline);
+				assertThat(jdbc.queryForObject(
+						"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'",
+						Integer.class, tenant, target)).isEqualTo(2);
+				assertThat(jdbc.queryForObject(
+						"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, first)).isEqualTo(firstDeadline);
 				stop(secondFreetour);
 				secondFreetour = null;
 				secondFreetour = launchFreetour(newPort, "key-1", SECRET, newState, newRoute, null, null);
-				var prematureRequest = http.send(HttpRequest.newBuilder(URI.create(
-								"http://127.0.0.1:" + targetPort + "/planner.html")).header("Cookie",
-				                                                                            "__Host-freetour-gate=" + oldCookie)
-						                                 .GET().build(), HttpResponse.BodyHandlers.discarding());
+				var prematureRequest = http.send(HttpRequest.newBuilder(
+								URI.create("http://127.0.0.1:" + targetPort + "/planner.html")).header("Cookie",
+																									   "__Host-freetour-gate="
+																											   + oldCookie)
+														 .GET().build(), HttpResponse.BodyHandlers.discarding());
 				assertThat(prematureRequest.statusCode()).isEqualTo(401);
 				assertThat(sessionDeadlineSnapshot(query).path("activeCount").asLong()).isEqualTo(1);
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("ACTIVE");
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)).isEqualTo("ACTIVE");
 				assertWorkerResponse(newBrowser, "new");
 				stop(secondFreetour);
 				secondFreetour = null;
@@ -1458,17 +1618,22 @@ class WaitingBrowserIntegrationTest
 				assertWorkerResponse(firstBrowser, "new");
 				await(() -> firstBrowser.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 				firstBrowser.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-				await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
+				await(() -> "RELEASED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)));
 				worker.runTenantOnce(tenant);
 				assertThat(sessionDeadlineSnapshot(query).path("activeCount").asLong()).isZero();
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)).isEqualTo("ACTIVE");
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, second)).isEqualTo("ACTIVE");
 				stop(secondFreetour);
 				secondFreetour = null;
 				secondFreetour = launchFreetour(newPort, "key-1", SECRET, newState, newRoute, null, null);
-				var oldRequest = http.send(HttpRequest.newBuilder(URI.create(
-								"http://127.0.0.1:" + targetPort + "/planner.html")).header("Cookie",
-				                                                                            "__Host-freetour-gate=" + oldCookie)
-						                           .GET().build(), HttpResponse.BodyHandlers.discarding());
+				var oldRequest = http.send(HttpRequest.newBuilder(
+								URI.create("http://127.0.0.1:" + targetPort + "/planner.html")).header("Cookie",
+																									   "__Host-freetour-gate="
+																											   + oldCookie)
+												   .GET().build(), HttpResponse.BodyHandlers.discarding());
 				assertThat(oldRequest.statusCode()).isEqualTo(401);
 				newBrowser.evaluate("window.beforeRetirementReload=true; 'ok'");
 				newBrowser.command("Page.reload", json.createObjectNode());
@@ -1476,10 +1641,9 @@ class WaitingBrowserIntegrationTest
 					  {
 						  try
 						  {
-							  return newBrowser.evaluate("typeof window.beforeRetirementReload === 'undefined'")
-								      .equals("true")
-									  && newBrowser.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-								      .equals("연결 확인됨");
+							  return newBrowser.evaluate("typeof window.beforeRetirementReload === 'undefined'").equals(
+									  "true") && newBrowser.evaluate(
+									  "document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨");
 						  }
 						  catch(IllegalStateException ignored)
 						  {
@@ -1487,10 +1651,14 @@ class WaitingBrowserIntegrationTest
 						  }
 					  });
 				assertThat(newBrowser.evaluate("localStorage.getItem('retirement-test')")).isEqualTo("kept");
-				assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, second)).isEqualTo(secondDeadline);
+				assertThat(jdbc.queryForObject(
+						"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, second)).isEqualTo(secondDeadline);
 				await(() -> newBrowser.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 				newBrowser.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-				await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)));
+				await(() -> "RELEASED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, second)));
 			}
 		}
 	}
@@ -1507,19 +1675,21 @@ class WaitingBrowserIntegrationTest
 		String newRoute = signer.issue(tenant, target, route, Instant.now().plusSeconds(1200));
 		assertThat(newRoute).isNotEqualTo(oldRoute);
 		int oldPort = freePort(), newPort = freePort();
-		freetour = launchFreetour(oldPort, "key-1", SECRET, temporary.resolve("staged-old")
-				.toString(), oldRoute, null, newRoute);
-		secondFreetour = launchFreetour(newPort, "key-1", SECRET, temporary.resolve("staged-new")
-				.toString(), newRoute, null, oldRoute);
-		testProxy = new ProcessBuilder("node", "test/route-transition-proxy.mjs", Integer.toString(targetPort), Integer.toString(oldPort), Integer.toString(newPort)).directory(new java.io.File("integrations/freetour-local"))
-				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		freetour = launchFreetour(oldPort, "key-1", SECRET, temporary.resolve("staged-old").toString(), oldRoute, null,
+								  newRoute);
+		secondFreetour = launchFreetour(newPort, "key-1", SECRET, temporary.resolve("staged-new").toString(), newRoute,
+										null, oldRoute);
+		testProxy = new ProcessBuilder("node", "test/route-transition-proxy.mjs", Integer.toString(targetPort),
+									   Integer.toString(oldPort), Integer.toString(newPort)).directory(
+						new java.io.File("integrations/freetour-local")).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		await(() ->
 			  {
 				  try
 				  {
-					  return http.send(HttpRequest.newBuilder(URI.create(
-								      "http://127.0.0.1:" + targetPort + "/styles.css"))
-						                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+					  return http.send(
+							  HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + targetPort + "/styles.css"))
+									  .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 				  }
 				  catch(Exception ignored)
 				  {
@@ -1530,7 +1700,9 @@ class WaitingBrowserIntegrationTest
 		try(DevTools dev = openWaitingBrowser("staged-old-chrome"))
 		{
 			first = enterFreetour(dev);
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
 			dev.evaluate("localStorage.setItem('staged-route', 'kept'); window.beforeSwitch=true; 'ok'");
 			switchTestProxy("new");
 			dev.command("Page.reload", json.createObjectNode());
@@ -1540,7 +1712,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
 								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+								  .equals("연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1549,20 +1721,26 @@ class WaitingBrowserIntegrationTest
 				  });
 			assertThat(dev.evaluate("localStorage.getItem('staged-route')")).isEqualTo("kept");
 			assertWorkerResponse(dev, "new");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
+			await(() -> "RELEASED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, first)));
 		}
 		stop(browser);
 		browser = null;
 		try(DevTools dev = openWaitingBrowser("staged-new-chrome"))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", Integer.class, tenant, target, first)
-					== 1);
+			await(() -> jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", Integer.class,
+					tenant, target, first) == 1);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-			UUID second = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?", UUID.class, tenant, target, first);
+			UUID second = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=? AND id<>?",
+											  UUID.class, tenant, target, first);
 			TenantContext.set(tenant);
 			try
 			{
@@ -1576,7 +1754,9 @@ class WaitingBrowserIntegrationTest
 			await(() -> dev.evaluate("location.origin").equals("http://127.0.0.1:" + targetPort));
 			await(() -> dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨"));
 			assertWorkerResponse(dev, "new");
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, second);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, second);
 			dev.evaluate("window.beforeSwitch=true; 'ok'");
 			switchTestProxy("old");
 			dev.command("Page.reload", json.createObjectNode());
@@ -1586,7 +1766,7 @@ class WaitingBrowserIntegrationTest
 					  {
 						  return dev.evaluate("typeof window.beforeSwitch === 'undefined'").equals("true")
 								  && dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+								  .equals("연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1594,10 +1774,14 @@ class WaitingBrowserIntegrationTest
 					  }
 				  });
 			assertWorkerResponse(dev, "old");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, second)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, second)).isEqualTo(deadline);
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)));
+			await(() -> "RELEASED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, second)));
 		}
 	}
 
@@ -1618,37 +1802,44 @@ class WaitingBrowserIntegrationTest
 		{
 			UUID first = enterFreetour(dev);
 			dev.evaluate("localStorage.setItem('route-rotation-test', 'kept'); 'ok'");
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
 			String origin = "http://127.0.0.1:" + GATE_PORT;
 			String body = json.writeValueAsString(java.util.Map.of("routeId", route));
-			var renewed = http.send(HttpRequest.newBuilder(URI.create(
-							origin + "/api/v1/admin/targets/" + target + "/routes/renew")).timeout(Duration.ofSeconds(5))
-					                        .header("Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin)
-					                        .header("Content-Type", "application/json")
-					                        .POST(HttpRequest.BodyPublishers.ofString(body))
-					                        .build(), HttpResponse.BodyHandlers.ofString());
+			var renewed = http.send(HttpRequest.newBuilder(
+													URI.create(origin + "/api/v1/admin/targets/" + target + "/routes/renew")).timeout(
+													Duration.ofSeconds(5)).header("Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin)
+											.header("Content-Type", "application/json")
+											.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+									HttpResponse.BodyHandlers.ofString());
 			assertThat(renewed.statusCode()).isEqualTo(200);
 			URI waiting = URI.create(json.readTree(renewed.body()).path("data").path("target").path("waitingUrl")
-					                         .asText());
-			String current = java.net.URLDecoder.decode(waiting.getRawQuery()
-					                                            .substring("route=".length()), StandardCharsets.UTF_8);
+											 .asText());
+			String current = java.net.URLDecoder.decode(waiting.getRawQuery().substring("route=".length()),
+														StandardCharsets.UTF_8);
 			assertThat(current).isNotEqualTo(previous);
 			while(Instant.now().isBefore(oldExpiry.plusSeconds(1)))
 			{
 				worker.runTenantOnce(tenant);
 				Thread.sleep(1_000);
 			}
-			var expired = http.send(HttpRequest.newBuilder(URI.create(
-							origin + "/api/v1/gates/" + previous + "/visitor")).GET()
-					                        .build(), HttpResponse.BodyHandlers.discarding());
+			var expired = http.send(HttpRequest.newBuilder(
+											URI.create(origin + "/api/v1/gates/" + previous + "/visitor")).GET().build(),
+									HttpResponse.BodyHandlers.discarding());
 			assertThat(expired.statusCode()).isNotEqualTo(200);
 
 			browserCreatedTarget = UUID.randomUUID().toString();
 			UUID otherRoute = UUID.randomUUID();
-			jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, browserCreatedTarget);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)", tenant, browserCreatedTarget, otherRoute,
-						"http://127.0.0.1:" + targetPort + "/trafficgate/landing");
-			jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, browserCreatedTarget, "freetour", "key-1", digest(SECRET));
+			jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant,
+						browserCreatedTarget);
+			jdbc.update(
+					"INSERT INTO public_gate_route (tenant_id, target_id, route_id, landing_url) VALUES (?, ?, ?, ?)",
+					tenant, browserCreatedTarget, otherRoute,
+					"http://127.0.0.1:" + targetPort + "/trafficgate/landing");
+			jdbc.update(
+					"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+					tenant, browserCreatedTarget, "freetour", "key-1", digest(SECRET));
 			worker.runTenantOnce(tenant);
 			String wrongTarget = signer.issue(tenant, browserCreatedTarget, otherRoute, Instant.now().plusSeconds(600));
 			stop(freetour);
@@ -1666,11 +1857,14 @@ class WaitingBrowserIntegrationTest
 						  return false;
 					  }
 				  });
-			assertThat(dev.evaluate("String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo("403");
-			dev.evaluate("window.releaseResult='pending'; fetch('/trafficgate/release',{method:'POST'}).then(r=>window.releaseResult=String(r.status)).catch(()=>window.releaseResult='error'); 'ok'");
+			assertThat(dev.evaluate("String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo(
+					"403");
+			dev.evaluate(
+					"window.releaseResult='pending'; fetch('/trafficgate/release',{method:'POST'}).then(r=>window.releaseResult=String(r.status)).catch(()=>window.releaseResult='error'); 'ok'");
 			await(() -> !dev.evaluate("window.releaseResult").equals("pending"));
 			assertThat(dev.evaluate("window.releaseResult")).isEqualTo("403");
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("ACTIVE");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, target, first)).isEqualTo("ACTIVE");
 
 			stop(freetour);
 			freetour = null;
@@ -1680,8 +1874,8 @@ class WaitingBrowserIntegrationTest
 				  {
 					  try
 					  {
-						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals(
+								  "연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1689,11 +1883,16 @@ class WaitingBrowserIntegrationTest
 					  }
 				  });
 			assertThat(dev.evaluate("localStorage.getItem('route-rotation-test')")).isEqualTo("kept");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(1);
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
+			await(() -> "RELEASED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, first)));
 		}
 	}
 
@@ -1708,21 +1907,22 @@ class WaitingBrowserIntegrationTest
 		startFreetour("key-1", SECRET, temporary.resolve("rotation-worker").toString());
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("rotation-chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
 				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-					== 1);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											Integer.class, tenant, target) == 1);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-			UUID first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+			UUID first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+											 tenant, target);
 			TenantContext.set(tenant);
 			try
 			{
@@ -1737,19 +1937,21 @@ class WaitingBrowserIntegrationTest
 			await(() -> dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨"));
 			assertThat(dev.evaluate("document.cookie.includes('__Host-freetour-gate=')")).isEqualTo("false");
 			dev.evaluate("localStorage.setItem('trafficgate-rotation-test', 'kept'); 'ok'");
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
 			String adminOrigin = "http://127.0.0.1:" + GATE_PORT;
 			String adminPath = adminOrigin + "/api/v1/admin/targets/" + target + "/service-keys";
 			String request = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
-			var issued = http.send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(5))
-					                       .header("Authorization", "Bearer " + ADMIN_TOKEN)
-					                       .header("Origin", adminOrigin).header("Content-Type", "application/json")
-					                       .POST(HttpRequest.BodyPublishers.ofString(request))
-					                       .build(), HttpResponse.BodyHandlers.ofString());
+			var issued = http.send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(5)).header(
+												   "Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", adminOrigin).header("Content-Type",
+																																  "application/json")
+										   .POST(HttpRequest.BodyPublishers.ofString(request)).build(),
+								   HttpResponse.BodyHandlers.ofString());
 			assertThat(issued.statusCode()).isEqualTo(200);
 			var replacement = json.readTree(issued.body()).path("data");
-			String replacementId = replacement.path("keyId")
-					.asText(), replacementSecret = replacement.path("serviceSecret").asText();
+			String replacementId = replacement.path("keyId").asText(), replacementSecret = replacement.path(
+					"serviceSecret").asText();
 			stop(freetour);
 			freetour = null;
 			startFreetour(replacementId, replacementSecret, temporary.resolve("rotation-worker").toString());
@@ -1768,12 +1970,11 @@ class WaitingBrowserIntegrationTest
 				  });
 			await(() -> dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals("연결 확인됨"));
 			assertThat(dev.evaluate("localStorage.getItem('trafficgate-rotation-test')")).isEqualTo("kept");
-			var revoked = http.send(HttpRequest.newBuilder(URI.create(adminPath + "/key-1/revoke"))
-					                        .timeout(Duration.ofSeconds(5)).header("Authorization",
-					                                                               "Bearer " + ADMIN_TOKEN)
-					                        .header("Origin", adminOrigin).header("Content-Type", "application/json")
-					                        .POST(HttpRequest.BodyPublishers.ofString(request))
-					                        .build(), HttpResponse.BodyHandlers.ofString());
+			var revoked = http.send(HttpRequest.newBuilder(URI.create(adminPath + "/key-1/revoke")).timeout(
+											Duration.ofSeconds(5)).header("Authorization", "Bearer " + ADMIN_TOKEN).header("Origin",
+																														   adminOrigin).header(
+											"Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build(),
+									HttpResponse.BodyHandlers.ofString());
 			assertThat(revoked.statusCode()).isEqualTo(200);
 			stop(freetour);
 			freetour = null;
@@ -1790,8 +1991,10 @@ class WaitingBrowserIntegrationTest
 						  return false;
 					  }
 				  });
-			assertThat(dev.evaluate("String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo("503");
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("ACTIVE");
+			assertThat(dev.evaluate("String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo(
+					"503");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										   String.class, tenant, target, first)).isEqualTo("ACTIVE");
 			stop(freetour);
 			freetour = null;
 			startFreetour(replacementId, replacementSecret, temporary.resolve("rotation-worker").toString());
@@ -1800,8 +2003,8 @@ class WaitingBrowserIntegrationTest
 				  {
 					  try
 					  {
-						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-							      .equals("연결 확인됨");
+						  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent").equals(
+								  "연결 확인됨");
 					  }
 					  catch(IllegalStateException ignored)
 					  {
@@ -1809,8 +2012,11 @@ class WaitingBrowserIntegrationTest
 					  }
 				  });
 			assertThat(dev.evaluate("localStorage.getItem('trafficgate-rotation-test')")).isEqualTo("kept");
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(1);
 			UUID next;
 			TenantContext.set(tenant);
 			try
@@ -1824,12 +2030,19 @@ class WaitingBrowserIntegrationTest
 			}
 			await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 			dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-			await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
-			try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-					.run("--trafficgate.worker.tenants="
-								 + tenant, "--trafficgate.worker.delay-ms=200", "--trafficgate.worker.auto-promote=true", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
+			await(() -> "RELEASED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, first)));
+			try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(
+					TrafficGateApplication.class).web(WebApplicationType.NONE).run(
+					"--trafficgate.worker.tenants=" + tenant, "--trafficgate.worker.delay-ms=200",
+					"--trafficgate.worker.auto-promote=true", "--spring.datasource.hikari.minimum-idle=0",
+					"--spring.datasource.hikari.maximum-pool-size=2",
+					"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
 			{
-				await(() -> "RESERVED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)));
+				await(() -> "RESERVED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, next)));
 			}
 		}
 	}
@@ -1842,24 +2055,30 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void shortDisconnectDuringKeyRotationKeepsAdmissionAndQueueOrder() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=12 WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=12 WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		String workerState = temporary.resolve("short-grace-worker").toString();
 		startFreetour("key-1", SECRET, workerState);
 		try(DevTools dev = openWaitingBrowser("short-grace-chrome"))
 		{
 			UUID first = enterFreetour(dev);
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, first);
 			JsonNode replacement = issueServiceKey();
 			UUID next = registerWaitingVisitor("short-grace-next");
 			try(ConfigurableApplicationContext automatic = startAutomaticWorker())
 			{
 				navigate(dev, "about:blank");
 				await(() -> connectionCount(first) == 0);
-				var disconnectedAt = jdbc.queryForObject("SELECT presence_seen_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+				var disconnectedAt = jdbc.queryForObject(
+						"SELECT presence_seen_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, first);
 				stop(freetour);
 				freetour = null;
-				startFreetour(replacement.path("keyId").asText(), replacement.path("serviceSecret")
-						.asText(), workerState);
+				startFreetour(replacement.path("keyId").asText(), replacement.path("serviceSecret").asText(),
+							  workerState);
 				revokeOriginalServiceKey();
 				navigate(dev, "http://127.0.0.1:" + targetPort + "/planner.html");
 				await(() ->
@@ -1867,24 +2086,38 @@ class WaitingBrowserIntegrationTest
 						  try
 						  {
 							  return dev.evaluate("document.querySelector('#gate-presence-status')?.textContent")
-								      .equals("연결 확인됨");
+									  .equals("연결 확인됨");
 						  }
 						  catch(IllegalStateException ignored)
 						  {
 							  return false;
 						  }
 					  });
-				assertThat(jdbc.queryForObject("SELECT clock_timestamp() < CAST(? AS timestamptz) + interval '12 seconds'", Boolean.class, disconnectedAt)).isTrue();
+				assertThat(
+						jdbc.queryForObject("SELECT clock_timestamp() < CAST(? AS timestamptz) + interval '12 seconds'",
+											Boolean.class, disconnectedAt)).isTrue();
 				assertThat(connectionCount(first)).isEqualTo(1);
-				await(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT clock_timestamp() >= CAST(? AS timestamptz) + interval '12 seconds'", Boolean.class, disconnectedAt)));
+				await(() -> Boolean.TRUE.equals(jdbc.queryForObject(
+						"SELECT clock_timestamp() >= CAST(? AS timestamptz) + interval '12 seconds'", Boolean.class,
+						disconnectedAt)));
 				assertThat(connectionCount(first)).isEqualTo(1);
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("ACTIVE");
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)).isEqualTo("WAITING");
-				assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)).isEqualTo("ACTIVE");
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, next)).isEqualTo("WAITING");
+				assertThat(jdbc.queryForObject(
+						"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, first)).isEqualTo(deadline);
 				await(() -> dev.evaluate("document.querySelector('#gate-exit')?.disabled").equals("false"));
 				dev.evaluate("document.querySelector('#gate-exit').click(); 'ok'");
-				await(() -> "RELEASED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
-				await(() -> "RESERVED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)));
+				await(() -> "RELEASED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)));
+				await(() -> "RESERVED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, next)));
 			}
 		}
 	}
@@ -1897,7 +2130,9 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void disconnectBeyondGraceDuringKeyRotationExpiresAdmissionAndPromotesNext() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=5 WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=5 WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		String workerState = temporary.resolve("long-grace-worker").toString();
 		startFreetour("key-1", SECRET, workerState);
 		try(DevTools dev = openWaitingBrowser("long-grace-chrome"))
@@ -1909,14 +2144,22 @@ class WaitingBrowserIntegrationTest
 			{
 				navigate(dev, "about:blank");
 				await(() -> connectionCount(first) == 0);
-				var disconnectedAt = jdbc.queryForObject("SELECT presence_seen_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+				var disconnectedAt = jdbc.queryForObject(
+						"SELECT presence_seen_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+						java.sql.Timestamp.class, tenant, target, first);
 				stop(freetour);
 				freetour = null;
-				await(() -> "EXPIRED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)));
-				assertThat(jdbc.queryForObject("SELECT clock_timestamp() >= CAST(? AS timestamptz) + interval '5 seconds'", Boolean.class, disconnectedAt)).isTrue();
-				await(() -> "RESERVED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)));
-				startFreetour(replacement.path("keyId").asText(), replacement.path("serviceSecret")
-						.asText(), workerState);
+				await(() -> "EXPIRED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)));
+				assertThat(
+						jdbc.queryForObject("SELECT clock_timestamp() >= CAST(? AS timestamptz) + interval '5 seconds'",
+											Boolean.class, disconnectedAt)).isTrue();
+				await(() -> "RESERVED".equals(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, next)));
+				startFreetour(replacement.path("keyId").asText(), replacement.path("serviceSecret").asText(),
+							  workerState);
 				revokeOriginalServiceKey();
 				navigate(dev, "http://127.0.0.1:" + targetPort + "/planner.html");
 				await(() ->
@@ -1930,9 +2173,14 @@ class WaitingBrowserIntegrationTest
 							  return false;
 						  }
 					  });
-				assertThat(dev.evaluate("String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo("403");
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("EXPIRED");
-				assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)).isEqualTo("RESERVED");
+				assertThat(dev.evaluate(
+						"String(performance.getEntriesByType('navigation')[0]?.responseStatus)")).isEqualTo("403");
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, first)).isEqualTo("EXPIRED");
+				assertThat(
+						jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+											String.class, tenant, target, next)).isEqualTo("RESERVED");
 			}
 		}
 	}
@@ -1946,14 +2194,13 @@ class WaitingBrowserIntegrationTest
 	void localAdminCreatesAndEditsTargetInBrowser() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("admin-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -1962,53 +2209,84 @@ class WaitingBrowserIntegrationTest
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#recovery-policy-gate').textContent")).contains("꺼짐", "전체 Gate");
+			assertThat(dev.evaluate("document.querySelector('#recovery-policy-gate').textContent")).contains("꺼짐",
+																											 "전체 Gate");
 			assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo("true");
-			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
-			await(() -> dev.evaluate("document.querySelector('#targets article')?.textContent.includes('직접 복구 제한: 적용됨')")
+			assertThat(jdbc.queryForObject(
+					"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, target)).isTrue();
+			await(() -> dev.evaluate(
+							"document.querySelector('#targets article')?.textContent.includes('직접 복구 제한: 적용됨')")
 					.equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#health-monitor-status').textContent")).contains("단일 테넌트");
-			var snapshot = new QueueHealthMonitor.MonitorSnapshot(UUID.randomUUID(), Instant.now(), true, true, Instant.now(), 128, 128, 4, 128, 168, 40, 35, 2, 1, 2, 0, 0, 0, 0, 3, 1250, 250, true);
+			var snapshot = new QueueHealthMonitor.MonitorSnapshot(UUID.randomUUID(), Instant.now(), true, true,
+																  Instant.now(), 128, 128, 4, 128, 168, 40, 35, 2, 1, 2,
+																  0, 0, 0, 0, 3, 1250, 250, true);
 			doReturn(new QueueHealthMonitor.AdminView(true, snapshot)).when(healthMonitor).forCurrentAdmin();
 			dev.evaluate("document.querySelector('#refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#health-monitor-status').textContent")
 					.contains("현재 포화 0.3초"));
-			assertThat(dev.evaluate("document.querySelector('#health-monitor-status').textContent")).contains("작업 128/128개", "누적 포화 3회, 1.3초");
-			dev.evaluate("document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=waitingLimitEnabled]').click(); document.querySelector('#targets input[name=maxWaiting]').value='25'; document.querySelector('#targets input[name=useSeconds]').value='1200'; document.querySelector('#targets input[name=presenceDisconnectEnabled]').click(); document.querySelector('#targets input[name=presenceGraceSeconds]').value='45'; document.querySelector('#targets form').requestSubmit(); 'ok'");
-			await(() -> jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)
-					== 7);
-			assertThat(jdbc.queryForObject("SELECT use_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isEqualTo(1200);
-			assertThat(jdbc.queryForObject("SELECT max_waiting FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isEqualTo(25);
-			assertThat(jdbc.queryForObject("SELECT waiting_limit_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT presence_disconnect_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT presence_grace_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isEqualTo(45);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id = ? AND target_id = ? AND action = 'UPDATE'", Integer.class, tenant, target)).isEqualTo(1);
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(b => b.textContent === '활성 서비스 키 보기').click(); 'ok'");
+			assertThat(dev.evaluate("document.querySelector('#health-monitor-status').textContent")).contains(
+					"작업 128/128개", "누적 포화 3회, 1.3초");
+			dev.evaluate(
+					"document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=waitingLimitEnabled]').click(); document.querySelector('#targets input[name=maxWaiting]').value='25'; document.querySelector('#targets input[name=useSeconds]').value='1200'; document.querySelector('#targets input[name=presenceDisconnectEnabled]').click(); document.querySelector('#targets input[name=presenceGraceSeconds]').value='45'; document.querySelector('#targets form').requestSubmit(); 'ok'");
+			await(() -> jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+											Integer.class, tenant, target) == 7);
+			assertThat(jdbc.queryForObject("SELECT use_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, target)).isEqualTo(1200);
+			assertThat(jdbc.queryForObject("SELECT max_waiting FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, target)).isEqualTo(25);
+			assertThat(jdbc.queryForObject(
+					"SELECT waiting_limit_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+					Boolean.class, tenant, target)).isTrue();
+			assertThat(jdbc.queryForObject(
+					"SELECT presence_disconnect_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+					Boolean.class, tenant, target)).isTrue();
+			assertThat(jdbc.queryForObject(
+					"SELECT presence_grace_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+					Integer.class, tenant, target)).isEqualTo(45);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM admin_config_audit WHERE tenant_id = ? AND target_id = ? AND action = 'UPDATE'",
+					Integer.class, tenant, target)).isEqualTo(1);
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(b => b.textContent === '활성 서비스 키 보기').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#targets')?.textContent.includes('키 ID: key-1')")
 					.equals("true"));
-			dev.evaluate("window.confirm = () => true; [...document.querySelectorAll('#targets button')].find(b => b.textContent === '이 키 폐기').click(); 'ok'");
-			await(() -> Boolean.FALSE.equals(jdbc.queryForObject("SELECT active FROM target_service_key WHERE tenant_id=? AND target_id=? AND key_id='key-1'", Boolean.class, tenant, target)));
+			dev.evaluate(
+					"window.confirm = () => true; [...document.querySelectorAll('#targets button')].find(b => b.textContent === '이 키 폐기').click(); 'ok'");
+			await(() -> Boolean.FALSE.equals(jdbc.queryForObject(
+					"SELECT active FROM target_service_key WHERE tenant_id=? AND target_id=? AND key_id='key-1'",
+					Boolean.class, tenant, target)));
 			await(() -> dev.evaluate("document.querySelector('#status').textContent.includes('폐기했습니다')")
 					.equals("true"));
-			jdbc.update("INSERT INTO admin_config_audit (id,tenant_id,target_id,action,config_version,capacity,use_seconds,service_id,key_id) VALUES (?,?,?,'KEY_ISSUE',1,1,1800,?,?)", UUID.randomUUID(), tenant, target, "<img src=x onerror=alert(1)>", "legacy-key");
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(b => b.textContent === '키 변경 이력 보기').click(); 'ok'");
+			jdbc.update(
+					"INSERT INTO admin_config_audit (id,tenant_id,target_id,action,config_version,capacity,use_seconds,service_id,key_id) VALUES (?,?,?,'KEY_ISSUE',1,1,1800,?,?)",
+					UUID.randomUUID(), tenant, target, "<img src=x onerror=alert(1)>", "legacy-key");
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(b => b.textContent === '키 변경 이력 보기').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#targets ol')?.textContent.includes('키 폐기')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#targets ol').textContent")).contains("서비스 ID: freetour", "키 ID: key-1")
+			assertThat(dev.evaluate("document.querySelector('#targets ol').textContent")).contains("서비스 ID: freetour",
+																								   "키 ID: key-1")
 					.doesNotContain(SECRET);
 			assertThat(dev.evaluate("document.querySelector('#targets ol img') === null")).isEqualTo("true");
 			browserCreatedTarget = "created-" + UUID.randomUUID();
 			dev.evaluate("document.querySelector('#create-form [name=targetId]').value='" + browserCreatedTarget + "'; "
 								 + "document.querySelector('#create-form [name=landingUrl]').value='http://127.0.0.1:8787/trafficgate/landing'; "
 								 + "document.querySelector('#create-form').requestSubmit(); 'ok'");
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, browserCreatedTarget)
-					== 1);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+											Integer.class, tenant, browserCreatedTarget) == 1);
 			await(() -> dev.evaluate("document.querySelector('#secret-output').textContent.includes('서비스 키:')")
 					.equals("true"));
-			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, browserCreatedTarget)).isEqualTo(10);
-			assertThat(jdbc.queryForObject("SELECT max_waiting FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, browserCreatedTarget)).isEqualTo(100);
-			assertThat(jdbc.queryForObject("SELECT waiting_limit_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, browserCreatedTarget)).isFalse();
-			assertThat(jdbc.queryForObject("SELECT use_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, browserCreatedTarget)).isEqualTo(1800);
+			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, browserCreatedTarget)).isEqualTo(10);
+			assertThat(jdbc.queryForObject("SELECT max_waiting FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, browserCreatedTarget)).isEqualTo(100);
+			assertThat(jdbc.queryForObject(
+					"SELECT waiting_limit_enabled FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+					Boolean.class, tenant, browserCreatedTarget)).isFalse();
+			assertThat(jdbc.queryForObject("SELECT use_seconds FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, browserCreatedTarget)).isEqualTo(1800);
 		}
 	}
 
@@ -2021,22 +2299,29 @@ class WaitingBrowserIntegrationTest
 	void administratorSeesReportedGateStatesAndLogoutDiscardsLateResponse() throws Exception
 	{
 		UUID recent = UUID.randomUUID(), stale = UUID.randomUUID(), unknown = UUID.randomUUID();
-		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'<img src=x>','blocked-recheck-v1',true,true),(?,?,'test','blocked-recheck-v1',false,false)", tenant, recent, tenant, stale);
-		jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '2 minutes' WHERE tenant_id=? AND instance_id=?", tenant, stale);
-		jdbc.update("UPDATE gate_instance_report SET waiting_leases_enabled=true WHERE tenant_id=? AND instance_id=?", tenant, recent);
-		jdbc.update("UPDATE gate_instance_report SET waiting_leases_enabled=false WHERE tenant_id=? AND instance_id=?", tenant, stale);
-		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'old','blocked-recheck-v1',false,false)", tenant, unknown);
+		jdbc.update(
+				"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'<img src=x>','blocked-recheck-v1',true,true),(?,?,'test','blocked-recheck-v1',false,false)",
+				tenant, recent, tenant, stale);
+		jdbc.update(
+				"UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '2 minutes' WHERE tenant_id=? AND instance_id=?",
+				tenant, stale);
+		jdbc.update("UPDATE gate_instance_report SET waiting_leases_enabled=true WHERE tenant_id=? AND instance_id=?",
+					tenant, recent);
+		jdbc.update("UPDATE gate_instance_report SET waiting_leases_enabled=false WHERE tenant_id=? AND instance_id=?",
+					tenant, stale);
+		jdbc.update(
+				"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) VALUES (?,?,'old','blocked-recheck-v1',false,false)",
+				tenant, unknown);
 		try
 		{
 			int debugPort = freePort();
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("instances-chrome"),
-										 "http://127.0.0.1:" + GATE_PORT
-												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2044,18 +2329,29 @@ class WaitingBrowserIntegrationTest
 									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#gate-instances .gate-instance').length")
 						.equals("3"));
-				assertThat(dev.evaluate("document.querySelector('#gate-instances').textContent")).contains("30초 이내 보고됨", "최근 보고 확인 불가", "대기 연결 리스 켜짐", "대기 연결 리스 꺼짐", "대기 연결 리스 알 수 없음", "작업 성공을 의미하지 않음");
+				assertThat(dev.evaluate("document.querySelector('#gate-instances').textContent")).contains("30초 이내 보고됨",
+																										   "최근 보고 확인 불가",
+																										   "대기 연결 리스 켜짐",
+																										   "대기 연결 리스 꺼짐",
+																										   "대기 연결 리스 알 수 없음",
+																										   "작업 성공을 의미하지 않음");
 				assertThat(dev.evaluate("document.querySelector('#gate-instances img') === null")).isEqualTo("true");
-				dev.evaluate("window.originalGateFetch=window.fetch; window.fetch=async (...args)=>{const r=await window.originalGateFetch(...args); if(!String(args[0]).endsWith('/gate-instances')) return r; const body=await r.json(); for(const item of body.data.instances) delete item.waitingLeasesEnabled; return new Response(JSON.stringify(body),{status:r.status,headers:r.headers})}; document.querySelector('#gate-instances-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelectorAll('#gate-instances .gate-instance').length===3 && [...document.querySelectorAll('#gate-instances .gate-instance')].every(x=>x.textContent.includes('대기 연결 리스 알 수 없음'))")
+				dev.evaluate(
+						"window.originalGateFetch=window.fetch; window.fetch=async (...args)=>{const r=await window.originalGateFetch(...args); if(!String(args[0]).endsWith('/gate-instances')) return r; const body=await r.json(); for(const item of body.data.instances) delete item.waitingLeasesEnabled; return new Response(JSON.stringify(body),{status:r.status,headers:r.headers})}; document.querySelector('#gate-instances-refresh').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelectorAll('#gate-instances .gate-instance').length===3 && [...document.querySelectorAll('#gate-instances .gate-instance')].every(x=>x.textContent.includes('대기 연결 리스 알 수 없음'))")
 						.equals("true"));
 				dev.evaluate("window.fetch=window.originalGateFetch; 'ok'");
-				await(() -> dev.evaluate("!document.querySelector('#gate-config-reload').disabled && document.querySelector('#gate-config-status').textContent !== '예상 목록을 확인하는 중입니다.'")
+				await(() -> dev.evaluate(
+								"!document.querySelector('#gate-config-reload').disabled && document.querySelector('#gate-config-status').textContent !== '예상 목록을 확인하는 중입니다.'")
 						.equals("true"));
-				dev.evaluate("window.instanceFetch=window.fetch; window.fetch=(...args)=>window.instanceFetch(...args).then(r=>String(args[0]).endsWith('/gate-instances')?new Promise(resolve=>{window.releaseInstances=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory')?new Promise(resolve=>{window.releaseInventory=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory/config')?new Promise(resolve=>{window.releaseGateConfig=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory/config/audit')?new Promise(resolve=>{window.releaseGateAudit=()=>resolve(r)}):r); document.querySelector('#gate-instances-refresh').click(); document.querySelector('#gate-config-reload').click(); document.querySelector('#gate-config-audit-button').click(); 'ok'");
-				await(() -> dev.evaluate("typeof window.releaseInstances === 'function' && typeof window.releaseInventory === 'function' && typeof window.releaseGateConfig === 'function' && typeof window.releaseGateAudit === 'function'")
+				dev.evaluate(
+						"window.instanceFetch=window.fetch; window.fetch=(...args)=>window.instanceFetch(...args).then(r=>String(args[0]).endsWith('/gate-instances')?new Promise(resolve=>{window.releaseInstances=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory')?new Promise(resolve=>{window.releaseInventory=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory/config')?new Promise(resolve=>{window.releaseGateConfig=()=>resolve(r)}):String(args[0]).endsWith('/gate-inventory/config/audit')?new Promise(resolve=>{window.releaseGateAudit=()=>resolve(r)}):r); document.querySelector('#gate-instances-refresh').click(); document.querySelector('#gate-config-reload').click(); document.querySelector('#gate-config-audit-button').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"typeof window.releaseInstances === 'function' && typeof window.releaseInventory === 'function' && typeof window.releaseGateConfig === 'function' && typeof window.releaseGateAudit === 'function'")
 						.equals("true"));
-				dev.evaluate("document.querySelector('#logout').click(); window.releaseInstances(); window.releaseInventory(); window.releaseGateConfig(); window.releaseGateAudit(); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#logout').click(); window.releaseInstances(); window.releaseInventory(); window.releaseGateConfig(); window.releaseGateAudit(); 'ok'");
 				Thread.sleep(200);
 				assertThat(dev.evaluate("document.querySelector('#gate-instances').textContent")).isEmpty();
 				assertThat(dev.evaluate("document.querySelector('#gate-instances-status').textContent")).isEmpty();
@@ -2067,7 +2363,8 @@ class WaitingBrowserIntegrationTest
 		}
 		finally
 		{
-			jdbc.update("DELETE FROM gate_instance_report WHERE tenant_id=? AND instance_id IN (?,?,?)", tenant, recent, stale, unknown);
+			jdbc.update("DELETE FROM gate_instance_report WHERE tenant_id=? AND instance_id IN (?,?,?)", tenant, recent,
+						stale, unknown);
 		}
 	}
 
@@ -2081,21 +2378,33 @@ class WaitingBrowserIntegrationTest
 	{
 		int port = freePort(), debugPort = freePort();
 		String policyTenant = "browser-policy-" + UUID.randomUUID();
-		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
-				.run("--server.port=" + port,
-					 "--trafficgate.public.origin=http://127.0.0.1:" + port, "--trafficgate.admin.enabled=true",
-					 "--trafficgate.admin.tenant=" + policyTenant, "--trafficgate.admin.token-hash="
-							 + digest(ADMIN_TOKEN), "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false", "--trafficgate.worker.tenants=", "--trafficgate.instance-report.expected-slots=gate-a,gate-b", "--trafficgate.public.route-key-id=test-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
+		try(ConfigurableApplicationContext app = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.SERVLET).run("--server.port=" + port,
+												"--trafficgate.public.origin=http://127.0.0.1:" + port,
+												"--trafficgate.admin.enabled=true",
+												"--trafficgate.admin.tenant=" + policyTenant,
+												"--trafficgate.admin.token-hash=" + digest(ADMIN_TOKEN),
+												"--trafficgate.worker.preserve-on-redis-unavailable=true",
+												"--trafficgate.worker.auto-promote=false",
+												"--trafficgate.worker.tenants=",
+												"--trafficgate.instance-report.expected-slots=gate-a,gate-b",
+												"--trafficgate.public.route-key-id=test-key",
+												"--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+												"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+												"--trafficgate.security.presence-signing-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
 		{
-			jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot,last_seen_at) VALUES (?,?, 'test','blocked-recheck-v1',true,true,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',false,false,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',true,true,'gate-b',clock_timestamp()-interval '2 minutes'), (?,?, 'test','blocked-recheck-v1',true,true,NULL,clock_timestamp())", policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID());
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			jdbc.update(
+					"INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot,last_seen_at) VALUES (?,?, 'test','blocked-recheck-v1',true,true,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',false,false,'gate-a',clock_timestamp()), (?,?, 'test','blocked-recheck-v1',true,true,'gate-b',clock_timestamp()-interval '2 minutes'), (?,?, 'test','blocked-recheck-v1',true,true,NULL,clock_timestamp())",
+					policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(), policyTenant, UUID.randomUUID(),
+					policyTenant, UUID.randomUUID());
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("policy-chrome"),
-										 "http://127.0.0.1:" + port
-												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "http://127.0.0.1:" + port + "/admin/index.html").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/", port)))
 			{
 				TenantContext.set(policyTenant);
@@ -2103,66 +2412,97 @@ class WaitingBrowserIntegrationTest
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#gate-inventory li').length").equals("2"));
-				assertThat(dev.evaluate("document.querySelector('#gate-inventory').textContent")).contains("gate-a", "중복 보고 2개", "대기 리스 꺼짐 0개", "설정 알 수 없음 2개", "gate-b", "최근 보고 없음");
-				assertThat(dev.evaluate("document.querySelector('#gate-inventory-status').textContent")).contains("예상 밖 또는 식별자 없는 최근 보고 1개");
-				dev.evaluate("window.originalGateFetch=window.fetch; window.fetch=async (...args)=>{const r=await window.originalGateFetch(...args); if(!String(args[0]).endsWith('/gate-inventory')) return r; const body=await r.json(); for(const item of body.data.slots){delete item.recentWaitingLeasesDisabled; delete item.recentWaitingLeasesUnknown} return new Response(JSON.stringify(body),{status:r.status,headers:r.headers})}; document.querySelector('#gate-instances-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#gate-inventory').textContent.includes('대기 리스 집계 확인 불가')")
+				assertThat(dev.evaluate("document.querySelector('#gate-inventory').textContent")).contains("gate-a",
+																										   "중복 보고 2개",
+																										   "대기 리스 꺼짐 0개",
+																										   "설정 알 수 없음 2개",
+																										   "gate-b",
+																										   "최근 보고 없음");
+				assertThat(dev.evaluate("document.querySelector('#gate-inventory-status').textContent")).contains(
+						"예상 밖 또는 식별자 없는 최근 보고 1개");
+				dev.evaluate(
+						"window.originalGateFetch=window.fetch; window.fetch=async (...args)=>{const r=await window.originalGateFetch(...args); if(!String(args[0]).endsWith('/gate-inventory')) return r; const body=await r.json(); for(const item of body.data.slots){delete item.recentWaitingLeasesDisabled; delete item.recentWaitingLeasesUnknown} return new Response(JSON.stringify(body),{status:r.status,headers:r.headers})}; document.querySelector('#gate-instances-refresh').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#gate-inventory').textContent.includes('대기 리스 집계 확인 불가')")
 						.equals("true"));
 				dev.evaluate("window.fetch=window.originalGateFetch; 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('환경 설정')")
 						.equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#gate-config-save').disabled")).isEqualTo("false");
-				dev.evaluate("document.querySelector('#gate-config-slots').value='gate-a\\ngate-c'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#gate-config-slots').value='gate-a\\ngate-c'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); 'ok'");
 				assertThat(inventoryConfigs.save(policyTenant, 0, List.of("external"), UUID.randomUUID())).isTrue();
 				dev.evaluate("document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('다른 설정이 저장')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#gate-config-status').textContent.includes('다른 설정이 저장')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-c");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-c");
 				assertThat(dev.evaluate("document.querySelector('#gate-config-save').disabled")).isEqualTo("true");
 				dev.evaluate("document.querySelector('#gate-config-reload').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('입력을 유지')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-c");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-c");
 				dev.evaluate("document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
-				await(() -> jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?", Long.class, policyTenant)
-						== 2);
+				await(() -> jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?",
+												Long.class, policyTenant) == 2);
 				dev.evaluate("document.querySelector('#gate-config-audit-button').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#gate-config-audit li').length").equals("2"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-audit').textContent")).contains("버전 2", "gate-c");
-				dev.evaluate("window.configFetch=window.fetch; window.fetch=(...args)=>window.configFetch(...args).then(r=>String(args[0]).endsWith('/gate-inventory/config') && args[1]?.method==='PUT'?new Promise(resolve=>{window.releaseConfig=()=>resolve(r)}):r); document.querySelector('#gate-config-slots').value='gate-a\\ngate-d'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-audit').textContent")).contains("버전 2",
+																											  "gate-c");
+				dev.evaluate(
+						"window.configFetch=window.fetch; window.fetch=(...args)=>window.configFetch(...args).then(r=>String(args[0]).endsWith('/gate-inventory/config') && args[1]?.method==='PUT'?new Promise(resolve=>{window.releaseConfig=()=>resolve(r)}):r); document.querySelector('#gate-config-slots').value='gate-a\\ngate-d'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("typeof window.releaseConfig === 'function'").equals("true"));
-				dev.evaluate("document.querySelector('#gate-config-slots').value='gate-a\\ngate-e'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); window.releaseConfig(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('저장 중 추가한 입력')")
+				dev.evaluate(
+						"document.querySelector('#gate-config-slots').value='gate-a\\ngate-e'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); window.releaseConfig(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#gate-config-status').textContent.includes('저장 중 추가한 입력')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-e");
-				dev.evaluate("window.fetch=window.configFetch; document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-e");
+				dev.evaluate(
+						"window.fetch=window.configFetch; document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('버전 4')")
 						.equals("true"));
-				dev.evaluate("window.fetch=(...args)=>window.configFetch(...args).then(r=>{if(String(args[0]).endsWith('/gate-inventory/config') && args[1]?.method==='PUT') throw new Error('response lost'); return r}); document.querySelector('#gate-config-slots').value='gate-a\\ngate-f'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('저장 결과를 확인하지 못했습니다')")
+				dev.evaluate(
+						"window.fetch=(...args)=>window.configFetch(...args).then(r=>{if(String(args[0]).endsWith('/gate-inventory/config') && args[1]?.method==='PUT') throw new Error('response lost'); return r}); document.querySelector('#gate-config-slots').value='gate-a\\ngate-f'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#gate-config-status').textContent.includes('저장 결과를 확인하지 못했습니다')")
 						.equals("true"));
-				assertThat(jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?", Long.class, policyTenant)).isEqualTo(5L);
+				assertThat(
+						jdbc.queryForObject("SELECT version FROM gate_inventory_config WHERE tenant_id=?", Long.class,
+											policyTenant)).isEqualTo(5L);
 				assertThat(dev.evaluate("document.querySelector('#gate-config-save').disabled")).isEqualTo("true");
-				dev.evaluate("window.fetch=window.configFetch; document.querySelector('#gate-config-reload').click(); 'ok'");
+				dev.evaluate(
+						"window.fetch=window.configFetch; document.querySelector('#gate-config-reload').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('버전 5')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-f");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-f");
 				dev.evaluate("document.querySelector('#gate-config-audit-button').click(); 'ok'");
 				await(() -> dev.evaluate("Boolean(document.querySelector('[data-gate-config-restore=\"2\"]'))")
 						.equals("true"));
-				dev.evaluate("document.querySelector('#gate-config-slots').value='unsaved'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); 'ok'");
-				assertThat(dev.evaluate("document.querySelector('[data-gate-config-restore=\"2\"]').disabled")).isEqualTo("true");
+				dev.evaluate(
+						"document.querySelector('#gate-config-slots').value='unsaved'; document.querySelector('#gate-config-slots').dispatchEvent(new Event('input')); 'ok'");
+				assertThat(
+						dev.evaluate("document.querySelector('[data-gate-config-restore=\"2\"]').disabled")).isEqualTo(
+						"true");
 				dev.evaluate("document.querySelector('#gate-config-reset').click(); 'ok'");
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-f");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-f");
 				for(int version = 5; version < 27; version++)
 				{
-					assertThat(inventoryConfigs.save(policyTenant, version, version == 5 ? List.of() : List.of(
-							"history-" + version), UUID.randomUUID())).isTrue();
+					assertThat(inventoryConfigs.save(policyTenant, version,
+													 version == 5 ? List.of() : List.of("history-" + version),
+													 UUID.randomUUID())).isTrue();
 				}
-				dev.evaluate("document.querySelector('#gate-config-reload').click(); document.querySelector('#gate-config-audit-button').click(); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#gate-config-reload').click(); document.querySelector('#gate-config-audit-button').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('버전 27')")
 						.equals("true"));
-				await(() -> dev.evaluate("document.querySelectorAll('#gate-config-audit li').length === 20 && !document.querySelector('#gate-audit-older').disabled")
+				await(() -> dev.evaluate(
+								"document.querySelectorAll('#gate-config-audit li').length === 20 && !document.querySelector('#gate-audit-older').disabled")
 						.equals("true"));
 				dev.evaluate("document.querySelector('#gate-audit-older').click(); 'ok'");
 				await(() -> dev.evaluate("Boolean(document.querySelector('[data-gate-config-restore=\"2\"]'))")
@@ -2179,62 +2519,89 @@ class WaitingBrowserIntegrationTest
 				assertThat(inventoryConfigs.find(policyTenant).orElseThrow().version()).isEqualTo(27);
 				dev.evaluate("document.querySelector('#gate-config-reset').click(); 'ok'");
 				dev.evaluate("document.querySelector('[data-gate-config-restore=\"2\"]').click(); 'ok'");
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-c");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-c");
 				assertThat(inventoryConfigs.find(policyTenant).orElseThrow().version()).isEqualTo(27);
-				assertThat(inventoryConfigs.save(policyTenant, 27, List.of("external-again"), UUID.randomUUID())).isTrue();
+				assertThat(
+						inventoryConfigs.save(policyTenant, 27, List.of("external-again"), UUID.randomUUID())).isTrue();
 				dev.evaluate("document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('다른 설정이 저장')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#gate-config-status').textContent.includes('다른 설정이 저장')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo("gate-a\ngate-c");
+				assertThat(dev.evaluate("document.querySelector('#gate-config-slots').value")).isEqualTo(
+						"gate-a\ngate-c");
 				dev.evaluate("document.querySelector('#gate-config-reload').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('버전 28')")
 						.equals("true"));
 				dev.evaluate("document.querySelector('#gate-config-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#gate-config-status').textContent.includes('버전 29')")
 						.equals("true"));
-				assertThat(inventoryConfigs.find(policyTenant).orElseThrow()
-						           .slots()).containsExactly("gate-a", "gate-c");
+				assertThat(inventoryConfigs.find(policyTenant).orElseThrow().slots()).containsExactly("gate-a",
+																									  "gate-c");
 				assertThat(inventoryConfigs.audit(policyTenant).get(0).version()).isEqualTo(29);
 				assertThat(inventoryConfigs.audit(policyTenant).get(0).slots()).containsExactly("gate-a", "gate-c");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-gate').textContent")).contains("현재 Gate", "전체 Gate");
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo("true");
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-gate').textContent")).contains(
+						"현재 Gate", "전체 Gate");
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo(
+						"true");
 				String recoveringTarget = UUID.randomUUID().toString();
-				jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,state) VALUES (?,?,1,'RECOVERING')", policyTenant, recoveringTarget);
+				jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,state) VALUES (?,?,1,'RECOVERING')",
+							policyTenant, recoveringTarget);
 				dev.evaluate("document.querySelector('#recovery-policy-ack').click(); 'ok'");
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo("false");
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo(
+						"false");
 				dev.evaluate("document.querySelector('#recovery-policy-activate').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('적용이 거부되었습니다')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('적용이 거부되었습니다')")
 						.equals("true"));
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class, policyTenant)).isZero();
-				jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id=?", policyTenant, recoveringTarget);
+				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?",
+											   Integer.class, policyTenant)).isZero();
+				jdbc.update("DELETE FROM target_guard WHERE tenant_id=? AND target_id=?", policyTenant,
+							recoveringTarget);
 				dev.evaluate("document.querySelector('#recovery-policy-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
 						.equals("true"));
-				dev.evaluate("document.querySelector('#recovery-policy-ack').click(); document.querySelector('#recovery-policy-activate').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('적용됨')")
+				dev.evaluate(
+						"document.querySelector('#recovery-policy-ack').click(); document.querySelector('#recovery-policy-activate').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('적용됨')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-audit').textContent")).contains("관리자", "이벤트 ID");
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?", Integer.class, policyTenant)).isEqualTo(1);
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo("true");
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-audit').textContent")).contains("관리자",
+																												  "이벤트 ID");
+				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy_audit WHERE tenant_id=?",
+											   Integer.class, policyTenant)).isEqualTo(1);
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo(
+						"true");
 				jdbc.update("DELETE FROM tenant_recovery_policy_audit WHERE tenant_id=?", policyTenant);
 				dev.evaluate("document.querySelector('#recovery-policy-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-audit').textContent.includes('찾지 못했습니다')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-audit').textContent.includes('찾지 못했습니다')")
 						.equals("true"));
 				jdbc.update("DELETE FROM tenant_recovery_policy WHERE tenant_id=?", policyTenant);
 				dev.evaluate("document.querySelector('#recovery-policy-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('미적용')")
 						.equals("true"));
-				dev.evaluate("window.policyFetch=window.fetch; window.fetch=(...args)=>window.policyFetch(...args).then(r=>{if(String(args[0]).endsWith('/recovery-policy') && args[1]?.method==='POST') throw new Error('response lost'); return r}); document.querySelector('#recovery-policy-ack').click(); document.querySelector('#recovery-policy-activate').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-status').textContent.includes('결과를 확인하지 못했습니다')")
+				dev.evaluate(
+						"window.policyFetch=window.fetch; window.fetch=(...args)=>window.policyFetch(...args).then(r=>{if(String(args[0]).endsWith('/recovery-policy') && args[1]?.method==='POST') throw new Error('response lost'); return r}); document.querySelector('#recovery-policy-ack').click(); document.querySelector('#recovery-policy-activate').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-status').textContent.includes('결과를 확인하지 못했습니다')")
 						.equals("true"));
-				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?", Integer.class, policyTenant)).isEqualTo(1);
-				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo("true");
-				dev.evaluate("window.fetch=window.policyFetch; document.querySelector('#recovery-policy-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#recovery-policy-audit').textContent.includes('이벤트 ID')")
+				assertThat(jdbc.queryForObject("SELECT count(*) FROM tenant_recovery_policy WHERE tenant_id=?",
+											   Integer.class, policyTenant)).isEqualTo(1);
+				assertThat(dev.evaluate("document.querySelector('#recovery-policy-activate').disabled")).isEqualTo(
+						"true");
+				dev.evaluate(
+						"window.fetch=window.policyFetch; document.querySelector('#recovery-policy-refresh').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#recovery-policy-audit').textContent.includes('이벤트 ID')")
 						.equals("true"));
-				dev.evaluate("window.policyFetch=window.fetch; window.fetch=(...args)=>window.policyFetch(...args).then(r=>String(args[0]).endsWith('/recovery-policy')?new Promise(resolve=>{window.releasePolicy=()=>resolve(r)}):r); document.querySelector('#recovery-policy-refresh').click(); 'ok'");
+				dev.evaluate(
+						"window.policyFetch=window.fetch; window.fetch=(...args)=>window.policyFetch(...args).then(r=>String(args[0]).endsWith('/recovery-policy')?new Promise(resolve=>{window.releasePolicy=()=>resolve(r)}):r); document.querySelector('#recovery-policy-refresh').click(); 'ok'");
 				await(() -> dev.evaluate("typeof window.releasePolicy === 'function'").equals("true"));
 				dev.evaluate("document.querySelector('#logout').click(); 'ok'");
 				dev.evaluate("window.releasePolicy(); 'ok'");
@@ -2269,18 +2636,20 @@ class WaitingBrowserIntegrationTest
 		String prefix = "zpage-" + UUID.randomUUID() + "-";
 		try
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,1001) AS n", tenant, prefix);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) SELECT tenant_id,target_id,gen_random_uuid(),'http://127.0.0.1:8787/trafficgate/landing' FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-						prefix + "%");
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,1001) AS n",
+					tenant, prefix);
+			jdbc.update(
+					"INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) SELECT tenant_id,target_id,gen_random_uuid(),'http://127.0.0.1:8787/trafficgate/landing' FROM target_guard WHERE tenant_id=? AND target_id LIKE ?",
+					tenant, prefix + "%");
 			int debugPort = freePort();
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("target-scope-chrome"),
-										 "http://127.0.0.1:" + GATE_PORT
-												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2289,22 +2658,31 @@ class WaitingBrowserIntegrationTest
 				await(() -> dev.evaluate("document.querySelector('#target-scope')?.textContent.includes('1페이지')")
 						.equals("true"));
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("20");
-				dev.evaluate("document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets input[name=serviceId]').value='draft-service'; document.querySelector('#targets input[name=serviceId]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#target-next').click(); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets input[name=serviceId]').value='draft-service'; document.querySelector('#targets input[name=serviceId]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#target-next').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('2페이지')")
 						.equals("true"));
-				jdbc.update("UPDATE target_guard SET capacity=2,config_version=config_version+1 WHERE tenant_id=? AND target_id=?", tenant, target);
+				jdbc.update(
+						"UPDATE target_guard SET capacity=2,config_version=config_version+1 WHERE tenant_id=? AND target_id=?",
+						tenant, target);
 				await(() -> dev.evaluate("!document.querySelector('#target-previous').disabled").equals("true"));
 				dev.evaluate("document.querySelector('#target-previous').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('1페이지')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
-				assertThat(dev.evaluate("document.querySelector('#targets input[name=serviceId]').value")).isEqualTo("draft-service");
-				assertThat(dev.evaluate("document.querySelector('#targets .target-draft-notice').textContent")).contains("다른 설정 변경");
+				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo(
+						"7");
+				assertThat(dev.evaluate("document.querySelector('#targets input[name=serviceId]').value")).isEqualTo(
+						"draft-service");
+				assertThat(
+						dev.evaluate("document.querySelector('#targets .target-draft-notice').textContent")).contains(
+						"다른 설정 변경");
 				dev.evaluate("document.querySelector('#targets form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#status').textContent.includes('설정이 변경되었거나')")
 						.equals("true"));
-				assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(2);
-				dev.evaluate("[...document.querySelectorAll('#targets form button')].find(b=>b.textContent==='작성 내용 버리고 최신 설정 보기').click(); 'ok'");
+				assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+											   Integer.class, tenant, target)).isEqualTo(2);
+				dev.evaluate(
+						"[...document.querySelectorAll('#targets form button')].find(b=>b.textContent==='작성 내용 버리고 최신 설정 보기').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#targets input[name=capacity]').value === '2'")
 						.equals("true"));
 				for(int page = 2; page <= 51; page++)
@@ -2321,14 +2699,16 @@ class WaitingBrowserIntegrationTest
 						"const card=[...document.querySelectorAll('#targets article')].find(x=>x.querySelector('h3').textContent==='"
 								+ prefix
 								+ "1001'); card.querySelector('input[name=capacity]').value='3'; card.querySelector('input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); card.querySelector('form').requestSubmit(); 'ok'");
-				await(() -> jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant,
-												prefix + "1001") == 3);
+				await(() -> jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+												Integer.class, tenant, prefix + "1001") == 3);
 				// 앞선 51쪽 연속 조회가 소비한 이 테스트 테넌트의 요청 제한을 초기화한다.
 				redis.delete("trafficgate:admin-rate:{" + digest(tenant) + "}:client:" + digest("127.0.0.1"));
-				dev.evaluate("window.clockFetch=window.fetch; window.clockUrl=''; window.clockHttpStatus=0; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) { window.clockUrl=String(url); return window.clockFetch(url,options).then(response=>{window.clockHttpStatus=response.status; return response;}); } return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+				dev.evaluate(
+						"window.clockFetch=window.fetch; window.clockUrl=''; window.clockHttpStatus=0; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) { window.clockUrl=String(url); return window.clockFetch(url,options).then(response=>{window.clockHttpStatus=response.status; return response;}); } return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
 				try
 				{
-					await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
+					await(() -> dev.evaluate(
+									"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 							.equals("true"));
 				}
 				catch(AssertionError failure)
@@ -2346,7 +2726,8 @@ class WaitingBrowserIntegrationTest
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('1페이지')")
 						.equals("true"));
 				await(() -> dev.evaluate("!document.querySelector('#target-next').disabled").equals("true"));
-				dev.evaluate("window.pageFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/target-pages') ? new Promise(resolve=>{window.resolvePage=()=>resolve(new Response(JSON.stringify({success:true,data:{targets:[],nextCursor:null}}),{status:200,headers:{'Content-Type':'application/json'}}));}) : window.pageFetch(url,options); document.querySelector('#target-next').click(); 'ok'");
+				dev.evaluate(
+						"window.pageFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/target-pages') ? new Promise(resolve=>{window.resolvePage=()=>resolve(new Response(JSON.stringify({success:true,data:{targets:[],nextCursor:null}}),{status:200,headers:{'Content-Type':'application/json'}}));}) : window.pageFetch(url,options); document.querySelector('#target-next').click(); 'ok'");
 				await(() -> dev.evaluate("typeof window.resolvePage === 'function'").equals("true"));
 				dev.evaluate("document.querySelector('#logout').click(); window.resolvePage(); 'ok'");
 				Thread.sleep(300);
@@ -2371,45 +2752,61 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void administratorCanTrackOnlyAdmissionsRegisteredBeforeBaseline() throws Exception
 	{
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=1 WHERE tenant_id=? AND target_id=?", tenant, target);
 		jdbc.update(
 				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES "
-						+ "(?,?,?,'baseline-old','ACTIVE',1,?,clock_timestamp()+interval '10 minutes')", UUID.randomUUID(), tenant, target, epoch);
+						+ "(?,?,?,'baseline-old','ACTIVE',1,?,clock_timestamp()+interval '10 minutes')",
+				UUID.randomUUID(), tenant, target, epoch);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("baseline-admin-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 확인 기준 설정').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('기준 설정:')")
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 확인 기준 설정').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('기준 설정:')")
 					.equals("true"));
-			jdbc.update("UPDATE target_guard SET next_queue_sequence=2 WHERE tenant_id=? AND target_id=?", tenant, target);
+			jdbc.update("UPDATE target_guard SET next_queue_sequence=2 WHERE tenant_id=? AND target_id=?", tenant,
+						target);
 			jdbc.update(
 					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES "
-							+ "(?,?,?,'baseline-new','ACTIVE',2,?,clock_timestamp()+interval '1 day')", UUID.randomUUID(), tenant, target, epoch);
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('ACTIVE 1명')")
+							+ "(?,?,?,'baseline-new','ACTIVE',2,?,clock_timestamp()+interval '1 day')",
+					UUID.randomUUID(), tenant, target, epoch);
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('ACTIVE 1명')")
 					.equals("true"));
-			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND visitor_id='baseline-old'", tenant, target);
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('ACTIVE 입장이 없습니다')")
+			jdbc.update(
+					"UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND visitor_id='baseline-old'",
+					tenant, target);
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('ACTIVE 입장이 없습니다')")
 					.equals("true"));
-			jdbc.update("UPDATE target_guard SET epoch=epoch+1,next_queue_sequence=0 WHERE tenant_id=? AND target_id=?", tenant, target);
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('기준이 유효하지 않거나')")
+			jdbc.update("UPDATE target_guard SET epoch=epoch+1,next_queue_sequence=0 WHERE tenant_id=? AND target_id=?",
+						tenant, target);
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelectorAll('#targets section [aria-live]')[1]?.textContent.includes('기준이 유효하지 않거나')")
 					.equals("true"));
-			assertThat(dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').disabled")).isEqualTo("true");
+			assertThat(dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='기준까지 등록된 입장 확인').disabled")).isEqualTo(
+					"true");
 		}
 	}
 
@@ -2421,41 +2818,46 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void administratorCanInspectSessionDeadlines() throws Exception
 	{
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
 		jdbc.update(
 				"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES "
-						+ "(?,?,?,'deadline-one','ACTIVE',1,?,clock_timestamp()+interval '10 minutes'),(?,?,?,'deadline-missing','ACTIVE',2,?,NULL)", UUID.randomUUID(), tenant, target, epoch, UUID.randomUUID(), tenant, target, epoch);
+						+ "(?,?,?,'deadline-one','ACTIVE',1,?,clock_timestamp()+interval '10 minutes'),(?,?,?,'deadline-missing','ACTIVE',2,?,NULL)",
+				UUID.randomUUID(), tenant, target, epoch, UUID.randomUUID(), tenant, target, epoch);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("deadline-admin-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 종료 시각 확인').click(); 'ok'");
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 종료 시각 확인').click(); 'ok'");
 			try
 			{
-				await(() -> dev.evaluate("document.querySelector('#targets section [aria-live]')?.textContent.includes('ACTIVE 2명')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#targets section [aria-live]')?.textContent.includes('ACTIVE 2명')")
 						.equals("true"));
 			}
 			catch(AssertionError error)
 			{
-				throw new AssertionError("deadline result: "
-												 + dev.evaluate("document.querySelector('#targets section [aria-live]')?.textContent"), error);
+				throw new AssertionError("deadline result: " + dev.evaluate(
+						"document.querySelector('#targets section [aria-live]')?.textContent"), error);
 			}
 			String message = dev.evaluate("document.querySelector('#targets section [aria-live]').textContent");
 			assertThat(message).contains("가장 늦은 종료", "종료 시각 누락 1명", "토큰별 입장은 구분하지 않으며");
 			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=?", tenant, target);
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 종료 시각 확인').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelector('#targets section [aria-live]')?.textContent.includes('ACTIVE 입장이 없습니다')")
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(button=>button.textContent==='입장 종료 시각 확인').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelector('#targets section [aria-live]')?.textContent.includes('ACTIVE 입장이 없습니다')")
 					.equals("true"));
 		}
 	}
@@ -2468,16 +2870,17 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void administratorCanRenewAnExpiredRouteAndKeepDrafts() throws Exception
 	{
-		jdbc.update("UPDATE public_gate_route SET expires_at=clock_timestamp()-interval '1 day' WHERE tenant_id=? AND target_id=? AND route_id=?", tenant, target, route);
+		jdbc.update(
+				"UPDATE public_gate_route SET expires_at=clock_timestamp()-interval '1 day' WHERE tenant_id=? AND target_id=? AND route_id=?",
+				tenant, target, route);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("route-renewal"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2494,18 +2897,23 @@ class WaitingBrowserIntegrationTest
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			assertThat(dev.evaluate("Boolean([...document.querySelectorAll('#targets button')].find(button=>button.textContent==='대기 주소 재발급'))")).isEqualTo("true");
+			assertThat(dev.evaluate(
+					"Boolean([...document.querySelectorAll('#targets button')].find(button=>button.textContent==='대기 주소 재발급'))")).isEqualTo(
+					"true");
 			assertThat(dev.evaluate("document.querySelector('#targets').textContent")).contains("만료");
-			dev.evaluate("document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); [...document.querySelectorAll('#targets button')].find(button=>button.textContent==='대기 주소 재발급').click(); 'ok'");
+			dev.evaluate(
+					"document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); [...document.querySelectorAll('#targets button')].find(button=>button.textContent==='대기 주소 재발급').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#status').textContent.includes('대상 서버')").equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
-			assertThat(dev.evaluate("Boolean(document.querySelector('#targets a[href*=\"/waiting/index.html\"]'))")).isEqualTo("true");
-			URI waiting = URI.create(dev.evaluate("document.querySelector('#targets a[href*=\"/waiting/index.html\"]').href"));
-			String newToken = java.net.URLDecoder.decode(waiting.getRawQuery()
-					                                             .substring("route=".length()), StandardCharsets.UTF_8);
-			var response = http.send(HttpRequest.newBuilder(URI.create(
-							"http://127.0.0.1:" + GATE_PORT + "/api/v1/gates/" + newToken + "/visitor")).GET()
-					                         .build(), HttpResponse.BodyHandlers.discarding());
+			assertThat(dev.evaluate(
+					"Boolean(document.querySelector('#targets a[href*=\"/waiting/index.html\"]'))")).isEqualTo("true");
+			URI waiting = URI.create(
+					dev.evaluate("document.querySelector('#targets a[href*=\"/waiting/index.html\"]').href"));
+			String newToken = java.net.URLDecoder.decode(waiting.getRawQuery().substring("route=".length()),
+														 StandardCharsets.UTF_8);
+			var response = http.send(HttpRequest.newBuilder(
+							URI.create("http://127.0.0.1:" + GATE_PORT + "/api/v1/gates/" + newToken + "/visitor")).GET()
+											 .build(), HttpResponse.BodyHandlers.discarding());
 			assertThat(response.statusCode()).isEqualTo(200);
 			dev.evaluate(
 					"window.renewalStatus='pending'; (async()=>{const next=new URL(document.querySelector('#targets a[href*=\"/waiting/index.html\"]').href).searchParams.get('route'); "
@@ -2516,9 +2924,14 @@ class WaitingBrowserIntegrationTest
 							+ "})().catch(()=>{window.renewalStatus='error';}); 'ok'");
 			await(() -> !dev.evaluate("window.renewalStatus").equals("pending"));
 			assertThat(dev.evaluate("window.renewalStatus")).isEqualTo("ok");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT expires_at>clock_timestamp()+interval '364 days' FROM public_gate_route WHERE tenant_id=? AND target_id=? AND route_id=?", Boolean.class, tenant, target, route)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='ROUTE_RENEW' AND route_id=?", Integer.class, tenant, target, route)).isEqualTo(1);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT expires_at>clock_timestamp()+interval '364 days' FROM public_gate_route WHERE tenant_id=? AND target_id=? AND route_id=?",
+					Boolean.class, tenant, target, route)).isTrue();
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM admin_config_audit WHERE tenant_id=? AND target_id=? AND action='ROUTE_RENEW' AND route_id=?",
+					Integer.class, tenant, target, route)).isEqualTo(1);
 		}
 	}
 
@@ -2532,18 +2945,19 @@ class WaitingBrowserIntegrationTest
 	{
 		for(int i = 0; i < 3; i++)
 		{
-			jdbc.update("INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) SELECT ?,tenant_id,target_id,?,?,?,epoch FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.randomUUID(),
-						"status-" + i, List.of("WAITING", "RESERVED", "ACTIVE").get(i), i + 1, tenant, target);
+			jdbc.update(
+					"INSERT INTO queue_entry (id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) SELECT ?,tenant_id,target_id,?,?,?,epoch FROM target_guard WHERE tenant_id=? AND target_id=?",
+					UUID.randomUUID(), "status-" + i, List.of("WAITING", "RESERVED", "ACTIVE").get(i), i + 1, tenant,
+					target);
 		}
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("queue-status"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2551,15 +2965,21 @@ class WaitingBrowserIntegrationTest
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('.queue-status')?.textContent.includes('대기 1명') === true")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('.queue-status').textContent")).contains("예약 1명", "입장 1명", "조회 시점");
-			jdbc.update("UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", tenant, target);
+			assertThat(dev.evaluate("document.querySelector('.queue-status').textContent")).contains("예약 1명", "입장 1명",
+																									 "조회 시점");
+			jdbc.update(
+					"UPDATE queue_entry SET status='RELEASED' WHERE tenant_id=? AND target_id=? AND status='ACTIVE'",
+					tenant, target);
 			dev.evaluate("document.querySelector('#refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('.queue-status')?.textContent.includes('입장 0명') === true")
 					.equals("true"));
-			dev.evaluate("window.queueFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/queue-status') ? Promise.resolve(new Response('',{status:503})) : window.queueFetch(url,options); document.querySelector('#refresh').click(); 'ok'");
-			await(() -> dev.evaluate("document.querySelector('.queue-status')?.textContent.includes('불러오지 못했습니다') === true")
+			dev.evaluate(
+					"window.queueFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/queue-status') ? Promise.resolve(new Response('',{status:503})) : window.queueFetch(url,options); document.querySelector('#refresh').click(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelector('.queue-status')?.textContent.includes('불러오지 못했습니다') === true")
 					.equals("true"));
-			dev.evaluate("window.failPage=false; window.fetch=(url,options)=>{if(String(url).includes('/queue-status')) return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')))); if(window.failPage && String(url).includes('/target-pages')) return Promise.resolve(new Response('',{status:503})); return window.queueFetch(url,options);}; document.querySelector('#refresh').click(); 'ok'");
+			dev.evaluate(
+					"window.failPage=false; window.fetch=(url,options)=>{if(String(url).includes('/queue-status')) return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')))); if(window.failPage && String(url).includes('/target-pages')) return Promise.resolve(new Response('',{status:503})); return window.queueFetch(url,options);}; document.querySelector('#refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('.queue-status')?.textContent.includes('불러오는 중') === true")
 					.equals("true"));
 			dev.evaluate("window.failPage=true; document.querySelector('#refresh').click(); 'ok'");
@@ -2581,20 +3001,23 @@ class WaitingBrowserIntegrationTest
 		String lookalike = "findX" + marker + "_0001";
 		try
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,25) AS n", tenant, prefix);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-						"find%" + marker + "%");
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,25) AS n",
+					tenant, prefix);
+			jdbc.update(
+					"INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?",
+					tenant, "find%" + marker + "%");
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, lookalike);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, lookalike, UUID.randomUUID());
+			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant,
+						lookalike, UUID.randomUUID());
 			int debugPort = freePort();
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("target-search-chrome"),
-										 "http://127.0.0.1:" + GATE_PORT
-												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2610,12 +3033,15 @@ class WaitingBrowserIntegrationTest
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("20");
 				assertThat(dev.evaluate("document.querySelector('#targets').textContent")).doesNotContain(lookalike);
 				await(() -> dev.evaluate("!document.querySelector('#target-next').disabled").equals("true"));
-				dev.evaluate("document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#target-next').click(); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#targets input[name=capacity]').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#target-next').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('2페이지')")
 						.equals("true"));
 				assertThat(dev.evaluate("document.querySelectorAll('#targets article').length")).isEqualTo("5");
-				dev.evaluate("window.clockFetch=window.fetch; window.clockUrls=[]; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) window.clockUrls.push(String(url)); return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
+				dev.evaluate(
+						"window.clockFetch=window.fetch; window.clockUrls=[]; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) window.clockUrls.push(String(url)); return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 						.equals("true"));
 				assertThat(dev.evaluate(
 						"(()=>{const ids=new URL(window.clockUrls.at(-1),location.href).searchParams.getAll('targetId'); return ids.length===5 && ids.every(id=>id.startsWith('"
@@ -2624,9 +3050,11 @@ class WaitingBrowserIntegrationTest
 				dev.evaluate("document.querySelector('#target-previous').click(); 'ok'");
 				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('1페이지')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
+				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo(
+						"7");
 				await(() -> dev.evaluate("!document.querySelector('#target-search-submit').disabled").equals("true"));
-				dev.evaluate("document.querySelector('#target-prefix').value='%'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
+				dev.evaluate(
+						"document.querySelector('#target-prefix').value='%'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
 				assertThat(dev.evaluate("document.querySelector('#status').textContent")).contains("접두어 형식");
 				assertThat(dev.evaluate("document.querySelector('#target-scope').textContent")).contains(
 						"검색: " + prefix);
@@ -2642,12 +3070,14 @@ class WaitingBrowserIntegrationTest
 				await(() -> dev.evaluate("!document.querySelector('#target-search-submit').disabled").equals("true"));
 				dev.evaluate("document.querySelector('#target-prefix').value='no-match-" + marker
 									 + "'; document.querySelector('#target-search-form').requestSubmit(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#targets').textContent.includes('검색 조건에 맞는 활성 경로가 없습니다')")
+				await(() -> dev.evaluate(
+								"document.querySelector('#targets').textContent.includes('검색 조건에 맞는 활성 경로가 없습니다')")
 						.equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#target-next').disabled")).isEqualTo("true");
 				await(() -> dev.evaluate("!document.querySelector('#target-search-clear').disabled").equals("true"));
 				dev.evaluate("document.querySelector('#target-search-clear').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#target-scope').textContent.includes('검색:') === false")
+				await(() -> dev.evaluate(
+								"document.querySelector('#target-scope').textContent.includes('검색:') === false")
 						.equals("true"));
 				assertThat(dev.evaluate("document.querySelector('#target-prefix').value")).isEmpty();
 				await(() -> dev.evaluate("!document.querySelector('#target-search-submit').disabled").equals("true"));
@@ -2656,7 +3086,8 @@ class WaitingBrowserIntegrationTest
 				await(() -> dev.evaluate(
 								"document.querySelector('#target-scope').textContent.includes('검색: " + prefix + "')")
 						.equals("true"));
-				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
+				assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo(
+						"7");
 			}
 		}
 		finally
@@ -2677,28 +3108,32 @@ class WaitingBrowserIntegrationTest
 	void editsMadeDuringAnInFlightSaveRemainAsAConflictingDraft() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("target-pending-save"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			dev.evaluate("window.originalFetch=window.fetch; window.fetch=async (url,options)=>{const response=await window.originalFetch(url,options); if(options?.method==='PUT' && String(url).includes('/api/v1/admin/targets/')) return await new Promise(resolve=>{window.resolveSave=()=>resolve(response);}); return response;}; var capacity=document.querySelector('#targets input[name=capacity]'); capacity.value='7'; capacity.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets form').requestSubmit(); 'ok'");
+			dev.evaluate(
+					"window.originalFetch=window.fetch; window.fetch=async (url,options)=>{const response=await window.originalFetch(url,options); if(options?.method==='PUT' && String(url).includes('/api/v1/admin/targets/')) return await new Promise(resolve=>{window.resolveSave=()=>resolve(response);}); return response;}; var capacity=document.querySelector('#targets input[name=capacity]'); capacity.value='7'; capacity.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#targets form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("typeof window.resolveSave === 'function'").equals("true"));
-			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(7);
-			dev.evaluate("var capacity=document.querySelector('#targets input[name=capacity]'); capacity.value='8'; capacity.dispatchEvent(new Event('input',{bubbles:true})); window.resolveSave(); 'ok'");
-			await(() -> dev.evaluate("document.querySelector('#targets .target-draft-notice')?.textContent.includes('다른 설정 변경')")
+			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(7);
+			dev.evaluate(
+					"var capacity=document.querySelector('#targets input[name=capacity]'); capacity.value='8'; capacity.dispatchEvent(new Event('input',{bubbles:true})); window.resolveSave(); 'ok'");
+			await(() -> dev.evaluate(
+							"document.querySelector('#targets .target-draft-notice')?.textContent.includes('다른 설정 변경')")
 					.equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("8");
-			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(7);
+			assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(7);
 		}
 	}
 
@@ -2713,29 +3148,35 @@ class WaitingBrowserIntegrationTest
 		String prefix = "~".repeat(124);
 		try
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,19) AS n", tenant, prefix);
-			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?", tenant,
-						prefix + "%");
+			jdbc.update(
+					"INSERT INTO target_guard (tenant_id,target_id,capacity) SELECT ?, ? || lpad(n::text,4,'0'), 1 FROM generate_series(1,19) AS n",
+					tenant, prefix);
+			jdbc.update(
+					"INSERT INTO public_gate_route (tenant_id,target_id,route_id) SELECT tenant_id,target_id,gen_random_uuid() FROM target_guard WHERE tenant_id=? AND target_id LIKE ?",
+					tenant, prefix + "%");
 			int debugPort = freePort();
-			String chrome = System.getenv()
-					.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-										 "--remote-debugging-port=" + debugPort,
+			String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+														 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+			browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+										 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 										 "--user-data-dir=" + temporary.resolve("clock-long-identifiers"),
-										 "http://127.0.0.1:" + GATE_PORT
-												 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+										 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+					ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 			try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 			{
 				await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 				dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 									 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("20"));
-				dev.evaluate("window.clockFetch=window.fetch; window.clockUrl=''; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) window.clockUrl=String(url); return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
-				await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
+				dev.evaluate(
+						"window.clockFetch=window.fetch; window.clockUrl=''; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) window.clockUrl=String(url); return window.clockFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+				await(() -> dev.evaluate(
+								"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 						.equals("true"));
 				assertThat(Integer.parseInt(dev.evaluate("window.clockUrl.length"))).isLessThan(4000);
-				assertThat(dev.evaluate("new URL(window.clockUrl,location.href).searchParams.getAll('targetId').length")).isEqualTo("20");
+				assertThat(dev.evaluate(
+						"new URL(window.clockUrl,location.href).searchParams.getAll('targetId').length")).isEqualTo(
+						"20");
 			}
 		}
 		finally
@@ -2753,16 +3194,17 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void administratorSeesStaleAndBackwardClockChecksInBrowser() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '13 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '13 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-status-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2770,18 +3212,25 @@ class WaitingBrowserIntegrationTest
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#targets')?.textContent.includes('시각 점검 지연')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains("조회 시점");
+			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains(
+					"조회 시점");
 
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()+interval '60 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()+interval '60 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 			dev.evaluate("document.querySelector('#refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#targets')?.textContent.includes('DB 시각이 마지막 확인보다 이전')")
 					.equals("true"));
 
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?", tenant, target);
+			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp() WHERE tenant_id=? AND target_id=?",
+						tenant, target);
 			dev.evaluate("document.querySelector('#refresh').click(); 'ok'");
-			await(() -> dev.evaluate("Boolean(document.querySelector('#targets .clock-check-status')) && !document.querySelector('#targets .clock-check-status').textContent.includes('시각 점검 지연') && !document.querySelector('#targets .clock-check-status').textContent.includes('이전입니다')")
+			await(() -> dev.evaluate(
+							"Boolean(document.querySelector('#targets .clock-check-status')) && !document.querySelector('#targets .clock-check-status').textContent.includes('시각 점검 지연') && !document.querySelector('#targets .clock-check-status').textContent.includes('이전입니다')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).doesNotContain("이전입니다");
+			assertThat(
+					dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).doesNotContain(
+					"이전입니다");
 		}
 	}
 
@@ -2794,14 +3243,13 @@ class WaitingBrowserIntegrationTest
 	void automaticClockChecksPreserveEditsAndBackOffWhenRateLimited() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-auto-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2809,10 +3257,12 @@ class WaitingBrowserIntegrationTest
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
 			assertThat(dev.evaluate("document.querySelector('#clock-auto-refresh').checked")).isEqualTo("false");
-			dev.evaluate("window.clockRequests=0; window.limitClock=false; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:429}));} return window.originalFetch(url,options);}; document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+			dev.evaluate(
+					"window.clockRequests=0; window.limitClock=false; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:429}));} return window.originalFetch(url,options);}; document.querySelector('#targets input[name=capacity]').value='7'; document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
-			dev.evaluate("window.clockTestHidden=true; Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.clockTestHidden}); document.dispatchEvent(new Event('visibilitychange')); 'ok'");
+			dev.evaluate(
+					"window.clockTestHidden=true; Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.clockTestHidden}); document.dispatchEvent(new Event('visibilitychange')); 'ok'");
 			int beforeHidden = Integer.parseInt(dev.evaluate("window.clockRequests"));
 			Thread.sleep(5500);
 			assertThat(Integer.parseInt(dev.evaluate("window.clockRequests"))).isEqualTo(beforeHidden);
@@ -2821,23 +3271,31 @@ class WaitingBrowserIntegrationTest
 			await(() -> Integer.parseInt(dev.evaluate("window.clockRequests")) > beforeHidden);
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '13 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
-			await(() -> dev.evaluate("document.querySelector('#targets .clock-check-status')?.textContent.includes('시각 점검 지연')")
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '13 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
+			await(() -> dev.evaluate(
+							"document.querySelector('#targets .clock-check-status')?.textContent.includes('시각 점검 지연')")
 					.equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
 
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 			worker.runTenantOnce(tenant);
-			await(() -> dev.evaluate("document.querySelector('#targets .clock-check-status')?.textContent.includes('시각 차단 상태')")
+			await(() -> dev.evaluate(
+							"document.querySelector('#targets .clock-check-status')?.textContent.includes('시각 차단 상태')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains("목록을 새로고침");
+			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains(
+					"목록을 새로고침");
 			assertThat(dev.evaluate("document.querySelector('#targets input[name=capacity]').value")).isEqualTo("7");
 
 			dev.evaluate("window.limitClock=true; 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('60초 후')")
 					.equals("true"));
 			int requests = Integer.parseInt(dev.evaluate("window.clockRequests"));
-			dev.evaluate("window.clockTestHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.clockTestHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
+			dev.evaluate(
+					"window.clockTestHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.clockTestHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
 			Thread.sleep(300);
 			assertThat(Integer.parseInt(dev.evaluate("window.clockRequests"))).isEqualTo(requests);
 			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("후 재시도");
@@ -2858,26 +3316,27 @@ class WaitingBrowserIntegrationTest
 	void delayedClockResponseCannotRestoreUiAfterLogout() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-logout-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			dev.evaluate("window.originalFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/clock-status') ? new Promise(resolve=>{window.resolveClock=()=>resolve(new Response(JSON.stringify({success:true,data:[]}),{status:200,headers:{'Content-Type':'application/json'}}));}) : window.originalFetch(url,options); document.querySelector('#clock-auto-refresh').click(); 'ok'");
+			dev.evaluate(
+					"window.originalFetch=window.fetch; window.fetch=(url,options)=>String(url).includes('/clock-status') ? new Promise(resolve=>{window.resolveClock=()=>resolve(new Response(JSON.stringify({success:true,data:[]}),{status:200,headers:{'Content-Type':'application/json'}}));}) : window.originalFetch(url,options); document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("typeof window.resolveClock === 'function'").equals("true"));
 			dev.evaluate("document.querySelector('#logout').click(); window.resolveClock(); 'ok'");
 			Thread.sleep(300);
 			assertThat(dev.evaluate("document.querySelector('#targets').children.length")).isEqualTo("0");
-			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).isEqualTo("자동 확인이 꺼져 있습니다.");
+			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).isEqualTo(
+					"자동 확인이 꺼져 있습니다.");
 			assertThat(dev.evaluate("document.querySelector('#clock-auto-refresh').checked")).isEqualTo("false");
 			assertThat(dev.evaluate("document.querySelector('#workspace').hidden")).isEqualTo("true");
 		}
@@ -2892,14 +3351,13 @@ class WaitingBrowserIntegrationTest
 	void automaticClockPollingUsesOneTabAndPreservesBackoffOnHandoff() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-two-tabs-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools first = new DevTools(waitForPage(debugPort, "/admin/index.html")))
 		{
 			await(() -> first.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -2907,7 +3365,8 @@ class WaitingBrowserIntegrationTest
 					"window.testHidden=false; Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.testHidden}); document.querySelector('#admin-token').value='"
 							+ ADMIN_TOKEN + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> first.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			first.evaluate("window.clockRequests=0; window.limitClock=false; window.failureStatus=429; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:window.failureStatus}));} return window.originalFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+			first.evaluate(
+					"window.clockRequests=0; window.limitClock=false; window.failureStatus=429; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:window.failureStatus}));} return window.originalFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> first.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
 			var parameters = json.createObjectNode();
@@ -2920,51 +3379,60 @@ class WaitingBrowserIntegrationTest
 						"window.testHidden=false; Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.testHidden}); document.querySelector('#admin-token').value='"
 								+ ADMIN_TOKEN + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 				await(() -> second.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-				second.evaluate("window.clockRequests=0; window.limitClock=false; window.failureStatus=429; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:window.failureStatus}));} return window.originalFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
-				await(() -> (
-						first.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
-								.equals("true")
-								&& second.evaluate("document.querySelector('#clock-auto-status').textContent.includes('다른 탭')")
-								.equals("true")) || (
-						second.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
-								.equals("true")
-								&& first.evaluate("document.querySelector('#clock-auto-status').textContent.includes('다른 탭')")
-								.equals("true")));
-				boolean firstIsLeader = first.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
-						.equals("true");
+				second.evaluate(
+						"window.clockRequests=0; window.limitClock=false; window.failureStatus=429; window.originalFetch=window.fetch; window.fetch=(url,options)=>{if(String(url).includes('/clock-status')) {window.clockRequests++; if(window.limitClock) return Promise.resolve(new Response('{}',{status:window.failureStatus}));} return window.originalFetch(url,options);}; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+				await(() -> (first.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals("true")
+						&& second.evaluate("document.querySelector('#clock-auto-status').textContent.includes('다른 탭')")
+						.equals("true")) || (second.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals("true")
+						&& first.evaluate("document.querySelector('#clock-auto-status').textContent.includes('다른 탭')")
+						.equals("true")));
+				boolean firstIsLeader = first.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')").equals(
+						"true");
 				DevTools leader = firstIsLeader ? first : second, follower = firstIsLeader ? second : first;
-				assertThat(follower.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("자동 갱신되지 않습니다");
+				assertThat(follower.evaluate("document.querySelector('#clock-auto-status').textContent")).contains(
+						"자동 갱신되지 않습니다");
 				int followerRequests = Integer.parseInt(follower.evaluate("window.clockRequests"));
 				Thread.sleep(5500);
 				assertThat(Integer.parseInt(follower.evaluate("window.clockRequests"))).isEqualTo(followerRequests);
 
 				leader.evaluate("window.limitClock=true; 'ok'");
-				await(() -> leader.evaluate("document.querySelector('#clock-auto-status').textContent.includes('60초 후')")
-						.equals("true"));
-				assertThat(leader.evaluate("localStorage.getItem('trafficgate.admin.clock-status.retry-until.v1')")).matches("[0-9]+");
+				await(() -> leader.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('60초 후')").equals("true"));
+				assertThat(leader.evaluate(
+						"localStorage.getItem('trafficgate.admin.clock-status.retry-until.v1')")).matches("[0-9]+");
 				leader.evaluate("window.testHidden=true; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
-				await(() -> follower.evaluate("document.querySelector('#clock-auto-status').textContent.includes('후 재시도')")
-						.equals("true"));
+				await(() -> follower.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('후 재시도')").equals("true"));
 				Thread.sleep(500);
 				assertThat(Integer.parseInt(follower.evaluate("window.clockRequests"))).isEqualTo(followerRequests);
-				follower.evaluate("window.testHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.realDateNow=Date.now; Date.now=()=>window.realDateNow()+61000; window.testHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
-				await(() -> follower.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
+				follower.evaluate(
+						"window.testHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.realDateNow=Date.now; Date.now=()=>window.realDateNow()+61000; window.testHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
+				await(() -> follower.evaluate(
+								"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 						.equals("true"));
 				assertThat(Integer.parseInt(follower.evaluate("window.clockRequests"))).isGreaterThan(followerRequests);
 				assertThat(leader.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("숨겨져");
 				follower.evaluate("window.failureStatus=401; window.limitClock=true; 'ok'");
-				await(() -> follower.evaluate("document.querySelector('#clock-auto-status').textContent.includes('인증을 확인할 수 없어')")
+				await(() -> follower.evaluate(
+								"document.querySelector('#clock-auto-status').textContent.includes('인증을 확인할 수 없어')")
 						.equals("true"));
-				assertThat(follower.evaluate("document.querySelector('#clock-auto-refresh').checked")).isEqualTo("false");
+				assertThat(follower.evaluate("document.querySelector('#clock-auto-refresh').checked")).isEqualTo(
+						"false");
 				leader.evaluate("window.testHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
-				await(() -> leader.evaluate("document.querySelector('#clock-auto-status').textContent.includes('후 재시도')")
-						.equals("true"));
-				leader.evaluate("localStorage.setItem('trafficgate.admin.clock-status.retry-until.v1',String(Date.now()+86400000)); window.testHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.testHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
-				await(() -> Long.parseLong(leader.evaluate("Number(localStorage.getItem('trafficgate.admin.clock-status.retry-until.v1'))-Date.now()"))
+				await(() -> leader.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('후 재시도')").equals("true"));
+				leader.evaluate(
+						"localStorage.setItem('trafficgate.admin.clock-status.retry-until.v1',String(Date.now()+86400000)); window.testHidden=true; document.dispatchEvent(new Event('visibilitychange')); window.testHidden=false; document.dispatchEvent(new Event('visibilitychange')); 'ok'");
+				await(() -> Long.parseLong(leader.evaluate(
+						"Number(localStorage.getItem('trafficgate.admin.clock-status.retry-until.v1'))-Date.now()"))
 						<= 60000);
-				follower.evaluate("window.limitClock=false; document.querySelector('#clock-auto-refresh').click(); 'ok'");
-				await(() -> follower.evaluate("document.querySelector('#clock-auto-status').textContent.includes('다른 탭')")
-						.equals("true"));
+				follower.evaluate(
+						"window.limitClock=false; document.querySelector('#clock-auto-refresh').click(); 'ok'");
+				await(() -> follower.evaluate(
+						"document.querySelector('#clock-auto-status').textContent.includes('다른 탭')").equals("true"));
 				try
 				{
 					leader.command("Page.close", json.createObjectNode());
@@ -2972,7 +3440,8 @@ class WaitingBrowserIntegrationTest
 				catch(Exception ignored)
 				{
 				}
-				await(() -> follower.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
+				await(() -> follower.evaluate(
+								"document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 						.equals("true"));
 			}
 		}
@@ -2987,28 +3456,31 @@ class WaitingBrowserIntegrationTest
 	void automaticClockPollingExplainsMissingBrowserCoordination() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-no-lock-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
 			await(() -> dev.evaluate("document.querySelectorAll('#targets article').length").equals("1"));
-			dev.evaluate("Object.defineProperty(navigator,'locks',{configurable:true,value:undefined}); Object.defineProperty(window,'localStorage',{configurable:true,get:()=>{throw new Error('unavailable');}}); document.querySelector('#clock-auto-refresh').click(); 'ok'");
+			dev.evaluate(
+					"Object.defineProperty(navigator,'locks',{configurable:true,value:undefined}); Object.defineProperty(window,'localStorage',{configurable:true,get:()=>{throw new Error('unavailable');}}); document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("탭 간 조정 미지원", "탭 간 재시도 대기 공유 불가");
-			dev.evaluate("document.querySelector('#clock-auto-refresh').click(); Object.defineProperty(navigator,'locks',{configurable:true,value:{request:()=>Promise.reject(new Error('denied'))}}); document.querySelector('#clock-auto-refresh').click(); 'ok'");
+			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("탭 간 조정 미지원",
+																										  "탭 간 재시도 대기 공유 불가");
+			dev.evaluate(
+					"document.querySelector('#clock-auto-refresh').click(); Object.defineProperty(navigator,'locks',{configurable:true,value:{request:()=>Promise.reject(new Error('denied'))}}); document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("탭 간 조정 미지원", "탭 간 재시도 대기 공유 불가");
+			assertThat(dev.evaluate("document.querySelector('#clock-auto-status').textContent")).contains("탭 간 조정 미지원",
+																										  "탭 간 재시도 대기 공유 불가");
 		}
 	}
 
@@ -3020,33 +3492,39 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void automaticClockChecksDisableResumeForAChangedIncident() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-incident-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
 			dev.evaluate("document.querySelector('#admin-token').value='" + ADMIN_TOKEN
 								 + "'; document.querySelector('#login-form').requestSubmit(); 'ok'");
-			await(() -> dev.evaluate("[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && !b.disabled)")
+			await(() -> dev.evaluate(
+							"[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && !b.disabled)")
 					.equals("true"));
 			dev.evaluate("document.querySelector('#clock-auto-refresh').click(); 'ok'");
 			await(() -> dev.evaluate("document.querySelector('#clock-auto-status').textContent.includes('마지막 조회 성공')")
 					.equals("true"));
-			jdbc.update("UPDATE target_guard SET clock_incident_id=? WHERE tenant_id=? AND target_id=?", UUID.randomUUID(), tenant, target);
-			await(() -> dev.evaluate("[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && b.disabled)")
+			jdbc.update("UPDATE target_guard SET clock_incident_id=? WHERE tenant_id=? AND target_id=?",
+						UUID.randomUUID(), tenant, target);
+			await(() -> dev.evaluate(
+							"[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && b.disabled)")
 					.equals("true"));
-			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains("목록을 새로고침");
+			assertThat(dev.evaluate("document.querySelector('#targets .clock-check-status').textContent")).contains(
+					"목록을 새로고침");
 			dev.evaluate("document.querySelector('#refresh').click(); 'ok'");
-			await(() -> dev.evaluate("[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && !b.disabled)")
+			await(() -> dev.evaluate(
+							"[...document.querySelectorAll('#targets button')].some(b=>b.textContent==='시각 확인 후 재개' && !b.disabled)")
 					.equals("true"));
 		}
 	}
@@ -3059,17 +3537,18 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void administratorCanReviewAndResumeAClockBlockedTargetInBrowser() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("clock-admin-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/admin/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/admin/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/admin/")))
 		{
 			await(() -> dev.evaluate("Boolean(document.querySelector('#login-form'))").equals("true"));
@@ -3084,10 +3563,16 @@ class WaitingBrowserIntegrationTest
 			{
 				throw new AssertionError("관리자 화면 상태: " + dev.evaluate("document.body.innerText"), failure);
 			}
-			assertThat(dev.evaluate("document.querySelector('#targets').textContent")).contains("입장의 이용 종료 시각은 연장되지 않습니다.");
-			dev.evaluate("[...document.querySelectorAll('#targets button')].find(b => b.textContent === '시각 확인 후 재개').click(); 'ok'");
-			await(() -> "RUNNING".equals(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)));
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(dev.evaluate("document.querySelector('#targets').textContent")).contains(
+					"입장의 이용 종료 시각은 연장되지 않습니다.");
+			dev.evaluate(
+					"[...document.querySelectorAll('#targets button')].find(b => b.textContent === '시각 확인 후 재개').click(); 'ok'");
+			await(() -> "RUNNING".equals(
+					jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										String.class, tenant, target)));
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?",
+										Integer.class, tenant, target)).isEqualTo(1);
 		}
 	}
 
@@ -3103,10 +3588,16 @@ class WaitingBrowserIntegrationTest
 		try(DevTools dev = openWaitingBrowser("clock-resume-session"))
 		{
 			UUID active = enterFreetour(dev);
-			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active);
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+			var deadline = jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, active);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 			worker.runTenantOnce(tenant);
-			UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+			UUID incident = jdbc.queryForObject(
+					"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+					target);
 			assertThat(incident).isNotNull();
 			TenantContext.set(tenant);
 			try
@@ -3118,7 +3609,9 @@ class WaitingBrowserIntegrationTest
 				TenantContext.clear();
 			}
 			worker.runTenantOnce(tenant);
-			assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(deadline);
+			assertThat(jdbc.queryForObject(
+					"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+					java.sql.Timestamp.class, tenant, target, active)).isEqualTo(deadline);
 			dev.evaluate("window.beforeClockResumeReload=true; 'ok'");
 			dev.command("Page.reload", json.createObjectNode());
 			await(() -> dev.evaluate("typeof window.beforeClockResumeReload === 'undefined'").equals("true")
@@ -3134,14 +3627,16 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void lastBrowserDisconnectExpiresAdmissionAndPromotesNextVisitor() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=5 WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET presence_disconnect_enabled=true, presence_grace_seconds=5 WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		startFreetour();
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("disconnect-chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -3149,10 +3644,11 @@ class WaitingBrowserIntegrationTest
 		UUID first, next;
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-					== 1);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											Integer.class, tenant, target) == 1);
 			worker.runTenantOnce(tenant);
-			first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+			first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+										tenant, target);
 			TenantContext.set(tenant);
 			try
 			{
@@ -3175,19 +3671,29 @@ class WaitingBrowserIntegrationTest
 			{
 				TenantContext.clear();
 			}
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?", Integer.class, tenant, target, first)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?",
+					Integer.class, tenant, target, first)).isEqualTo(1);
 		}
 		stop(browser);
 		browser = null;
-		await(() -> jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?", Integer.class, tenant, target, first)
-				== 0);
-		try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.worker.tenants="
-							 + tenant, "--trafficgate.worker.delay-ms=200", "--trafficgate.worker.auto-promote=true", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
+		await(() -> jdbc.queryForObject(
+				"SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?",
+				Integer.class, tenant, target, first) == 0);
+		try(ConfigurableApplicationContext automatic = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run("--trafficgate.worker.tenants=" + tenant,
+											 "--trafficgate.worker.delay-ms=200",
+											 "--trafficgate.worker.auto-promote=true",
+											 "--spring.datasource.hikari.minimum-idle=0",
+											 "--spring.datasource.hikari.maximum-pool-size=2",
+											 "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
 		{
-			await(() -> "RESERVED".equals(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, next)));
+			await(() -> "RESERVED".equals(
+					jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+										String.class, tenant, target, next)));
 		}
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("EXPIRED");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, first)).isEqualTo("EXPIRED");
 	}
 
 	/**
@@ -3212,18 +3718,19 @@ class WaitingBrowserIntegrationTest
 			TenantContext.clear();
 		}
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("large-queue-chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
 				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)
-					== 101);
+			await(() -> jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+					Integer.class, tenant, target) == 101);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("101"));
 			assertThat(dev.evaluate("document.querySelector('#ahead')?.textContent")).isEqualTo("100");
@@ -3248,10 +3755,10 @@ class WaitingBrowserIntegrationTest
 			TenantContext.clear();
 		}
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("retry-chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -3269,8 +3776,9 @@ class WaitingBrowserIntegrationTest
 			{
 				TenantContext.clear();
 			}
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)
-					== 2);
+			await(() -> jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+					Integer.class, tenant, target) == 2);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("2"));
 		}
@@ -3285,14 +3793,13 @@ class WaitingBrowserIntegrationTest
 	void browserSdkRetriesStalledCsrfProviderBeforeClaimingAdmission() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("stalled-csrf-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#retry')?.hidden === false").equals("true"));
@@ -3330,7 +3837,9 @@ class WaitingBrowserIntegrationTest
 			assertThat(dev.evaluate("window.csrfCalls")).isEqualTo("2");
 			assertThat(dev.evaluate("window.claimFetches")).isEqualTo("1");
 			assertThat(dev.evaluate("window.claimAdmissions")).isEqualTo("1");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=? AND status='RESERVED' AND claimed_at IS NOT NULL", Integer.class, tenant, target, entry)).isEqualTo(1);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=? AND status='RESERVED' AND claimed_at IS NOT NULL",
+					Integer.class, tenant, target, entry)).isEqualTo(1);
 			dev.evaluate("window.releaseToken(); 'ok'");
 			Thread.sleep(200);
 			assertThat(dev.evaluate("window.claimFetches")).isEqualTo("1");
@@ -3347,14 +3856,13 @@ class WaitingBrowserIntegrationTest
 	void browserRetriesAStalledRegistrationBodyWithoutDuplicatingItsPlace() throws Exception
 	{
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("stalled-body-chrome"),
-									 "http://127.0.0.1:" + GATE_PORT
-											 + "/waiting/index.html").redirectOutput(ProcessBuilder.Redirect.DISCARD)
-				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html").redirectOutput(
+				ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		try(DevTools dev = new DevTools(waitForPage(debugPort, "/waiting/")))
 		{
 			await(() -> dev.evaluate("document.querySelector('#retry')?.hidden === false").equals("true"));
@@ -3372,20 +3880,24 @@ class WaitingBrowserIntegrationTest
 			}
 			catch(AssertionError failure)
 			{
-				throw new AssertionError("browser state: "
-												 + dev.evaluate("JSON.stringify({requests:window.registrationRequests,stalled:window.stalledRegistration,title:document.querySelector('#title')?.textContent,message:document.querySelector('#message')?.textContent})"), failure);
+				throw new AssertionError("browser state: " + dev.evaluate(
+						"JSON.stringify({requests:window.registrationRequests,stalled:window.stalledRegistration,title:document.querySelector('#title')?.textContent,message:document.querySelector('#message')?.textContent})"),
+										 failure);
 			}
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-					== 1);
-			UUID original = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+											Integer.class, tenant, target) == 1);
+			UUID original = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?",
+												UUID.class, tenant, target);
 			await(() -> dev.evaluate("document.querySelector('#message')?.textContent.includes('다시 시도') === true")
 					.equals("true"));
 			assertThat(dev.evaluate("document.querySelector('#position').textContent")).isEqualTo("—");
 			await(() -> dev.evaluate("window.registrationRequests >= 2").equals("true"));
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
-			assertThat(jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target)).isEqualTo(original);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+										   Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+										   tenant, target)).isEqualTo(original);
 		}
 	}
 
@@ -3397,7 +3909,9 @@ class WaitingBrowserIntegrationTest
 	@Test
 	void fullQueueExplainsNoPositionAndRetryJoinsAfterPromotion() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET max_waiting = 1, waiting_limit_enabled = true WHERE tenant_id = ? AND target_id = ?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET max_waiting = 1, waiting_limit_enabled = true WHERE tenant_id = ? AND target_id = ?",
+				tenant, target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -3409,10 +3923,10 @@ class WaitingBrowserIntegrationTest
 			TenantContext.clear();
 		}
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve("full-chrome"),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -3422,7 +3936,8 @@ class WaitingBrowserIntegrationTest
 			await(() -> dev.evaluate("document.querySelector('#title')?.textContent").contains("가득"));
 			assertThat(dev.evaluate("document.querySelector('#message')?.textContent")).contains("순번이 부여되지 않았습니다");
 			assertThat(dev.evaluate("document.querySelector('#retry')?.hidden")).isEqualTo("false");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)).isEqualTo(1);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+										   Integer.class, tenant, target)).isEqualTo(1);
 			TenantContext.set(tenant);
 			try
 			{
@@ -3434,8 +3949,8 @@ class WaitingBrowserIntegrationTest
 				TenantContext.clear();
 			}
 			dev.evaluate("document.querySelector('#retry').click(); 'ok'");
-			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?", Integer.class, tenant, target)
-					== 2);
+			await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ?",
+											Integer.class, tenant, target) == 2);
 			worker.runTenantOnce(tenant);
 			await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
 		}
@@ -3452,10 +3967,10 @@ class WaitingBrowserIntegrationTest
 	{
 		worker.runTenantOnce(tenant);
 		int debugPort = freePort();
-		String chrome = System.getenv()
-				.getOrDefault("TRAFFICGATE_CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check", "--remote-debugging-address=127.0.0.1",
-									 "--remote-debugging-port=" + debugPort,
+		String chrome = System.getenv().getOrDefault("TRAFFICGATE_CHROME_BIN",
+													 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+		browser = new ProcessBuilder(chrome, "--headless=new", "--no-first-run", "--no-default-browser-check",
+									 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + debugPort,
 									 "--user-data-dir=" + temporary.resolve(profile),
 									 "http://127.0.0.1:" + GATE_PORT + "/waiting/index.html?route="
 											 + routeToken).redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -3472,11 +3987,12 @@ class WaitingBrowserIntegrationTest
 	 */
 	private UUID enterFreetour(DevTools dev) throws Exception
 	{
-		await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)
-				== 1);
+		await(() -> jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=?",
+										Integer.class, tenant, target) == 1);
 		worker.runTenantOnce(tenant);
 		await(() -> dev.evaluate("document.querySelector('#position')?.textContent").equals("1"));
-		UUID first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID first = jdbc.queryForObject("SELECT id FROM queue_entry WHERE tenant_id=? AND target_id=?", UUID.class,
+										 tenant, target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -3514,14 +4030,18 @@ class WaitingBrowserIntegrationTest
 		{
 			try
 			{
-				var entryStatus = jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entryId);
+				var entryStatus = jdbc.queryForObject(
+						"SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class,
+						tenant, target, entryId);
 				var guard = jdbc.queryForMap("SELECT state, clock_timestamp() AS observed_at, health_valid_until, "
 													 + "COALESCE(health_valid_until > clock_timestamp(), false) AS healthy, "
-													 + "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+													 + "next_operation_sequence = applied_sequence AS synchronized FROM target_guard WHERE tenant_id=? AND target_id=?",
+											 tenant, target);
 				String browserState;
 				try
 				{
-					browserState = dev.evaluate("JSON.stringify({ready:document.readyState,message:document.querySelector('#message')?.textContent})");
+					browserState = dev.evaluate(
+							"JSON.stringify({ready:document.readyState,message:document.querySelector('#message')?.textContent})");
 				}
 				catch(Exception diagnosticFailure)
 				{
@@ -3552,11 +4072,11 @@ class WaitingBrowserIntegrationTest
 		String origin = "http://127.0.0.1:" + GATE_PORT;
 		String path = origin + "/api/v1/admin/targets/" + target + "/service-keys";
 		String body = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
-		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5))
-				                         .header("Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin)
-				                         .header("Content-Type", "application/json")
-				                         .POST(HttpRequest.BodyPublishers.ofString(body))
-				                         .build(), HttpResponse.BodyHandlers.ofString());
+		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5)).header(
+												 "Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin).header("Content-Type",
+																														   "application/json")
+										 .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+								 HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body()).path("data");
 	}
@@ -3571,11 +4091,11 @@ class WaitingBrowserIntegrationTest
 		String origin = "http://127.0.0.1:" + GATE_PORT;
 		String path = origin + "/api/v1/admin/targets/" + target + "/service-keys/key-1/revoke";
 		String body = json.writeValueAsString(java.util.Map.of("routeId", route, "serviceId", "freetour"));
-		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5))
-				                         .header("Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin)
-				                         .header("Content-Type", "application/json")
-				                         .POST(HttpRequest.BodyPublishers.ofString(body))
-				                         .build(), HttpResponse.BodyHandlers.discarding());
+		var response = http.send(HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(5)).header(
+												 "Authorization", "Bearer " + ADMIN_TOKEN).header("Origin", origin).header("Content-Type",
+																														   "application/json")
+										 .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+								 HttpResponse.BodyHandlers.discarding());
 		assertThat(response.statusCode()).isEqualTo(200);
 	}
 
@@ -3608,8 +4128,10 @@ class WaitingBrowserIntegrationTest
 	private ConfigurableApplicationContext startAutomaticWorker()
 	{
 		return new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run(
-				"--trafficgate.worker.tenants="
-						+ tenant, "--trafficgate.worker.delay-ms=200", "--trafficgate.worker.auto-promote=true", "--trafficgate.worker.health-validity-seconds=120", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+				"--trafficgate.worker.tenants=" + tenant, "--trafficgate.worker.delay-ms=200",
+				"--trafficgate.worker.auto-promote=true", "--trafficgate.worker.health-validity-seconds=120",
+				"--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2",
+				"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
 	}
 
 	/**
@@ -3620,7 +4142,9 @@ class WaitingBrowserIntegrationTest
 	 */
 	private int connectionCount(UUID admission)
 	{
-		return jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?", Integer.class, tenant, target, admission);
+		return jdbc.queryForObject(
+				"SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?",
+				Integer.class, tenant, target, admission);
 	}
 
 	/**
@@ -3633,10 +4157,9 @@ class WaitingBrowserIntegrationTest
 	private JsonNode sessionDeadlineSnapshot(String query) throws Exception
 	{
 		String path = "http://127.0.0.1:" + GATE_PORT + "/api/v1/admin/targets/" + target + "/session-deadlines";
-		var response = http.send(HttpRequest.newBuilder(URI.create(path + (query == null ? "" : "?" + query)))
-				                         .timeout(Duration.ofSeconds(5)).header("Authorization",
-																				"Bearer " + ADMIN_TOKEN).GET()
-				                         .build(), HttpResponse.BodyHandlers.ofString());
+		var response = http.send(HttpRequest.newBuilder(URI.create(path + (query == null ? "" : "?" + query))).timeout(
+										 Duration.ofSeconds(5)).header("Authorization", "Bearer " + ADMIN_TOKEN).GET().build(),
+								 HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body()).path("data");
 	}
@@ -3651,10 +4174,9 @@ class WaitingBrowserIntegrationTest
 	 */
 	private JsonNode localProxyStatus(int port, String secret) throws Exception
 	{
-		var response = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/status"))
-				                         .version(HttpClient.Version.HTTP_1_1).header("Authorization",
-																					  "Bearer " + secret).GET()
-				                         .build(), HttpResponse.BodyHandlers.ofString());
+		var response = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/status")).version(
+										 HttpClient.Version.HTTP_1_1).header("Authorization", "Bearer " + secret).GET().build(),
+								 HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return json.readTree(response.body());
 	}
@@ -3674,13 +4196,13 @@ class WaitingBrowserIntegrationTest
 	private int localProxyAction(int port, String secret, String processId, long revision, String node, String action)
 			throws Exception
 	{
-		return http.send(HttpRequest.newBuilder(URI.create(
-						"http://127.0.0.1:" + port + "/v1/nodes/" + node + "/" + action)).version(HttpClient.Version.HTTP_1_1)
-				                 .header("Authorization", "Bearer " + secret)
-				                 .header("X-TrafficGate-Proxy-Process", processId)
-				                 .header("X-TrafficGate-Proxy-Revision", Long.toString(revision))
-				                 .POST(HttpRequest.BodyPublishers.noBody())
-				                 .build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+		return http.send(HttpRequest.newBuilder(
+										 URI.create("http://127.0.0.1:" + port + "/v1/nodes/" + node + "/" + action)).version(
+										 HttpClient.Version.HTTP_1_1).header("Authorization", "Bearer " + secret).header(
+										 "X-TrafficGate-Proxy-Process", processId).header("X-TrafficGate-Proxy-Revision",
+																						  Long.toString(revision))
+								 .POST(HttpRequest.BodyPublishers.noBody()).build(),
+						 HttpResponse.BodyHandlers.discarding()).statusCode();
 	}
 
 	/**
@@ -3692,8 +4214,8 @@ class WaitingBrowserIntegrationTest
 	 */
 	private JsonNode localCutoverObservation(java.util.Map<String, String> environment) throws Exception
 	{
-		var command = new ProcessBuilder("node", "scripts/observe-local-cutover.mjs").directory(new java.io.File("integrations/freetour-local"))
-				.redirectError(ProcessBuilder.Redirect.DISCARD);
+		var command = new ProcessBuilder("node", "scripts/observe-local-cutover.mjs").directory(
+				new java.io.File("integrations/freetour-local")).redirectError(ProcessBuilder.Redirect.DISCARD);
 		command.environment().putAll(environment);
 		Process process = command.start();
 		try
@@ -3704,8 +4226,8 @@ class WaitingBrowserIntegrationTest
 			try
 			{
 				String reported = json.readTree(output).path("phase").asText();
-				if(List.of("proxy_initial", "diagnostic_initial", "proxy_middle", "route_initial", "gate_baseline", "diagnostic_final", "route_final", "proxy_final")
-						.contains(reported))
+				if(List.of("proxy_initial", "diagnostic_initial", "proxy_middle", "route_initial", "gate_baseline",
+						   "diagnostic_final", "route_final", "proxy_final").contains(reported))
 				{
 					phase = reported;
 				}
@@ -3715,7 +4237,10 @@ class WaitingBrowserIntegrationTest
 				// 관측 실패의 비정형 출력은 민감한 정보를 포함할 수 있어 표시하지 않는다.
 			}
 			assertThat(process.exitValue()).as("로컬 전환 관측 실패 단계: %s", phase).isZero();
-			assertThat(output).doesNotContain(environment.get("TRAFFICGATE_CUTOVER_ADMIN_TOKEN"), environment.get("TRAFFICGATE_ROUTE_TOKEN"), environment.get("TRAFFICGATE_LOCAL_PROXY_CONTROL_SECRET"), environment.get("TRAFFICGATE_DIAGNOSTIC_SECRETS"));
+			assertThat(output).doesNotContain(environment.get("TRAFFICGATE_CUTOVER_ADMIN_TOKEN"),
+											  environment.get("TRAFFICGATE_ROUTE_TOKEN"),
+											  environment.get("TRAFFICGATE_LOCAL_PROXY_CONTROL_SECRET"),
+											  environment.get("TRAFFICGATE_DIAGNOSTIC_SECRETS"));
 			return json.readTree(output);
 		}
 		finally
@@ -3749,9 +4274,10 @@ class WaitingBrowserIntegrationTest
 	 */
 	private void switchTestProxy(String targetWorker) throws Exception
 	{
-		assertThat(http.send(HttpRequest.newBuilder(URI.create(
-						"http://127.0.0.1:" + targetPort + "/__test/" + targetWorker)).POST(HttpRequest.BodyPublishers.noBody())
-				                     .build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+		assertThat(http.send(HttpRequest.newBuilder(
+											 URI.create("http://127.0.0.1:" + targetPort + "/__test/" + targetWorker))
+									 .POST(HttpRequest.BodyPublishers.noBody()).build(),
+							 HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
 	}
 
 	/**
@@ -3763,7 +4289,8 @@ class WaitingBrowserIntegrationTest
 	 */
 	private void assertWorkerResponse(DevTools dev, String targetWorker) throws Exception
 	{
-		dev.evaluate("window.fixtureUpstream='pending'; fetch('/planner.html').then(r=>window.fixtureUpstream=r.status+':'+r.headers.get('X-Test-Upstream')).catch(()=>window.fixtureUpstream='error'); 'ok'");
+		dev.evaluate(
+				"window.fixtureUpstream='pending'; fetch('/planner.html').then(r=>window.fixtureUpstream=r.status+':'+r.headers.get('X-Test-Upstream')).catch(()=>window.fixtureUpstream='error'); 'ok'");
 		await(() -> !dev.evaluate("window.fixtureUpstream").equals("pending"));
 		assertThat(dev.evaluate("window.fixtureUpstream")).isEqualTo("200:" + targetWorker);
 	}
@@ -3823,7 +4350,8 @@ class WaitingBrowserIntegrationTest
 	private Process launchFreetour(int port, String keyId, String secret, String workerState, String currentRoute,
 								   String previousRoute, String alternateRoute) throws Exception
 	{
-		return launchFreetour(port, keyId, secret, workerState, currentRoute, previousRoute, alternateRoute, null, null);
+		return launchFreetour(port, keyId, secret, workerState, currentRoute, previousRoute, alternateRoute, null,
+							  null);
 	}
 
 	/**
@@ -3845,13 +4373,15 @@ class WaitingBrowserIntegrationTest
 								   String previousRoute, String alternateRoute, String diagnosticId,
 								   String diagnosticSecret) throws Exception
 	{
-		var command = new ArrayList<>(List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev", "--config", "dist/server/wrangler.json", "--local", "--persist-to", workerState, "--ip", "127.0.0.1", "--port", Integer.toString(port), "--inspector-port", "0"));
-		for(String value : List.of(
-				"TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + GATE_PORT, "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true",
-				"TRAFFICGATE_ROUTE_TOKEN:"
-						+ currentRoute, "TRAFFICGATE_PRESENCE_ENABLED:true", "TRAFFICGATE_SERVICE_ID:freetour",
-				"TRAFFICGATE_KEY_ID:" + keyId, "TRAFFICGATE_SERVICE_SECRET:"
-						+ secret, "TRAFFICGATE_SESSION_KEY:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
+		var command = new ArrayList<>(
+				List.of("node", "--import", "./scripts/sites-env.mjs", "./node_modules/wrangler/bin/wrangler.js", "dev",
+						"--config", "dist/server/wrangler.json", "--local", "--persist-to", workerState, "--ip",
+						"127.0.0.1", "--port", Integer.toString(port), "--inspector-port", "0"));
+		for(String value : List.of("TRAFFICGATE_GATE_ORIGIN:http://127.0.0.1:" + GATE_PORT,
+								   "TRAFFICGATE_ALLOW_INSECURE_LOCAL:true", "TRAFFICGATE_ROUTE_TOKEN:" + currentRoute,
+								   "TRAFFICGATE_PRESENCE_ENABLED:true", "TRAFFICGATE_SERVICE_ID:freetour",
+								   "TRAFFICGATE_KEY_ID:" + keyId, "TRAFFICGATE_SERVICE_SECRET:" + secret,
+								   "TRAFFICGATE_SESSION_KEY:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="))
 		{
 			command.add("--var");
 			command.add(value);
@@ -3881,10 +4411,9 @@ class WaitingBrowserIntegrationTest
 				  {
 					  try
 					  {
-						  return http.send(HttpRequest.newBuilder(URI.create(
-									      "http://127.0.0.1:" + port + "/styles.css"))
-							                       .build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-								  == 200;
+						  return http.send(
+								  HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/styles.css"))
+										  .build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
 					  }
 					  catch(Exception e)
 					  {
@@ -3935,8 +4464,8 @@ class WaitingBrowserIntegrationTest
 			try
 			{
 				String url = "http://127.0.0.1:" + port + "/json/list";
-				var response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(2))
-						                         .build(), HttpResponse.BodyHandlers.ofString());
+				var response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(2)).build(),
+										 HttpResponse.BodyHandlers.ofString());
 				if(response.statusCode() != 200)
 				{
 					lastObservation = "http-" + response.statusCode();
@@ -4031,7 +4560,8 @@ class WaitingBrowserIntegrationTest
 			observation = jdbc.queryForMap("SELECT state,clock_checked_at,"
 												   + "EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at)) AS clock_age_seconds,"
 												   + "EXTRACT(EPOCH FROM (clock_blocked_at-clock_checked_at)) AS incident_gap_seconds "
-												   + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant, target);
+												   + "FROM target_guard WHERE tenant_id=? AND target_id=?", tenant,
+										   target);
 			Instant checked = ((java.sql.Timestamp) observation.get("clock_checked_at")).toInstant();
 			if(checked.isAfter(before))
 			{
@@ -4077,8 +4607,8 @@ class WaitingBrowserIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(Exception e)
 		{
@@ -4197,8 +4727,8 @@ class WaitingBrowserIntegrationTest
 		public CompletionStage<?> onClose(WebSocket ws, int statusCode, String reason)
 		{
 			closeCode = statusCode;
-			pending.values()
-					.forEach(future -> future.completeExceptionally(new IllegalStateException("DevTools socket closed")));
+			pending.values().forEach(
+					future -> future.completeExceptionally(new IllegalStateException("DevTools socket closed")));
 			return null;
 		}
 
@@ -4261,9 +4791,10 @@ class WaitingBrowserIntegrationTest
 		{
 			try
 			{
-				URI list = new URI("http", null, debuggerUri.getHost(), debuggerUri.getPort(), "/json/list", null, null);
-				var response = http.send(HttpRequest.newBuilder(list).timeout(Duration.ofSeconds(2)).GET()
-						                         .build(), HttpResponse.BodyHandlers.ofString());
+				URI list = new URI("http", null, debuggerUri.getHost(), debuggerUri.getPort(), "/json/list", null,
+								   null);
+				var response = http.send(HttpRequest.newBuilder(list).timeout(Duration.ofSeconds(2)).GET().build(),
+										 HttpResponse.BodyHandlers.ofString());
 				if(response.statusCode() != 200)
 				{
 					return "http-" + response.statusCode();
@@ -4309,8 +4840,8 @@ class WaitingBrowserIntegrationTest
 			JsonNode result = command("Runtime.evaluate", params).path("result");
 			if(result.has("exceptionDetails"))
 			{
-				throw new IllegalStateException(
-						"browser evaluation failed: " + result.path("exceptionDetails").path("text").asText());
+				throw new IllegalStateException("browser evaluation failed: " + result.path("exceptionDetails")
+						.path("text").asText());
 			}
 			return result.path("result").path("value").asText();
 		}

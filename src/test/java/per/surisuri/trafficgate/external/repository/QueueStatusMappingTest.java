@@ -59,7 +59,7 @@ class QueueStatusMappingTest
 			String stored = status.name();
 			assertThat(QueueAssembler.item(new QueueItemRow("entry", 1, stored)).status()).isEqualTo(status);
 			assertThat(QueueAssembler.visitorStatus(new QueueVisitorStatusRow("visitor", "entry", stored, null))
-					           .status()).isEqualTo(status);
+							   .status()).isEqualTo(status);
 			assertThat(AdmissionAssembler.toDomain(admissionRow(stored)).status()).isEqualTo(status);
 		}
 	}
@@ -70,9 +70,13 @@ class QueueStatusMappingTest
 	@Test
 	void rejectsUnknownDatabaseStatus()
 	{
-		assertThatThrownBy(() -> QueueAssembler.item(new QueueItemRow("entry", 1, "UNKNOWN"))).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> QueueAssembler.visitorStatus(new QueueVisitorStatusRow("visitor", "entry", "UNKNOWN", null))).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> AdmissionAssembler.toDomain(admissionRow("UNKNOWN"))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> QueueAssembler.item(new QueueItemRow("entry", 1, "UNKNOWN"))).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> QueueAssembler.visitorStatus(
+				new QueueVisitorStatusRow("visitor", "entry", "UNKNOWN", null))).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> AdmissionAssembler.toDomain(admissionRow("UNKNOWN"))).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 
 	/**

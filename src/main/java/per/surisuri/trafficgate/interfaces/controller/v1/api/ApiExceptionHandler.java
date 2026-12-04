@@ -97,8 +97,8 @@ public class ApiExceptionHandler
 	@ExceptionHandler({IllegalStateException.class, org.springframework.dao.DataAccessException.class})
 	public ResponseEntity<ApiResult<Void>> unavailable(RuntimeException exception)
 	{
-		LOG.warn("Public gate request failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-				.getSimpleName());
+		LOG.warn("Public gate request failed: eventId={}, failureType={}", UUID.randomUUID(),
+				 exception.getClass().getSimpleName());
 		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResult.failure("서비스를 사용할 수 없습니다."));
 	}
 
@@ -221,8 +221,8 @@ public class ApiExceptionHandler
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiResult<Void>> unexpected(Exception exception)
 	{
-		LOG.warn("Unexpected public gate failure: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-				.getSimpleName());
+		LOG.warn("Unexpected public gate failure: eventId={}, failureType={}", UUID.randomUUID(),
+				 exception.getClass().getSimpleName());
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResult.failure("요청을 처리할 수 없습니다."));
 	}
 }

@@ -58,6 +58,7 @@ public final class TargetGuardAssembler
 	 */
 	public static TargetGuard toDomain(TargetGuardRow row)
 	{
-		return new TargetGuard(row.tenantId(), row.targetId(), ETargetGuardState.valueOf(row.state()), row.epoch(), row.capacity());
+		return new TargetGuard(row.tenantId(), row.targetId(), ETargetGuardState.valueOf(row.state()), row.epoch(),
+							   row.capacity());
 	}
 }

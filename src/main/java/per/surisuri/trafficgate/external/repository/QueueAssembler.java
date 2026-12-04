@@ -65,7 +65,9 @@ public final class QueueAssembler
 	 */
 	public static QueueGuard guard(QueueGuardRow row)
 	{
-		return new QueueGuard(ETargetGuardState.valueOf(row.state()), row.epoch(), row.capacity(), row.maxWaiting(), row.waitingLimitEnabled(), row.nextQueueSequence(), row.nextOperationSequence(), row.appliedSequence(), row.healthy());
+		return new QueueGuard(ETargetGuardState.valueOf(row.state()), row.epoch(), row.capacity(), row.maxWaiting(),
+							  row.waitingLimitEnabled(), row.nextQueueSequence(), row.nextOperationSequence(),
+							  row.appliedSequence(), row.healthy());
 	}
 
 	/**
@@ -98,7 +100,8 @@ public final class QueueAssembler
 		{
 			throw new IllegalStateException("outbox operation is invalid", exception);
 		}
-		return new QueueOperation(row.id(), row.entryId(), row.queueSequence(), row.operationSequence(), row.epoch(), operation, row.payloadDigest());
+		return new QueueOperation(row.id(), row.entryId(), row.queueSequence(), row.operationSequence(), row.epoch(),
+								  operation, row.payloadDigest());
 	}
 
 	/**
@@ -109,6 +112,7 @@ public final class QueueAssembler
 	 */
 	public static QueueVisitorStatus visitorStatus(QueueVisitorStatusRow row)
 	{
-		return new QueueVisitorStatus(row.visitorId(), row.entryId(), EQueueStatus.valueOf(row.status()), row.position());
+		return new QueueVisitorStatus(row.visitorId(), row.entryId(), EQueueStatus.valueOf(row.status()),
+									  row.position());
 	}
 }

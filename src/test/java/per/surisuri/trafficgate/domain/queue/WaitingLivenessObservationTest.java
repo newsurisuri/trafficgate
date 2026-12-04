@@ -84,7 +84,8 @@ class WaitingLivenessObservationTest
 	@Test
 	void observesLiveLeaseEvenWithOlderEndedConnections()
 	{
-		var result = WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 1, NOW.plusSeconds(30), NOW.minusSeconds(400)), GRACE);
+		var result = WaitingLivenessObservation.from(
+				evidence(NOW.minusSeconds(600), 1, NOW.plusSeconds(30), NOW.minusSeconds(400)), GRACE);
 		assertThat(result.state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_LIVE);
 		assertThat(result.entryId()).isEqualTo(ENTRY);
 		assertThat(result.observedAt()).isEqualTo(NOW);
@@ -96,8 +97,10 @@ class WaitingLivenessObservationTest
 	@Test
 	void distinguishesElapsedGraceAtExactBoundary()
 	{
-		var within = WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, NOW.minusSeconds(299)), GRACE);
-		var elapsed = WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, NOW.minusSeconds(300)), GRACE);
+		var within = WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, NOW.minusSeconds(299)),
+													 GRACE);
+		var elapsed = WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, NOW.minusSeconds(300)),
+													  GRACE);
 		assertThat(within.state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_WITHIN_GRACE);
 		assertThat(elapsed.state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_AT_LEAST_GRACE);
 	}
@@ -109,9 +112,9 @@ class WaitingLivenessObservationTest
 	void doesNotInferDisconnectionFromMissingOrLegacyEvidence()
 	{
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, null), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(null, 0, null, NOW.minusSeconds(600)), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 	}
 
 	/**
@@ -121,21 +124,23 @@ class WaitingLivenessObservationTest
 	void treatsFutureOrContradictoryEvidenceAsIndeterminate()
 	{
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.plusSeconds(1), 0, null, NOW.minusSeconds(600)), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, null, NOW.plusSeconds(1)), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 1, null, null), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 0, NOW.plusSeconds(1), null), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), 1, NOW, null), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(600), -1, null, null), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
-		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(300), 0, null, NOW.minusSeconds(600)), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
-		assertThat(WaitingLivenessObservation.from(evidence(NOW.minusSeconds(300), 1, NOW.plusSeconds(10), NOW.minusSeconds(600)), GRACE)
-				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+		assertThat(
+				WaitingLivenessObservation.from(evidence(NOW.minusSeconds(300), 0, null, NOW.minusSeconds(600)), GRACE)
+						.state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+		assertThat(WaitingLivenessObservation.from(
+						evidence(NOW.minusSeconds(300), 1, NOW.plusSeconds(10), NOW.minusSeconds(600)), GRACE)
+						   .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 	}
 
 	/**
@@ -145,9 +150,13 @@ class WaitingLivenessObservationTest
 	void rejectsInvalidGrace()
 	{
 		var data = evidence(NOW.minusSeconds(600), 0, null, NOW.minusSeconds(600));
-		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, Duration.ofSeconds(-1))).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, null)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> WaitingLivenessObservation.from(null, GRACE)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, Duration.ZERO)).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, Duration.ofSeconds(-1))).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> WaitingLivenessObservation.from(data, null)).isInstanceOf(
+				IllegalArgumentException.class);
+		assertThatThrownBy(() -> WaitingLivenessObservation.from(null, GRACE)).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 }

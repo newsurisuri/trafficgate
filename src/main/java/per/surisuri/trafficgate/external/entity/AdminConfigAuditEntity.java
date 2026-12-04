@@ -172,7 +172,8 @@ public class AdminConfigAuditEntity
 								  int useSeconds, String landingUrl, boolean presenceDisconnectEnabled,
 								  int presenceGraceSeconds, String serviceId, String keyId)
 	{
-		this(id, tenantId, targetId, action, configVersion, capacity, maxWaiting, waitingLimitEnabled, useSeconds, landingUrl, presenceDisconnectEnabled, presenceGraceSeconds, serviceId, keyId, null, null, null);
+		this(id, tenantId, targetId, action, configVersion, capacity, maxWaiting, waitingLimitEnabled, useSeconds,
+			 landingUrl, presenceDisconnectEnabled, presenceGraceSeconds, serviceId, keyId, null, null, null);
 	}
 
 	/**

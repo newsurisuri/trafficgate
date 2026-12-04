@@ -68,7 +68,8 @@ class TenantRecoveryPolicyServiceTest
 	{
 		var port = mock(TenantRecoveryPolicyPort.class);
 		TenantContext.set("tenant");
-		assertThatThrownBy(() -> new TenantRecoveryPolicyService(port, false).activate()).isInstanceOf(AdminRequestException.class);
+		assertThatThrownBy(() -> new TenantRecoveryPolicyService(port, false).activate()).isInstanceOf(
+				AdminRequestException.class);
 		verifyNoInteractions(port);
 	}
 }

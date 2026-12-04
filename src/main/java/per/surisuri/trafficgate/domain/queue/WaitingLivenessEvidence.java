@@ -45,12 +45,7 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-public record WaitingLivenessEvidence(UUID entryId,
-									  long epoch,
-									  Instant observedAt,
-									  Instant initialAnchorAt,
-									  long liveConnections,
-									  Instant latestLiveUntil,
-									  Instant lastEndedAt)
+public record WaitingLivenessEvidence(UUID entryId, long epoch, Instant observedAt, Instant initialAnchorAt,
+									  long liveConnections, Instant latestLiveUntil, Instant lastEndedAt)
 {
 }

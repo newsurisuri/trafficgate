@@ -94,24 +94,10 @@ final class QueueHealthMetrics
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-05
 	 */
-	record Snapshot(int capacity,
-					int pending,
-					int running,
-					int peakPending,
-					long submitted,
-					long completed,
-					long refreshed,
-					long notRefreshed,
-					long clockSkipped,
-					long failed,
-					long dispatchFailures,
-					long rejected,
-					long cancelled,
-					long duplicates,
-					long saturationEvents,
-					long saturationNanos,
-					long currentSaturationNanos,
-					boolean saturated)
+	record Snapshot(int capacity, int pending, int running, int peakPending, long submitted, long completed,
+					long refreshed, long notRefreshed, long clockSkipped, long failed, long dispatchFailures,
+					long rejected, long cancelled, long duplicates, long saturationEvents, long saturationNanos,
+					long currentSaturationNanos, boolean saturated)
 	{
 	}
 
@@ -331,7 +317,8 @@ final class QueueHealthMetrics
 	synchronized Snapshot snapshot()
 	{
 		long current = saturationStarted == null ? 0 : Math.max(0, clock.getAsLong() - saturationStarted);
-		return new Snapshot(capacity, pending, running, peakPending, submitted, completed, refreshed, notRefreshed, clockSkipped, failed, dispatchFailures, rejected, cancelled, duplicates, saturationEvents,
+		return new Snapshot(capacity, pending, running, peakPending, submitted, completed, refreshed, notRefreshed,
+							clockSkipped, failed, dispatchFailures, rejected, cancelled, duplicates, saturationEvents,
 							saturationNanos + current, current, saturationStarted != null);
 	}
 }

@@ -87,10 +87,13 @@ class WaitEstimateTest
 		var samples = List.of(5_000L, 15_000L, 25_000L);
 		assertThat(WaitEstimate.seconds(1, samples, snapshot)).isEqualTo(90);
 		assertThat(WaitEstimate.seconds(2, samples, snapshot)).isEqualTo(90);
-		assertThat(WaitEstimate.seconds(1, samples, new QueueEtaSnapshot(2, 0, 2, List.of(now.plusSeconds(90)), now))).isNull();
+		assertThat(WaitEstimate.seconds(1, samples,
+										new QueueEtaSnapshot(2, 0, 2, List.of(now.plusSeconds(90)), now))).isNull();
 		assertThat(WaitEstimate.seconds(1, samples, new QueueEtaSnapshot(2, 0, 0, List.of(), now))).isEqualTo(10);
-		assertThat(WaitEstimate.seconds(1, samples, new QueueEtaSnapshot(2, 1, 1, List.of(now.plusSeconds(90)), now))).isNull();
-		assertThat(WaitEstimate.seconds(1, samples, new QueueEtaSnapshot(1, 0, 1, List.of(), now.minusSeconds(30)))).isNull();
+		assertThat(WaitEstimate.seconds(1, samples,
+										new QueueEtaSnapshot(2, 1, 1, List.of(now.plusSeconds(90)), now))).isNull();
+		assertThat(WaitEstimate.seconds(1, samples,
+										new QueueEtaSnapshot(1, 0, 1, List.of(), now.minusSeconds(30)))).isNull();
 		assertThat(WaitEstimate.seconds(1, samples, new QueueEtaSnapshot(2, 0, 2, List.of(), now))).isNull();
 	}
 }

@@ -43,25 +43,11 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record AdminTarget(String targetId,
-						  int capacity,
-						  int maxWaiting,
-						  boolean waitingLimitEnabled,
-						  int useSeconds,
-						  long configVersion,
-						  ETargetGuardState state,
-						  boolean healthy,
-						  String landingUrl,
-						  UUID routeId,
-						  Instant expiresAt,
-						  boolean presenceDisconnectEnabled,
-						  int presenceGraceSeconds,
-						  long connectedAdmissions,
-						  long connectedConnections,
-						  UUID clockIncidentId,
-						  Instant clockCheckedAt,
-						  Instant clockBlockedAt,
-						  long clockCheckAgeMillis,
+public record AdminTarget(String targetId, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds,
+						  long configVersion, ETargetGuardState state, boolean healthy, String landingUrl, UUID routeId,
+						  Instant expiresAt, boolean presenceDisconnectEnabled, int presenceGraceSeconds,
+						  long connectedAdmissions, long connectedConnections, UUID clockIncidentId,
+						  Instant clockCheckedAt, Instant clockBlockedAt, long clockCheckAgeMillis,
 						  boolean recoveryRecheckRequired)
 {
 }

@@ -73,7 +73,10 @@ import static org.mockito.Mockito.mock;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.worker.auto-promote=false", "trafficgate.worker.preserve-on-redis-unavailable=true", "trafficgate.worker.delay-ms=60000", "trafficgate.health-monitor.enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.worker.preserve-on-redis-unavailable=true",
+		"trafficgate.worker.delay-ms=60000", "trafficgate.health-monitor.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class QueueWorkerIntegrityScanIntegrationTest
 {
@@ -140,8 +143,12 @@ class QueueWorkerIntegrityScanIntegrationTest
 		secondTargets = createTargets(secondTenant);
 		worker.runTenantOnce(tenant);
 		worker.runTenantOnce(secondTenant);
-		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '1 hour' WHERE tenant_id = ?", tenant);
-		jdbc.update("UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '1 hour' WHERE tenant_id = ?", secondTenant);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '1 hour' WHERE tenant_id = ?",
+				tenant);
+		jdbc.update(
+				"UPDATE target_guard SET health_valid_until = clock_timestamp() + interval '1 hour' WHERE tenant_id = ?",
+				secondTenant);
 	}
 
 	/**
@@ -206,7 +213,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	void concurrentWorkersEventuallyDetectLossAndKeepUnscannedTargetFailClosed() throws Exception
 	{
 		String target = secondTargets.get(TARGETS - 1);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, secondTenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, secondTenant, target);
 		var keys = QueueRedisKeys.of(secondTenant, target, epoch);
 		redis.delete(keys.metadata());
 
@@ -248,12 +256,16 @@ class QueueWorkerIntegrityScanIntegrationTest
 		Properties redisAfter = redisStats();
 		assertThat(cycles).isBetween(1, 2);
 		assertThat(state(secondTenant, target)).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, secondTenant, target)).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, secondTenant, target)).isZero();
-		System.out.printf("integrityScanMeasurement tenantCount=2 workerCount=2 targetsPerTenant=%d cycles=%d elapsedMs=%.3f pgXactCommitDelta=%d pgTuplesReturnedDelta=%d redisCommandCallDelta=%d%n", TARGETS, cycles,
-						  elapsedNanos / 1_000_000.0,
-						  pgAfter[0] - pgBefore[0],
-						  pgAfter[1] - pgBefore[1], commandCalls(redisAfter) - commandCalls(redisBefore));
+		assertThat(
+				jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class,
+									secondTenant, target)).isEqualTo(epoch);
+		assertThat(jdbc.queryForObject(
+				"SELECT next_queue_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class,
+				secondTenant, target)).isZero();
+		System.out.printf(
+				"integrityScanMeasurement tenantCount=2 workerCount=2 targetsPerTenant=%d cycles=%d elapsedMs=%.3f pgXactCommitDelta=%d pgTuplesReturnedDelta=%d redisCommandCallDelta=%d%n",
+				TARGETS, cycles, elapsedNanos / 1_000_000.0, pgAfter[0] - pgBefore[0], pgAfter[1] - pgBefore[1],
+				commandCalls(redisAfter) - commandCalls(redisBefore));
 	}
 
 	/**
@@ -262,7 +274,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	@Test
 	void partialLockedPageDoesNotAdvanceIntegrityCursor()
 	{
-		String before = jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?", String.class, tenant);
+		String before = jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?",
+											String.class, tenant);
 		var delegated = mock(QueueRecoveryService.class, delegatesTo(recovery));
 		var omitted = new AtomicBoolean();
 		doAnswer(call ->
@@ -280,7 +293,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 		{
 			testWorker.runTenantOnce(tenant);
 			assertThat(omitted).isTrue();
-			assertThat(jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?", String.class, tenant)).isEqualTo(before);
+			assertThat(jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?",
+										   String.class, tenant)).isEqualTo(before);
 		}
 		finally
 		{
@@ -300,14 +314,17 @@ class QueueWorkerIntegrityScanIntegrationTest
 		jdbc.update(
 				"UPDATE target_guard SET state='TIME_BLOCKED', clock_checked_at=clock_timestamp()-interval '1 minute', "
 						+ "clock_blocked_at=clock_timestamp()-interval '1 minute', clock_previous_state='RUNNING', "
-						+ "clock_incident_id=?, health_valid_until=NULL WHERE tenant_id=? AND target_id=?", incidentId, tenant, blockedTarget);
+						+ "clock_incident_id=?, health_valid_until=NULL WHERE tenant_id=? AND target_id=?", incidentId,
+				tenant, blockedTarget);
 		jdbc.update("UPDATE queue_integrity_scan_cursor SET after_target='', lease_owner=NULL, lease_until=NULL "
 							+ "WHERE tenant_id=?", tenant);
 
 		worker.runTenantOnce(tenant);
 
-		assertThat(jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?", String.class, tenant)).isEqualTo("target-016");
-		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, blockedTarget)).isEqualTo("TIME_BLOCKED");
+		assertThat(jdbc.queryForObject("SELECT after_target FROM queue_integrity_scan_cursor WHERE tenant_id = ?",
+									   String.class, tenant)).isEqualTo("target-016");
+		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+									   tenant, blockedTarget)).isEqualTo("TIME_BLOCKED");
 	}
 
 	/**
@@ -324,7 +341,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 		coordinator.dispatchNext(target);
 		UUID third = coordinator.register(target, "visitor-3");
 		coordinator.dispatchNext(target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), missing.toString());
 
 		// Head-only request checks cannot prove an interior member exists, but rank-sensitive
@@ -334,9 +352,12 @@ class QueueWorkerIntegrityScanIntegrationTest
 		assertThat(coordinator.promoteNext(target)).contains(first);
 		coordinator.dispatchNext(target);
 		assertThatThrownBy(() -> coordinator.promoteNext(target)).isInstanceOf(IllegalStateException.class);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, missing)).isEqualTo("WAITING");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, third)).isEqualTo("WAITING");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, fourth)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, missing)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, third)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, fourth)).isEqualTo("WAITING");
 		TenantContext.clear();
 	}
 
@@ -350,14 +371,21 @@ class QueueWorkerIntegrityScanIntegrationTest
 		TenantContext.set(tenant);
 		UUID first = coordinator.register(target, "head-visitor");
 		coordinator.dispatchNext(target);
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), first.toString());
-		long before = jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		long before = jdbc.queryForObject(
+				"SELECT next_queue_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant,
+				target);
 
-		assertThatThrownBy(() -> coordinator.register(target, "later-visitor")).isInstanceOf(QueueProjectionInconsistentException.class);
+		assertThatThrownBy(() -> coordinator.register(target, "later-visitor")).isInstanceOf(
+				QueueProjectionInconsistentException.class);
 		assertThat(state(target)).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(before);
-		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND visitor_id='later-visitor'", Integer.class, tenant, target)).isZero();
+		assertThat(jdbc.queryForObject("SELECT next_queue_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+									   Long.class, tenant, target)).isEqualTo(before);
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND visitor_id='later-visitor'",
+				Integer.class, tenant, target)).isZero();
 		TenantContext.clear();
 	}
 
@@ -403,7 +431,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	 */
 	private String state(String target)
 	{
-		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenant, target);
+		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class,
+								   tenant, target);
 	}
 
 	/**
@@ -415,7 +444,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	 */
 	private String state(String tenantId, String target)
 	{
-		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenantId, target);
+		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class,
+								   tenantId, target);
 	}
 
 	/**
@@ -424,7 +454,9 @@ class QueueWorkerIntegrityScanIntegrationTest
 	private long[] pgCounters()
 	{
 		jdbc.execute("SELECT pg_stat_clear_snapshot()");
-		return jdbc.queryForObject("SELECT xact_commit, tup_returned FROM pg_stat_database WHERE datname = current_database()", (result, row) -> new long[]{result.getLong(1), result.getLong(2)});
+		return jdbc.queryForObject(
+				"SELECT xact_commit, tup_returned FROM pg_stat_database WHERE datname = current_database()",
+				(result, row) -> new long[]{result.getLong(1), result.getLong(2)});
 	}
 
 	/**
@@ -432,8 +464,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	 */
 	private Properties redisStats()
 	{
-		return redis.execute((RedisCallback<Properties>) connection -> connection.serverCommands()
-				.info("commandstats"));
+		return redis.execute(
+				(RedisCallback<Properties>) connection -> connection.serverCommands().info("commandstats"));
 	}
 
 	/**
@@ -453,8 +485,10 @@ class QueueWorkerIntegrityScanIntegrationTest
 																	  return 0;
 																  }
 																  int end = value.indexOf(',', start);
-																  return Long.parseLong(value.substring(
-																		  start + 6, end < 0 ? value.length() : end));
+																  return Long.parseLong(value.substring(start + 6,
+																										end < 0
+																										? value.length()
+																										: end));
 															  }).sum();
 	}
 }

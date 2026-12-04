@@ -40,9 +40,6 @@ package per.surisuri.trafficgate.domain.queue;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueVisitorStatus(String visitorId,
-								 String entryId,
-								 EQueueStatus status,
-								 Long position)
+public record QueueVisitorStatus(String visitorId, String entryId, EQueueStatus status, Long position)
 {
 }

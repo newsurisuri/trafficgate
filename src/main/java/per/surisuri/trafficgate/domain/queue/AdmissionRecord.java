@@ -42,17 +42,8 @@ import java.time.Instant;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record AdmissionRecord(String id,
-							  String visitorId,
-							  EQueueStatus status,
-							  Instant claimUntil,
-							  Instant claimedAt,
-							  Instant exchangeUntil,
-							  Instant activeUntil,
-							  String codeCiphertext,
-							  String claimKeyHash,
-							  String exchangeKeyHash,
-							  String exchangeServiceId,
-							  Instant exchangeResultUntil)
+public record AdmissionRecord(String id, String visitorId, EQueueStatus status, Instant claimUntil, Instant claimedAt,
+							  Instant exchangeUntil, Instant activeUntil, String codeCiphertext, String claimKeyHash,
+							  String exchangeKeyHash, String exchangeServiceId, Instant exchangeResultUntil)
 {
 }

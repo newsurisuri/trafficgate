@@ -114,9 +114,12 @@ class StorageIntegrationTest
 			{
 				statement.execute("CREATE SCHEMA " + schema);
 				statement.execute("SET LOCAL search_path TO " + schema);
-				statement.execute("CREATE TABLE target_guard (tenant_id varchar(128), target_id varchar(128), state varchar(16) NOT NULL, PRIMARY KEY (tenant_id,target_id), CONSTRAINT target_guard_state_check CHECK (state IN ('RUNNING','RECOVERING')))");
-				statement.execute("INSERT INTO target_guard VALUES ('tenant','running','RUNNING'), ('tenant','recovering','RECOVERING')");
-				for(String migration : List.of("/db/migration/V14__clock_safety_guard.sql", "/db/migration/V15__clock_block_constraints.sql"))
+				statement.execute(
+						"CREATE TABLE target_guard (tenant_id varchar(128), target_id varchar(128), state varchar(16) NOT NULL, PRIMARY KEY (tenant_id,target_id), CONSTRAINT target_guard_state_check CHECK (state IN ('RUNNING','RECOVERING')))");
+				statement.execute(
+						"INSERT INTO target_guard VALUES ('tenant','running','RUNNING'), ('tenant','recovering','RECOVERING')");
+				for(String migration : List.of("/db/migration/V14__clock_safety_guard.sql",
+											   "/db/migration/V15__clock_block_constraints.sql"))
 				{
 					try(var resource = getClass().getResourceAsStream(migration))
 					{
@@ -124,13 +127,16 @@ class StorageIntegrationTest
 						statement.execute(new String(resource.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
 					}
 				}
-				try(var rows = statement.executeQuery("SELECT count(*) FROM target_guard WHERE state IN ('RUNNING','RECOVERING') AND clock_checked_at IS NOT NULL AND clock_blocked_at IS NULL AND clock_incident_id IS NULL"))
+				try(var rows = statement.executeQuery(
+						"SELECT count(*) FROM target_guard WHERE state IN ('RUNNING','RECOVERING') AND clock_checked_at IS NOT NULL AND clock_blocked_at IS NULL AND clock_incident_id IS NULL"))
 				{
 					assertThat(rows.next()).isTrue();
 					assertThat(rows.getInt(1)).isEqualTo(2);
 				}
 				var savepoint = connection.setSavepoint();
-				assertThatThrownBy(() -> statement.execute("UPDATE target_guard SET state='TIME_BLOCKED', clock_blocked_at=clock_timestamp(), clock_incident_id='00000000-0000-4000-8000-000000000001' WHERE target_id='running'")).isInstanceOf(java.sql.SQLException.class);
+				assertThatThrownBy(() -> statement.execute(
+						"UPDATE target_guard SET state='TIME_BLOCKED', clock_blocked_at=clock_timestamp(), clock_incident_id='00000000-0000-4000-8000-000000000001' WHERE target_id='running'")).isInstanceOf(
+						java.sql.SQLException.class);
 				connection.rollback(savepoint);
 			}
 			finally
@@ -156,30 +162,36 @@ class StorageIntegrationTest
 			{
 				statement.execute("CREATE SCHEMA " + schema);
 				statement.execute("SET LOCAL search_path TO " + schema);
-				statement.execute("CREATE TABLE target_guard (tenant_id varchar(128), target_id varchar(128), PRIMARY KEY (tenant_id,target_id))");
-				statement.execute("CREATE TABLE queue_entry (id uuid PRIMARY KEY, tenant_id varchar(128), target_id varchar(128), UNIQUE (tenant_id,target_id,id))");
+				statement.execute(
+						"CREATE TABLE target_guard (tenant_id varchar(128), target_id varchar(128), PRIMARY KEY (tenant_id,target_id))");
+				statement.execute(
+						"CREATE TABLE queue_entry (id uuid PRIMARY KEY, tenant_id varchar(128), target_id varchar(128), UNIQUE (tenant_id,target_id,id))");
 				statement.execute("CREATE TABLE admin_config_audit (action varchar(16))");
 				statement.execute("INSERT INTO target_guard VALUES ('tenant','target')");
-				statement.execute("INSERT INTO queue_entry VALUES ('00000000-0000-4000-8000-000000000001','tenant','target')");
+				statement.execute(
+						"INSERT INTO queue_entry VALUES ('00000000-0000-4000-8000-000000000001','tenant','target')");
 				statement.execute("INSERT INTO admin_config_audit VALUES ('CREATE')");
 				try(var resource = getClass().getResourceAsStream("/db/migration/V13__presence_disconnect_grace.sql"))
 				{
 					assertThat(resource).isNotNull();
 					statement.execute(new String(resource.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
 				}
-				try(var rows = statement.executeQuery("SELECT presence_disconnect_enabled,presence_grace_seconds FROM target_guard"))
+				try(var rows = statement.executeQuery(
+						"SELECT presence_disconnect_enabled,presence_grace_seconds FROM target_guard"))
 				{
 					assertThat(rows.next()).isTrue();
 					assertThat(rows.getBoolean(1)).isFalse();
 					assertThat(rows.getInt(2)).isEqualTo(30);
 				}
-				try(var rows = statement.executeQuery("SELECT presence_grace_seconds,presence_seen_at FROM queue_entry"))
+				try(var rows = statement.executeQuery(
+						"SELECT presence_grace_seconds,presence_seen_at FROM queue_entry"))
 				{
 					assertThat(rows.next()).isTrue();
 					assertThat(rows.getObject(1)).isNull();
 					assertThat(rows.getObject(2)).isNull();
 				}
-				try(var rows = statement.executeQuery("SELECT action,presence_disconnect_enabled,presence_grace_seconds FROM admin_config_audit"))
+				try(var rows = statement.executeQuery(
+						"SELECT action,presence_disconnect_enabled,presence_grace_seconds FROM admin_config_audit"))
 				{
 					assertThat(rows.next()).isTrue();
 					assertThat(rows.getString(1)).isEqualTo("CREATE");
@@ -222,7 +234,8 @@ class StorageIntegrationTest
 					assertThat(rows.getInt(1)).isEqualTo(37);
 					assertThat(rows.getBoolean(2)).isFalse();
 				}
-				try(var rows = statement.executeQuery("SELECT max_waiting, waiting_limit_enabled FROM admin_config_audit"))
+				try(var rows = statement.executeQuery(
+						"SELECT max_waiting, waiting_limit_enabled FROM admin_config_audit"))
 				{
 					assertThat(rows.next()).isTrue();
 					assertThat(rows.getInt(1)).isEqualTo(37);
@@ -251,20 +264,38 @@ class StorageIntegrationTest
 											  try
 											  {
 												  TenantContext.set(tenantId);
-												  guardRepository.create(new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING, 1, 10));
-												  assertThat(guardRepository.findForUpdate(targetId)).contains(new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING, 1, 10));
+												  guardRepository.create(
+														  new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING,
+																		  1, 10));
+												  assertThat(guardRepository.findForUpdate(targetId)).contains(
+														  new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING,
+																		  1, 10));
 												  String recoveringTarget = UUID.randomUUID().toString();
-												  guardRepository.create(new TargetGuard(tenantId, recoveringTarget, ETargetGuardState.RECOVERING, 1, 10));
-												  assertThat(guardRepository.findForUpdate(recoveringTarget)).contains(new TargetGuard(tenantId, recoveringTarget, ETargetGuardState.RECOVERING, 1, 10));
-												  assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenantId, targetId)).isEqualTo("RUNNING");
-												  assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenantId, recoveringTarget)).isEqualTo("RECOVERING");
+												  guardRepository.create(new TargetGuard(tenantId, recoveringTarget,
+																						 ETargetGuardState.RECOVERING,
+																						 1, 10));
+												  assertThat(guardRepository.findForUpdate(recoveringTarget)).contains(
+														  new TargetGuard(tenantId, recoveringTarget,
+																		  ETargetGuardState.RECOVERING, 1, 10));
+												  assertThat(jdbc.queryForObject(
+														  "SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+														  String.class, tenantId, targetId)).isEqualTo("RUNNING");
+												  assertThat(jdbc.queryForObject(
+														  "SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+														  String.class, tenantId, recoveringTarget)).isEqualTo(
+														  "RECOVERING");
 
 												  TenantContext.set(otherTenantId);
 												  assertThat(guardRepository.findForUpdate(targetId)).isEmpty();
-												  assertThatThrownBy(() -> guardRepository.create(new TargetGuard(tenantId, UUID.randomUUID()
-						                                  .toString(), ETargetGuardState.RUNNING, 1, 10))).hasRootCauseInstanceOf(IllegalArgumentException.class);
+												  assertThatThrownBy(() -> guardRepository.create(
+														  new TargetGuard(tenantId, UUID.randomUUID().toString(),
+																		  ETargetGuardState.RUNNING, 1,
+																		  10))).hasRootCauseInstanceOf(
+														  IllegalArgumentException.class);
 												  TenantContext.clear();
-												  assertThatThrownBy(() -> guardRepository.findForUpdate(targetId)).hasRootCauseInstanceOf(IllegalStateException.class);
+												  assertThatThrownBy(() -> guardRepository.findForUpdate(
+														  targetId)).hasRootCauseInstanceOf(
+														  IllegalStateException.class);
 											  }
 											  finally
 											  {
@@ -290,7 +321,8 @@ class StorageIntegrationTest
 			connection.setAutoCommit(false);
 			try
 			{
-				try(PreparedStatement statement = connection.prepareStatement("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)"))
+				try(PreparedStatement statement = connection.prepareStatement(
+						"INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)"))
 				{
 					statement.setString(1, tenantId);
 					statement.setString(2, targetId);
@@ -299,8 +331,10 @@ class StorageIntegrationTest
 				}
 				insertEntry(connection, tenantId, targetId, visitorId, "WAITING", 1);
 				Savepoint savepoint = connection.setSavepoint();
-				assertThatThrownBy(() -> insertEntry(connection, tenantId, targetId, visitorId, "RESERVED", 2)).isInstanceOf(SQLException.class)
-						.satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23505"));
+				assertThatThrownBy(
+						() -> insertEntry(connection, tenantId, targetId, visitorId, "RESERVED", 2)).isInstanceOf(
+						SQLException.class).satisfies(
+						error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23505"));
 				connection.rollback(savepoint);
 				insertEntry(connection, tenantId, targetId, visitorId, "EXPIRED", 3);
 			}
@@ -346,7 +380,8 @@ class StorageIntegrationTest
 			connection.setAutoCommit(false);
 			try
 			{
-				try(PreparedStatement statement = connection.prepareStatement("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 10), (?, ?, 10)"))
+				try(PreparedStatement statement = connection.prepareStatement(
+						"INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 10), (?, ?, 10)"))
 				{
 					statement.setString(1, firstTenant);
 					statement.setString(2, targetId);
@@ -354,8 +389,8 @@ class StorageIntegrationTest
 					statement.setString(4, targetId);
 					statement.executeUpdate();
 				}
-				UUID entryId = insertEntry(connection, firstTenant, targetId, UUID.randomUUID()
-						.toString(), "WAITING", 1);
+				UUID entryId = insertEntry(connection, firstTenant, targetId, UUID.randomUUID().toString(), "WAITING",
+										   1);
 				Savepoint savepoint = connection.setSavepoint();
 				assertThatThrownBy(() ->
 								   {
@@ -369,8 +404,8 @@ class StorageIntegrationTest
 										   statement.setObject(4, entryId);
 										   statement.executeUpdate();
 									   }
-								   }).isInstanceOf(SQLException.class)
-						.satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23503"));
+								   }).isInstanceOf(SQLException.class).satisfies(
+						error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23503"));
 				connection.rollback(savepoint);
 			}
 			finally
@@ -395,7 +430,9 @@ class StorageIntegrationTest
 												  try
 												  {
 													  TenantContext.set(tenantId);
-													  guardRepository.create(new TargetGuard(tenantId, targetId, ETargetGuardState.RUNNING, 1, 10));
+													  guardRepository.create(new TargetGuard(tenantId, targetId,
+																							 ETargetGuardState.RUNNING,
+																							 1, 10));
 												  }
 												  finally
 												  {
@@ -419,14 +456,19 @@ class StorageIntegrationTest
 															  }
 															  assertThatThrownBy(() ->
 																				 {
-																					 try(PreparedStatement statement = otherConnection.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id = ? AND target_id = ? FOR UPDATE"))
+																					 try(PreparedStatement statement = otherConnection.prepareStatement(
+																							 "SELECT target_id FROM target_guard WHERE tenant_id = ? AND target_id = ? FOR UPDATE"))
 																					 {
-																						 statement.setString(1, tenantId);
-																						 statement.setString(2, targetId);
+																						 statement.setString(1,
+																											 tenantId);
+																						 statement.setString(2,
+																											 targetId);
 																						 statement.executeQuery();
 																					 }
 																				 }).isInstanceOf(SQLException.class)
-									                                  .satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("55P03"));
+																	  .satisfies(error -> assertThat(
+																			  ((SQLException) error).getSQLState()).isEqualTo(
+																			  "55P03"));
 														  }
 														  finally
 														  {
@@ -447,7 +489,8 @@ class StorageIntegrationTest
 		finally
 		{
 			try(Connection cleanup = dataSource.getConnection();
-				PreparedStatement statement = cleanup.prepareStatement("DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
+				PreparedStatement statement = cleanup.prepareStatement(
+						"DELETE FROM target_guard WHERE tenant_id = ? AND target_id = ?"))
 			{
 				statement.setString(1, tenantId);
 				statement.setString(2, targetId);

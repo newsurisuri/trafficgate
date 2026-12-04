@@ -155,12 +155,13 @@ public class AdmissionService
 		{
 			code = secrets.newCode();
 			String encrypted = secrets.seal(code, tenant, target, guard.epoch(), entry.id());
-			if(!admissions.claim(tenant, target, entry.id(), visitor, guard.epoch(), secrets.digest(code), encrypted, secrets.digest(idempotencyKey), exchangeSeconds))
+			if(!admissions.claim(tenant, target, entry.id(), visitor, guard.epoch(), secrets.digest(code), encrypted,
+								 secrets.digest(idempotencyKey), exchangeSeconds))
 			{
 				throw unavailable();
 			}
-			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true)
-					.orElseThrow(AdmissionService::unavailable);
+			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(
+					AdmissionService::unavailable);
 		}
 		else
 		{
@@ -208,23 +209,24 @@ public class AdmissionService
 		identifier(idempotencyKey);
 		QueueGuard guard = guard(tenant, target);
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
-		AdmissionRecord entry = admissions.findByCode(tenant, target, secrets.digest(code), guard.epoch())
-				.orElseThrow(AdmissionDeniedException::new);
+		AdmissionRecord entry = admissions.findByCode(tenant, target, secrets.digest(code), guard.epoch()).orElseThrow(
+				AdmissionDeniedException::new);
 		EAdmissionEligibility eligibility;
 		if(entry.status() == EQueueStatus.RESERVED)
 		{
-			if(!admissions.exchange(tenant, target, entry.id(), guard.epoch(), serviceId, secrets.digest(idempotencyKey)))
+			if(!admissions.exchange(tenant, target, entry.id(), guard.epoch(), serviceId,
+									secrets.digest(idempotencyKey)))
 			{
 				throw new AdmissionDeniedException();
 			}
-			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true)
-					.orElseThrow(AdmissionService::unavailable);
+			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(
+					AdmissionService::unavailable);
 			eligibility = EAdmissionEligibility.ACTIVE;
 		}
 		else
 		{
-			if(entry.status() == EQueueStatus.ACTIVE && serviceId.equals(entry.exchangeServiceId())
-					&& secrets.matches(entry.exchangeKeyHash(), idempotencyKey))
+			if(entry.status() == EQueueStatus.ACTIVE && serviceId.equals(entry.exchangeServiceId()) && secrets.matches(
+					entry.exchangeKeyHash(), idempotencyKey))
 			{
 				eligibility = EAdmissionEligibility.RETRY;
 			}
@@ -386,8 +388,8 @@ public class AdmissionService
 	 */
 	private void authenticate(String tenant, String target, String serviceId, String keyId, String serviceSecret)
 	{
-		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId)
-				.orElseThrow(TargetAuthenticationException::new);
+		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId).orElseThrow(
+				TargetAuthenticationException::new);
 		if(!secrets.matches(expected, serviceSecret))
 		{
 			throw new TargetAuthenticationException();

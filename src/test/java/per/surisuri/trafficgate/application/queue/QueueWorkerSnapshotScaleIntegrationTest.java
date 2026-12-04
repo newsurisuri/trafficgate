@@ -68,7 +68,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-14
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=", "trafficgate.worker.auto-promote=false", "trafficgate.waiting-cleanup.enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=",
+		"trafficgate.worker.auto-promote=false", "trafficgate.waiting-cleanup.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_WORKER_SNAPSHOT_SCALE", matches = "true")
 @Import(QueueWorkerSnapshotScaleIntegrationTest.CountConfig.class)
 class QueueWorkerSnapshotScaleIntegrationTest
@@ -93,8 +95,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "");
 		String redisPort = System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "");
-		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:(?!5432/)[0-9]{1,5}/[A-Za-z0-9_-]+")
-				|| !redisHost.equals("127.0.0.1") || !redisPort.matches("[0-9]{1,5}") || redisPort.equals("6379"))
+		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:(?!5432/)[0-9]{1,5}/[A-Za-z0-9_-]+") || !redisHost.equals(
+				"127.0.0.1") || !redisPort.matches("[0-9]{1,5}") || redisPort.equals("6379"))
 		{
 			throw new IllegalStateException("isolated local PostgreSQL and Redis ports required");
 		}
@@ -119,8 +121,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 		public Object intercept(Invocation invocation) throws Throwable
 		{
 			QUERIES.incrementAndGet();
-			String id = org.apache.ibatis.reflection.SystemMetaObject.forObject(invocation.getTarget())
-					.getValue("delegate.mappedStatement.id").toString();
+			String id = org.apache.ibatis.reflection.SystemMetaObject.forObject(invocation.getTarget()).getValue(
+					"delegate.mappedStatement.id").toString();
 			QUERY_IDS.computeIfAbsent(id, ignored -> new AtomicLong()).incrementAndGet();
 			return invocation.proceed();
 		}
@@ -186,21 +188,26 @@ class QueueWorkerSnapshotScaleIntegrationTest
 				for(int i = 0; i < n; i++)
 				{
 					String target = String.format(java.util.Locale.ROOT, "t%04d", i);
-					jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
+					jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant,
+								target);
 					var keys = QueueRedisKeys.of(tenant, target, 1);
-					redis.opsForHash()
-							.putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
+					redis.opsForHash().putAll(keys.metadata(),
+											  Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
 				}
-				jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=NULL WHERE tenant_id=?", tenant);
+				jdbc.update(
+						"UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=NULL WHERE tenant_id=?",
+						tenant);
 				QUERIES.set(0);
 				QUERY_IDS.clear();
 				long started = System.nanoTime();
 				worker.runTenantOnce(tenant);
 				long elapsed = (System.nanoTime() - started) / 1_000_000;
 				long count = QUERIES.get();
-				Map<String, Long> byStatement = QUERY_IDS.entrySet().stream()
-						.collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().get()));
-				Integer expired = jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp())", Integer.class, tenant);
+				Map<String, Long> byStatement = QUERY_IDS.entrySet().stream().collect(
+						java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().get()));
+				Integer expired = jdbc.queryForObject(
+						"SELECT count(*) FROM target_guard WHERE tenant_id=? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp())",
+						Integer.class, tenant);
 				int missedDue = countRemainingCandidates(tenant);
 				System.out.println("SNAPSHOT_SCALE n=" + n + " mybatis_prepares=" + count + " elapsed_ms=" + elapsed
 										   + " unhealthy_after=" + expired + " missed_due=" + missedDue
@@ -267,11 +274,16 @@ class QueueWorkerSnapshotScaleIntegrationTest
 		var worker = new QueueWorker(recovery, coordinator, admissions, "", false, 1, false);
 		try
 		{
-			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, target, foreignTenant, target);
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()+interval '5 seconds' WHERE tenant_id=?", tenant);
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", foreignTenant);
-			redis.opsForHash()
-					.putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
+			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant,
+						target, foreignTenant, target);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()+interval '5 seconds' WHERE tenant_id=?",
+					tenant);
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?",
+					foreignTenant);
+			redis.opsForHash().putAll(keys.metadata(),
+									  Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
 
 			TenantContext.set(tenant);
 			UUID first = coordinator.register(target, "visitor-first");
@@ -280,17 +292,27 @@ class QueueWorkerSnapshotScaleIntegrationTest
 			assertThat(coordinator.dispatchNext(target)).isTrue();
 			List<String> before = List.copyOf(redis.opsForZSet().range(keys.waiting(), 0, -1));
 			assertThat(before).containsExactly(first.toString(), second.toString());
-			jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", tenant, target);
+			jdbc.update(
+					"UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 
 			TenantContext.clear();
 			worker.runTenantOnce(tenant);
 
 			assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactlyElementsOf(before);
-			assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(1L);
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("RUNNING");
-			assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT health_valid_until <= clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, foreignTenant, target)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id IN (?,?)", Integer.class, tenant, foreignTenant)).isZero();
+			assertThat(
+					jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										tenant, target)).isEqualTo(1L);
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, tenant, target)).isEqualTo("RUNNING");
+			assertThat(jdbc.queryForObject(
+					"SELECT health_valid_until > clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, target)).isTrue();
+			assertThat(jdbc.queryForObject(
+					"SELECT health_valid_until <= clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, foreignTenant, target)).isTrue();
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id IN (?,?)",
+										   Integer.class, tenant, foreignTenant)).isZero();
 		}
 		finally
 		{

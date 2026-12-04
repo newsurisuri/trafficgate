@@ -46,10 +46,6 @@ import java.util.UUID;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueStatus(UUID entryId,
-						  EQueueStatus status,
-						  Long position,
-						  Long peopleAhead,
-						  Long estimatedWaitSeconds)
+public record QueueStatus(UUID entryId, EQueueStatus status, Long position, Long peopleAhead, Long estimatedWaitSeconds)
 {
 }

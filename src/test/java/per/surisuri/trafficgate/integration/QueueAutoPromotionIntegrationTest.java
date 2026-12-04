@@ -70,7 +70,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "trafficgate.worker.auto-promote=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"trafficgate.worker.auto-promote=true"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class QueueAutoPromotionIntegrationTest
 {
@@ -155,8 +157,10 @@ class QueueAutoPromotionIntegrationTest
 			coordinator.dispatchNext(target);
 		}
 		TenantContext.clear();
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=true"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run(
+				"--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"--trafficgate.worker.auto-promote=true"))
 		{
 			QueueWorker secondWorker = second.getBean(QueueWorker.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -186,11 +190,17 @@ class QueueAutoPromotionIntegrationTest
 				executor.awaitTermination(5, TimeUnit.SECONDS);
 			}
 		}
-		List<UUID> reserved = jdbc.queryForList("SELECT id FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED' ORDER BY queue_sequence", UUID.class, tenant, target);
+		List<UUID> reserved = jdbc.queryForList(
+				"SELECT id FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED' ORDER BY queue_sequence",
+				UUID.class, tenant, target);
 		assertThat(reserved).containsExactlyElementsOf(visitors.subList(0, 10));
-		jdbc.update("UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, visitors.get(0));
+		jdbc.update(
+				"UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?",
+				tenant, target, visitors.get(0));
 		worker.runTenantOnce(tenant);
-		reserved = jdbc.queryForList("SELECT id FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED' ORDER BY queue_sequence", UUID.class, tenant, target);
+		reserved = jdbc.queryForList(
+				"SELECT id FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED' ORDER BY queue_sequence",
+				UUID.class, tenant, target);
 		assertThat(reserved).containsExactlyElementsOf(visitors.subList(1, 11));
 	}
 
@@ -219,9 +229,11 @@ class QueueAutoPromotionIntegrationTest
 		worker.runTenantOnce(tenant);
 
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(secret.getBytes(StandardCharsets.UTF_8)));
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", hash);
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "shop", "key-1", hash);
 		TenantContext.set(tenant);
 		try
 		{
@@ -236,8 +248,12 @@ class QueueAutoPromotionIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'ACTIVE'", Integer.class, tenant, target)).isEqualTo(10);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)).isEqualTo(100);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'ACTIVE'",
+				Integer.class, tenant, target)).isEqualTo(10);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+				Integer.class, tenant, target)).isEqualTo(100);
 
 		TenantContext.set(tenant);
 		try
@@ -249,9 +265,15 @@ class QueueAutoPromotionIntegrationTest
 			TenantContext.clear();
 		}
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, visitors.get(10))).isEqualTo("RESERVED");
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)).isEqualTo(99);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status IN ('ACTIVE', 'RESERVED')", Integer.class, tenant, target)).isEqualTo(10);
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, visitors.get(10))).isEqualTo("RESERVED");
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+				Integer.class, tenant, target)).isEqualTo(99);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status IN ('ACTIVE', 'RESERVED')",
+				Integer.class, tenant, target)).isEqualTo(10);
 	}
 
 	/**
@@ -271,17 +293,23 @@ class QueueAutoPromotionIntegrationTest
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                       .digest(secret.getBytes(StandardCharsets.UTF_8)));
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", hash);
+		String hash = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)",
+				tenant, target, "shop", "key-1", hash);
 		TenantContext.set(tenant);
 		String code = admissions.claim(target, first, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", secret, code, "exchange-key");
 		admissions.release(target, "shop", "key-1", secret, first);
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, first)).isEqualTo("RELEASED");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenant, target, second)).isEqualTo("RESERVED");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, first)).isEqualTo("RELEASED");
+		assertThat(
+				jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?",
+									String.class, tenant, target, second)).isEqualTo("RESERVED");
 	}
 
 	/**
@@ -296,13 +324,21 @@ class QueueAutoPromotionIntegrationTest
 		coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
 		TenantContext.clear();
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+										 Long.class, tenant, target);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), first.toString());
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED'", Integer.class, tenant, target)).isZero();
-		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenant, target)).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenant, target)).isEqualTo(2);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'RESERVED'",
+				Integer.class, tenant, target)).isZero();
+		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id = ? AND target_id = ?",
+									   String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
+		assertThat(
+				jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class,
+									tenant, target)).isEqualTo(epoch);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'",
+				Integer.class, tenant, target)).isEqualTo(2);
 	}
 
 	/**
@@ -320,14 +356,20 @@ class QueueAutoPromotionIntegrationTest
 		UUID second = coordinator.register(target, "visitor-b");
 		coordinator.dispatchNext(target);
 		TenantContext.clear();
-		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+										 tenant, target);
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), second.toString());
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, first)).isEqualTo("RESERVED");
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)).isEqualTo("WAITING");
-		assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+									   tenant, target)).isEqualTo("REDIS_BLOCKED");
+		assertThat(jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+									   tenant, target)).isEqualTo(epoch);
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, first)).isEqualTo("RESERVED");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, second)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT capacity FROM target_guard WHERE tenant_id=? AND target_id=?",
+									   Integer.class, tenant, target)).isEqualTo(1);
 	}
 
 	/**
@@ -346,9 +388,11 @@ class QueueAutoPromotionIntegrationTest
 		coordinator.dispatchNext(target);
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, second)).isEqualTo("WAITING");
 		jdbc.update("UPDATE target_guard SET capacity=2 WHERE tenant_id=? AND target_id=?", tenant, target);
 		worker.runTenantOnce(tenant);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, second)).isEqualTo("RESERVED");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									   String.class, tenant, target, second)).isEqualTo("RESERVED");
 	}
 }

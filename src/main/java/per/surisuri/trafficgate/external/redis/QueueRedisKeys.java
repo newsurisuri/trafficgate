@@ -45,8 +45,7 @@ import java.util.HexFormat;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record QueueRedisKeys(String metadata,
-							 String waiting)
+public record QueueRedisKeys(String metadata, String waiting)
 {
 	/**
 	 * 대상과 epoch에 대해 같은 Redis Cluster 슬롯의 키를 생성한다.
@@ -67,8 +66,8 @@ public record QueueRedisKeys(String metadata,
 		try
 		{
 			String input = tenantId.length() + ":" + tenantId + targetId;
-			String slot = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                       .digest(input.getBytes(StandardCharsets.UTF_8)));
+			String slot = HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
 			String prefix = "trafficgate:{" + slot + "}:epoch:" + epoch + ":";
 			return new QueueRedisKeys(prefix + "metadata", prefix + "waiting");
 		}

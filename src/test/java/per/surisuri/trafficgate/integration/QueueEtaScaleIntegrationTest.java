@@ -75,7 +75,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=", "trafficgate.waiting-cleanup.enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.health-monitor.enabled=false", "trafficgate.worker.tenants=",
+		"trafficgate.waiting-cleanup.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_ETA_SCALE_TESTS", matches = "true")
 @Import(QueueEtaScaleIntegrationTest.CountConfig.class)
 class QueueEtaScaleIntegrationTest
@@ -125,8 +127,8 @@ class QueueEtaScaleIntegrationTest
 		public Object intercept(Invocation invocation) throws Throwable
 		{
 			PREPARES.incrementAndGet();
-			String statement = SystemMetaObject.forObject(invocation.getTarget())
-					.getValue("delegate.mappedStatement.id").toString();
+			String statement = SystemMetaObject.forObject(invocation.getTarget()).getValue(
+					"delegate.mappedStatement.id").toString();
 			PREPARES_BY_ID.computeIfAbsent(statement, ignored -> new AtomicLong()).incrementAndGet();
 			return invocation.proceed();
 		}
@@ -212,9 +214,14 @@ class QueueEtaScaleIntegrationTest
 			int prepares = Math.toIntExact(PREPARES.get());
 			observed.add(prepares);
 			assertThat(status.position()).isEqualTo(1L);
-			assertThat(PREPARES_BY_ID).containsKeys("per.surisuri.trafficgate.external.repository.QueueMapper.share", "per.surisuri.trafficgate.external.repository.QueueMapper.live", "per.surisuri.trafficgate.external.repository.QueueMapper.waitingAhead", "per.surisuri.trafficgate.external.repository.QueueMapper.recentPromotionAges", "per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot", "per.surisuri.trafficgate.external.repository.QueueMapper.healthy");
+			assertThat(PREPARES_BY_ID).containsKeys("per.surisuri.trafficgate.external.repository.QueueMapper.share",
+													"per.surisuri.trafficgate.external.repository.QueueMapper.live",
+													"per.surisuri.trafficgate.external.repository.QueueMapper.waitingAhead",
+													"per.surisuri.trafficgate.external.repository.QueueMapper.recentPromotionAges",
+													"per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot",
+													"per.surisuri.trafficgate.external.repository.QueueMapper.healthy");
 			assertThat(PREPARES_BY_ID.get("per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot")
-					           .get()).isEqualTo(1);
+							   .get()).isEqualTo(1);
 			System.out.println(
 					"ETA_SCALE waiters=" + count + " prepares=" + prepares + " statements=" + PREPARES_BY_ID.entrySet()
 							.stream()
@@ -258,7 +265,9 @@ class QueueEtaScaleIntegrationTest
 		addRateEvidence(false);
 		setOccupied("ACTIVE", null);
 		assertThat(coordinator.status(target, "visitor-1").orElseThrow().estimatedWaitSeconds()).isNull();
-		jdbc.update("UPDATE queue_entry SET active_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", tenant, target);
+		jdbc.update(
+				"UPDATE queue_entry SET active_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=? AND status='ACTIVE'",
+				tenant, target);
 		assertThat(coordinator.status(target, "visitor-1").orElseThrow().estimatedWaitSeconds()).isNull();
 	}
 
@@ -290,13 +299,16 @@ class QueueEtaScaleIntegrationTest
 		TenantContext.set(tenant);
 		jdbc.update(
 				"INSERT INTO target_guard(tenant_id,target_id,capacity,next_queue_sequence,clock_checked_at,health_valid_until) "
-						+ "VALUES(?,?,?, ?,clock_timestamp(),clock_timestamp()+interval '10 minutes')", tenant, target, capacity, waitingCount);
+						+ "VALUES(?,?,?, ?,clock_timestamp(),clock_timestamp()+interval '10 minutes')", tenant, target,
+				capacity, waitingCount);
 		redis.opsForHash().putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
 		for(int i = 1; i <= waitingCount; i++)
 		{
 			UUID id = UUID.randomUUID();
 			String visitor = "visitor-" + i;
-			jdbc.update("INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES(?,?,?,?,'WAITING',?,1)", id, tenant, target, visitor, i);
+			jdbc.update(
+					"INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) VALUES(?,?,?,?,'WAITING',?,1)",
+					id, tenant, target, visitor, i);
 			redis.opsForZSet().add(keys.waiting(), id.toString(), i);
 		}
 	}
@@ -313,8 +325,8 @@ class QueueEtaScaleIntegrationTest
 		{
 			jdbc.update(
 					"INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,reserved_at) "
-							+ "VALUES(?,?,?,?,'RELEASED',?,1,?)", UUID.randomUUID(), tenant, target,
-					"rate-" + age, 10_000L + age, java.sql.Timestamp.from(now.minusSeconds(stale ? 3600 : age)));
+							+ "VALUES(?,?,?,?,'RELEASED',?,1,?)", UUID.randomUUID(), tenant, target, "rate-" + age,
+					10_000L + age, java.sql.Timestamp.from(now.minusSeconds(stale ? 3600 : age)));
 		}
 	}
 
@@ -328,7 +340,7 @@ class QueueEtaScaleIntegrationTest
 	{
 		jdbc.update(
 				"INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) "
-						+ "VALUES(?,?,?,?,?,9000,1,?)", UUID.randomUUID(), tenant, target,
-				"occupied-" + status, status, until == null ? null : java.sql.Timestamp.from(until));
+						+ "VALUES(?,?,?,?,?,9000,1,?)", UUID.randomUUID(), tenant, target, "occupied-" + status, status,
+				until == null ? null : java.sql.Timestamp.from(until));
 	}
 }

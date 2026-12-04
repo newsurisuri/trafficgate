@@ -58,6 +58,8 @@ public interface LocalAdminGateInventoryApi
 	 * @return 현재 테넌트의 예상 슬롯과 보고 비교 결과
 	 */
 	@Operation(summary = "예상 Gate와 보고 비교", description = "설정된 예상 슬롯과 현재 테넌트의 Gate 자체 보고를 비교합니다.")
-	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"configured\":false,\"slots\":[],\"unexpectedRecentReports\":null,\"source\":\"NONE\",\"configVersion\":0},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"configured\":false,\"slots\":[],\"unexpectedRecentReports\":null,\"source\":\"NONE\",\"configVersion\":0},\"message\":null,\"details\":null,\"total\":null}"))),
+			@ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	ApiResult<GateInventoryService.View> compare();
 }

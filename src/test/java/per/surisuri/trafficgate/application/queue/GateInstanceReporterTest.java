@@ -155,8 +155,8 @@ class GateInstanceReporterTest
 			reporter.reportOnce();
 			var capture = ArgumentCaptor.forClass(GateInstanceReport.class);
 			verify(port, times(2)).publish(eq("tenant-a"), capture.capture());
-			assertThat(capture.getAllValues().get(0).instanceId()).isEqualTo(capture.getAllValues().get(1)
-					                                                                 .instanceId());
+			assertThat(capture.getAllValues().get(0).instanceId()).isEqualTo(
+					capture.getAllValues().get(1).instanceId());
 			assertThat(capture.getValue().preserveEnabled()).isTrue();
 			assertThat(capture.getValue().workerConfigured()).isTrue();
 			assertThat(capture.getValue().workerStartedAt()).isEqualTo(start);
@@ -176,8 +176,13 @@ class GateInstanceReporterTest
 	@Test
 	void enabledReporterRequiresExplicitValidTenant()
 	{
-		assertThatThrownBy(() -> new GateInstanceReporter(mock(GateInstanceReportPort.class), mock(QueueWorker.class), true, "", false, "", false)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new GateInstanceReporter(mock(GateInstanceReportPort.class), mock(QueueWorker.class), true, "tenant-a", false, "not valid", false)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> new GateInstanceReporter(mock(GateInstanceReportPort.class), mock(QueueWorker.class), true, "",
+											   false, "", false)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> new GateInstanceReporter(mock(GateInstanceReportPort.class), mock(QueueWorker.class), true,
+											   "tenant-a", false, "not valid", false)).isInstanceOf(
+				IllegalArgumentException.class);
 	}
 
 	/**

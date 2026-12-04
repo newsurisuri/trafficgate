@@ -126,7 +126,9 @@ public class RedisQueueProjection implements QueueProjectionPort
 		};
 		try
 		{
-			Boolean result = redis.execute((RedisCallback<Boolean>) connection -> verifyPages(connection, keys, epoch, appliedSequence, databasePage));
+			Boolean result = redis.execute(
+					(RedisCallback<Boolean>) connection -> verifyPages(connection, keys, epoch, appliedSequence,
+																	   databasePage));
 			if(result == null)
 			{
 				throw new QueueProjectionUnavailableException();
@@ -163,7 +165,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 		{
 			setClientName(connection, token);
 			connection.watch(metadata, waiting);
-			long expected = proofScript(connection, PROOF_COUNT, metadata, waiting, List.of(Long.toString(epoch), Long.toString(sequence)));
+			long expected = proofScript(connection, PROOF_COUNT, metadata, waiting,
+										List.of(Long.toString(epoch), Long.toString(sequence)));
 			if(expected < 0)
 			{
 				throw new QueueProjectionInconsistentException();
@@ -402,7 +405,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 		String result;
 		try
 		{
-			result = redis.execute(HEAD, List.of(keys.metadata(), keys.waiting()), Long.toString(epoch), Long.toString(appliedSequence));
+			result = redis.execute(HEAD, List.of(keys.metadata(), keys.waiting()), Long.toString(epoch),
+								   Long.toString(appliedSequence));
 		}
 		catch(DataAccessException exception)
 		{
@@ -444,7 +448,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 		Long result;
 		try
 		{
-			result = redis.execute(COUNT_MATCH, List.of(keys.metadata(), keys.waiting()), Long.toString(epoch), Long.toString(appliedSequence), Long.toString(expectedCount));
+			result = redis.execute(COUNT_MATCH, List.of(keys.metadata(), keys.waiting()), Long.toString(epoch),
+								   Long.toString(appliedSequence), Long.toString(expectedCount));
 		}
 		catch(DataAccessException exception)
 		{
@@ -471,8 +476,10 @@ public class RedisQueueProjection implements QueueProjectionPort
 		String result;
 		try
 		{
-			result = redis.execute(APPLY, List.of(keys.metadata(), keys.waiting()), Long.toString(operation.epoch()), Long.toString(operation.operationSequence()), operation.id(), operation.digest(), operation.operation()
-					.name(), operation.entryId(), Long.toString(operation.queueSequence()));
+			result = redis.execute(APPLY, List.of(keys.metadata(), keys.waiting()), Long.toString(operation.epoch()),
+								   Long.toString(operation.operationSequence()), operation.id(), operation.digest(),
+								   operation.operation().name(), operation.entryId(),
+								   Long.toString(operation.queueSequence()));
 		}
 		catch(DataAccessException exception)
 		{

@@ -70,8 +70,8 @@ class WaitingIngressGuardTest
 	 */
 	private static String hash(String token) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                .digest(token.getBytes(StandardCharsets.US_ASCII)));
+		return HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII)));
 	}
 
 	/**
@@ -109,8 +109,8 @@ class WaitingIngressGuardTest
 	void rejectsBadTokensWithoutNormalizingOrAcceptingCommaJoinedValues() throws Exception
 	{
 		var guard = new WaitingIngressGuard(true, hash(TOKEN), true, "");
-		for(String token : new String[]{"",
-				TOKEN + " ", TOKEN + "," + TOKEN, "B".repeat(43), "A".repeat(42), "A".repeat(44), "é".repeat(43)})
+		for(String token : new String[]{"", TOKEN + " ", TOKEN + "," + TOKEN, "B".repeat(43), "A".repeat(42),
+										"A".repeat(44), "é".repeat(43)})
 		{
 			var request = new MockHttpServletRequest();
 			request.addHeader(WaitingIngressGuard.HEADER, token);
@@ -126,10 +126,12 @@ class WaitingIngressGuardTest
 	@Test
 	void enabledGuardRequiresTrackingAndAWellFormedDigest() throws Exception
 	{
-		assertThatThrownBy(() -> new WaitingIngressGuard(true, hash(TOKEN), false, "")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new WaitingIngressGuard(true, hash(TOKEN), false, "")).isInstanceOf(
+				IllegalArgumentException.class);
 		for(String invalid : new String[]{"", "G".repeat(64), "a".repeat(63), "a".repeat(65), "A".repeat(64)})
 		{
-			assertThatThrownBy(() -> new WaitingIngressGuard(true, invalid, true, "")).isInstanceOf(IllegalArgumentException.class);
+			assertThatThrownBy(() -> new WaitingIngressGuard(true, invalid, true, "")).isInstanceOf(
+					IllegalArgumentException.class);
 		}
 	}
 
@@ -165,7 +167,8 @@ class WaitingIngressGuardTest
 	{
 		for(String invalid : new String[]{"G".repeat(64), "a".repeat(63), "a".repeat(65), "A".repeat(64), hash(TOKEN)})
 		{
-			assertThatThrownBy(() -> new WaitingIngressGuard(true, hash(TOKEN), true, invalid)).isInstanceOf(IllegalArgumentException.class);
+			assertThatThrownBy(() -> new WaitingIngressGuard(true, hash(TOKEN), true, invalid)).isInstanceOf(
+					IllegalArgumentException.class);
 		}
 	}
 }

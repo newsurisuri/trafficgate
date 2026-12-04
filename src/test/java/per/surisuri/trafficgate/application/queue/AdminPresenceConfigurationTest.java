@@ -61,7 +61,9 @@ class AdminPresenceConfigurationTest
 	{
 		var targets = mock(AdminTargetPort.class);
 		var guards = mock(TargetGuardRepository.class);
-		var service = new AdminTargetService(targets, guards, mock(AdmissionSecretPort.class), mock(GateRouteIssuer.class), mock(PresenceCredentialPort.class), "https://gate.example", false);
+		var service = new AdminTargetService(targets, guards, mock(AdmissionSecretPort.class),
+											 mock(GateRouteIssuer.class), mock(PresenceCredentialPort.class),
+											 "https://gate.example", false);
 		var settings = new AdminTargetService.Settings(10, null, false, 1800, "https://shop.example/landing", true, 30);
 		assertThatThrownBy(() -> service.create("shop", "service", settings)).isInstanceOf(IllegalStateException.class);
 		verifyNoInteractions(targets, guards);

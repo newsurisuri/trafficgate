@@ -118,8 +118,7 @@ public class PublicRateLimiter
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record Decision(boolean allowed,
-						   long retryAfterSeconds)
+	public record Decision(boolean allowed, long retryAfterSeconds)
 	{
 	}
 
@@ -135,9 +134,8 @@ public class PublicRateLimiter
 	{
 		String tag = digest(tenant);
 		String prefix = "trafficgate:rate:{" + tag + "}:";
-		Long retryMillis = redis.execute(LIMIT, List.of(
-				prefix + "tenant", prefix + "client:"
-						+ digest(remoteAddress)), Integer.toString(tenantLimit), Integer.toString(clientLimit));
+		Long retryMillis = redis.execute(LIMIT, List.of(prefix + "tenant", prefix + "client:" + digest(remoteAddress)),
+										 Integer.toString(tenantLimit), Integer.toString(clientLimit));
 		if(retryMillis == null || retryMillis < 0)
 		{
 			throw new IllegalStateException("rate limit unavailable");
@@ -156,8 +154,8 @@ public class PublicRateLimiter
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(NoSuchAlgorithmException exception)
 		{

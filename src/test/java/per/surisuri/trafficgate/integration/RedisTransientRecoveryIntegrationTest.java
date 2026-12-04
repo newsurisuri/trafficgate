@@ -79,7 +79,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-08
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {"trafficgate.worker.preserve-on-redis-unavailable=${TRAFFICGATE_PRESERVE_ON_REDIS_UNAVAILABLE:false}", "trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=600", "trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+		"trafficgate.worker.preserve-on-redis-unavailable=${TRAFFICGATE_PRESERVE_ON_REDIS_UNAVAILABLE:false}",
+		"trafficgate.worker.auto-promote=false", "trafficgate.worker.health-validity-seconds=600",
+		"trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
 @EnabledIfEnvironmentVariable(named = "TRAFFICGATE_INTEGRATION_TESTS", matches = "true")
 class RedisTransientRecoveryIntegrationTest
 {
@@ -207,7 +210,12 @@ class RedisTransientRecoveryIntegrationTest
 			Boolean matches = transactions.execute(status ->
 												   {
 													   var guard = statePort.lock(tenant, target).orElseThrow();
-													   return projectionPort.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(), after -> statePort.waitingPage(tenant, target, guard.epoch(), after, 512));
+													   return projectionPort.matchesPaged(tenant, target, guard.epoch(),
+																						  guard.appliedSequence(),
+																						  after -> statePort.waitingPage(
+																								  tenant, target,
+																								  guard.epoch(), after,
+																								  512));
 												   });
 			assertThat(matches).isTrue();
 		}
@@ -227,7 +235,8 @@ class RedisTransientRecoveryIntegrationTest
 	@EnabledIfEnvironmentVariable(named = "TRAFFICGATE_REDIS_SENTINEL_TESTS", matches = "true")
 	void sentinelFailoverReconnectsAndPreservesQueueProjection() throws InterruptedException, java.io.IOException
 	{
-		assertThat(redisConnectionFactory).isInstanceOf(org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory.class);
+		assertThat(redisConnectionFactory).isInstanceOf(
+				org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory.class);
 		var factory = (org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory) redisConnectionFactory;
 		assertThat(factory.isRedisSentinelAware()).isTrue();
 		TenantContext.set(tenant);
@@ -252,15 +261,22 @@ class RedisTransientRecoveryIntegrationTest
 			Boolean matches = transactions.execute(status ->
 												   {
 													   var guard = statePort.lock(tenant, target).orElseThrow();
-													   return projectionPort.matchesPaged(tenant, target, guard.epoch(), guard.appliedSequence(), cursor -> statePort.waitingPage(tenant, target, guard.epoch(), cursor, 512));
+													   return projectionPort.matchesPaged(tenant, target, guard.epoch(),
+																						  guard.appliedSequence(),
+																						  cursor -> statePort.waitingPage(
+																								  tenant, target,
+																								  guard.epoch(), cursor,
+																								  512));
 												   });
 			assertThat(matches).isTrue();
 			Boolean preserved = transactions.execute(status ->
 													 {
 														 var guard = statePort.lock(tenant, target).orElseThrow();
-														 return statePort.findLive(tenant, target, "sentinel-failover-probe", guard.epoch())
-						                                         .filter(item -> item.id().equals(entry.toString()))
-						                                         .isPresent();
+														 return statePort.findLive(tenant, target,
+																				   "sentinel-failover-probe",
+																				   guard.epoch()).filter(
+																		 item -> item.id().equals(entry.toString()))
+																 .isPresent();
 													 });
 			assertThat(preserved).isTrue();
 		}
@@ -333,10 +349,16 @@ class RedisTransientRecoveryIntegrationTest
 	@Test
 	void correctedClockStillRejectsFutureBlockedAt()
 	{
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
-		jdbc.update("UPDATE target_guard SET clock_blocked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?", tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_blocked_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -357,8 +379,11 @@ class RedisTransientRecoveryIntegrationTest
 	{
 		long epoch = epoch();
 		String recoveryId = UUID.randomUUID().toString();
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant, target);
-		jdbc.update("UPDATE target_guard SET state='RECOVERING',recovery_id=CAST(? AS uuid),initialization_started=true WHERE tenant_id=? AND target_id=?", recoveryId, tenant, target);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant,
+					target);
+		jdbc.update(
+				"UPDATE target_guard SET state='RECOVERING',recovery_id=CAST(? AS uuid),initialization_started=true WHERE tenant_id=? AND target_id=?",
+				recoveryId, tenant, target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -367,8 +392,12 @@ class RedisTransientRecoveryIntegrationTest
 			assertThat(snapshot.epoch()).isEqualTo(epoch);
 			assertThat(snapshot.recoveryId()).isEqualTo(recoveryId);
 			assertThat(snapshot.initializationStarted()).isTrue();
-			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
-			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+			assertThat(jdbc.queryForObject(
+					"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, target)).isTrue();
+			jdbc.update(
+					"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+					tenant, target);
 			assertThat(recovery.checkClockSnapshot(target, true)).isEmpty();
 			assertThat(state()).isEqualTo("TIME_BLOCKED");
 		}
@@ -386,11 +415,13 @@ class RedisTransientRecoveryIntegrationTest
 	@Test
 	void clockSnapshotSkipsLockedTarget() throws Exception
 	{
-		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update("UPDATE target_guard SET recovery_requires_recheck=false WHERE tenant_id=? AND target_id=?", tenant,
+					target);
 		try(var connection = dataSource.getConnection())
 		{
 			connection.setAutoCommit(false);
-			try(var statement = connection.prepareStatement("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
+			try(var statement = connection.prepareStatement(
+					"SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE"))
 			{
 				statement.setString(1, tenant);
 				statement.setString(2, target);
@@ -407,7 +438,9 @@ class RedisTransientRecoveryIntegrationTest
 				connection.rollback();
 			}
 		}
-		assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isFalse();
+		assertThat(jdbc.queryForObject(
+				"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class,
+				tenant, target)).isFalse();
 	}
 
 	/**
@@ -417,12 +450,19 @@ class RedisTransientRecoveryIntegrationTest
 	void clockResumeDoesNotExtendActiveDeadline()
 	{
 		UUID active = UUID.randomUUID();
-		jdbc.update("INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'active','ACTIVE',1,?,clock_timestamp()+interval '60 seconds')", active, tenant, target, epoch());
+		jdbc.update(
+				"INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch,active_until) VALUES (?,?,?,'active','ACTIVE',1,?,clock_timestamp()+interval '60 seconds')",
+				active, tenant, target, epoch());
 		jdbc.update("UPDATE target_guard SET next_queue_sequence=1 WHERE tenant_id=? AND target_id=?", tenant, target);
-		var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE id=?", java.sql.Timestamp.class, active);
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE id=?", java.sql.Timestamp.class,
+										   active);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -432,7 +472,8 @@ class RedisTransientRecoveryIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE id=?", java.sql.Timestamp.class, active)).isEqualTo(deadline);
+		assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE id=?", java.sql.Timestamp.class,
+									   active)).isEqualTo(deadline);
 	}
 
 	/**
@@ -450,9 +491,14 @@ class RedisTransientRecoveryIntegrationTest
 			redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), ids.get(1));
 			transactions.executeWithoutResult(status ->
 											  {
-												  jdbc.update("UPDATE target_guard SET recovery_requires_recheck=true WHERE tenant_id=? AND target_id=?", tenant, target);
-												  jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, ?)", String.class, tenant, UUID.randomUUID());
-												  int changed = jdbc.update("UPDATE target_guard SET state='RUNNING', health_valid_until=clock_timestamp()+interval '120 seconds' WHERE tenant_id=? AND target_id=? AND state='REDIS_BLOCKED' AND epoch=? AND applied_sequence=next_operation_sequence", tenant, target, epoch);
+												  jdbc.update(
+														  "UPDATE target_guard SET recovery_requires_recheck=true WHERE tenant_id=? AND target_id=?",
+														  tenant, target);
+												  jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, ?)",
+																	  String.class, tenant, UUID.randomUUID());
+												  int changed = jdbc.update(
+														  "UPDATE target_guard SET state='RUNNING', health_valid_until=clock_timestamp()+interval '120 seconds' WHERE tenant_id=? AND target_id=? AND state='REDIS_BLOCKED' AND epoch=? AND applied_sequence=next_operation_sequence",
+														  tenant, target, epoch);
 												  assertThat(changed).isEqualTo(1);
 												  assertThat(state()).isEqualTo("RUNNING");
 												  status.setRollbackOnly();
@@ -485,9 +531,11 @@ class RedisTransientRecoveryIntegrationTest
 			assertThat(recovery.reconcileRedisBlock(target, epoch)).isTrue();
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, target)).isEqualTo(1001);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0,
+												-1)).containsExactlyElementsOf(ids);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'",
+					Integer.class, tenant, target)).isEqualTo(1001);
 		}
 		finally
 		{
@@ -510,7 +558,9 @@ class RedisTransientRecoveryIntegrationTest
 			redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, epoch).waiting(), ids.get(1000));
 			assertThat(recovery.reconcileRedisBlock(target, epoch)).isTrue();
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", Integer.class, tenant, target)).isEqualTo(1001);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'",
+					Integer.class, tenant, target)).isEqualTo(1001);
 		}
 		finally
 		{
@@ -541,7 +591,9 @@ class RedisTransientRecoveryIntegrationTest
 			defaultWorker.runTenantOnce(tenant);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", Integer.class, tenant, target)).isEqualTo(2);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'",
+					Integer.class, tenant, target)).isEqualTo(2);
 
 			defaultWorker.runTenantOnce(tenant);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
@@ -574,10 +626,13 @@ class RedisTransientRecoveryIntegrationTest
 			redis.opsForZSet().remove(key, ids.get(750));
 			redis.opsForZSet().add(key, UUID.randomUUID().toString(), 751);
 
-			assertThat(recovery.refreshHealth(target, false)).isEqualTo(per.surisuri.trafficgate.application.queue.EQueueHealthRefresh.NOT_REFRESHED);
+			assertThat(recovery.refreshHealth(target, false)).isEqualTo(
+					per.surisuri.trafficgate.application.queue.EQueueHealthRefresh.NOT_REFRESHED);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", Integer.class, tenant, target)).isEqualTo(1001);
+			assertThat(jdbc.queryForObject(
+					"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'",
+					Integer.class, tenant, target)).isEqualTo(1001);
 		}
 		finally
 		{
@@ -602,10 +657,12 @@ class RedisTransientRecoveryIntegrationTest
 			String key = QueueRedisKeys.of(tenant, target, epoch).waiting();
 			redis.opsForZSet().add(key, second.toString(), 200);
 
-			assertThat(recovery.refreshHealth(target, false)).isEqualTo(per.surisuri.trafficgate.application.queue.EQueueHealthRefresh.NOT_REFRESHED);
+			assertThat(recovery.refreshHealth(target, false)).isEqualTo(
+					per.surisuri.trafficgate.application.queue.EQueueHealthRefresh.NOT_REFRESHED);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'", Integer.class, first, second)).isEqualTo(2);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'",
+										   Integer.class, first, second)).isEqualTo(2);
 		}
 		finally
 		{
@@ -629,17 +686,32 @@ class RedisTransientRecoveryIntegrationTest
 			Boolean matched = transactions.execute(status ->
 												   {
 													   var guard = statePort.lock(tenant, target).orElseThrow();
-													   return projectionPort.matchesPaged(tenant, target, epoch, guard.appliedSequence(), after ->
-													   {
-														   if(after > 0 && mutated.compareAndSet(false, true))
-														   {
-															   String key = QueueRedisKeys.of(tenant, target, epoch)
-								                                       .waiting();
-															   redis.opsForZSet().add(key, ids.get(0), 9999);
-															   redis.opsForZSet().add(key, ids.get(0), 1);
-														   }
-														   return statePort.waitingPage(tenant, target, epoch, after, 512);
-													   });
+													   return projectionPort.matchesPaged(tenant, target, epoch,
+																						  guard.appliedSequence(),
+																						  after ->
+																						  {
+																							  if(after > 0
+																									  && mutated.compareAndSet(
+																									  false, true))
+																							  {
+																								  String key = QueueRedisKeys.of(
+																												  tenant,
+																												  target, epoch)
+																										  .waiting();
+																								  redis.opsForZSet()
+																										  .add(key,
+																											   ids.get(0),
+																											   9999);
+																								  redis.opsForZSet()
+																										  .add(key,
+																											   ids.get(0),
+																											   1);
+																							  }
+																							  return statePort.waitingPage(
+																									  tenant, target,
+																									  epoch, after,
+																									  512);
+																						  });
 												   });
 			assertThat(mutated.get()).isTrue();
 			assertThat(matched).isFalse();
@@ -671,28 +743,47 @@ class RedisTransientRecoveryIntegrationTest
 				Boolean matched = transactions.execute(status ->
 													   {
 														   var guard = statePort.lock(tenant, target).orElseThrow();
-														   return projectionPort.matchesPaged(tenant, target, epoch, guard.appliedSequence(), after ->
-														   {
-															   if(after > 0 && killed.compareAndSet(false, true))
-															   {
-																   redis.execute((org.springframework.data.redis.core.RedisCallback<Void>) connection ->
-																   {
-																	   var client = connection.serverCommands()
-										                                       .getClientList().stream()
-										                                       .filter(item -> item.getName() != null
-																					   && item.getName()
-												                                       .startsWith("trafficgate-proof-"))
-										                                       .findFirst().orElseThrow();
-																	   String address = client.getAddressPort();
-																	   int split = address.lastIndexOf(':');
-																	   connection.serverCommands()
-										                                       .killClient(address.substring(0, split), Integer.parseInt(address.substring(
-																					   split + 1)));
-																	   return null;
-																   });
-															   }
-															   return statePort.waitingPage(tenant, target, epoch, after, 512);
-														   });
+														   return projectionPort.matchesPaged(tenant, target, epoch,
+																							  guard.appliedSequence(),
+																							  after ->
+																							  {
+																								  if(after > 0
+																										  && killed.compareAndSet(
+																										  false, true))
+																								  {
+																									  redis.execute(
+																											  (org.springframework.data.redis.core.RedisCallback<Void>) connection ->
+																											  {
+																												  var client = connection.serverCommands()
+																														  .getClientList()
+																														  .stream()
+																														  .filter(item -> item.getName()
+																																  != null
+																																  && item.getName()
+																																  .startsWith(
+																																		  "trafficgate-proof-"))
+																														  .findFirst()
+																														  .orElseThrow();
+																												  String address = client.getAddressPort();
+																												  int split = address.lastIndexOf(
+																														  ':');
+																												  connection.serverCommands()
+																														  .killClient(
+																																  address.substring(
+																																		  0,
+																																		  split),
+																																  Integer.parseInt(
+																																		  address.substring(
+																																				  split
+																																						  + 1)));
+																												  return null;
+																											  });
+																								  }
+																								  return statePort.waitingPage(
+																										  tenant,
+																										  target, epoch,
+																										  after, 512);
+																							  });
 													   });
 				assertThat(matched).isFalse();
 			}
@@ -725,10 +816,12 @@ class RedisTransientRecoveryIntegrationTest
 			assertThatThrownBy(() -> transactions.execute(status ->
 														  {
 															  var guard = statePort.lock(tenant, target).orElseThrow();
-															  return projectionPort.matchesPaged(tenant, target, epoch, guard.appliedSequence(), after ->
-															  {
-																  throw failure;
-															  });
+															  return projectionPort.matchesPaged(tenant, target, epoch,
+																								 guard.appliedSequence(),
+																								 after ->
+																								 {
+																									 throw failure;
+																								 });
 														  })).isSameAs(failure);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		}
@@ -754,8 +847,8 @@ class RedisTransientRecoveryIntegrationTest
 			assertThat(recovery.reconcileRedisBlock(target, epoch)).isTrue();
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0,
+												-1)).containsExactlyElementsOf(ids);
 		}
 		finally
 		{
@@ -772,17 +865,21 @@ class RedisTransientRecoveryIntegrationTest
 	{
 		var ids = populateWaiting(count);
 		long epoch = epoch();
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
 			clockSafety.resume(target, incident);
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0,
+												-1)).containsExactlyElementsOf(ids);
 		}
 		finally
 		{
@@ -799,9 +896,14 @@ class RedisTransientRecoveryIntegrationTest
 	private List<String> populateWaiting(int count)
 	{
 		long epoch = epoch();
-		jdbc.update("INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) SELECT gen_random_uuid(),?,?, 'visitor-' || n, 'WAITING',n,? FROM generate_series(1,?) n", tenant, target, epoch, count);
-		jdbc.update("UPDATE target_guard SET next_queue_sequence=? WHERE tenant_id=? AND target_id=?", count, tenant, target);
-		var ids = jdbc.queryForList("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? ORDER BY queue_sequence", String.class, tenant, target);
+		jdbc.update(
+				"INSERT INTO queue_entry(id,tenant_id,target_id,visitor_id,status,queue_sequence,epoch) SELECT gen_random_uuid(),?,?, 'visitor-' || n, 'WAITING',n,? FROM generate_series(1,?) n",
+				tenant, target, epoch, count);
+		jdbc.update("UPDATE target_guard SET next_queue_sequence=? WHERE tenant_id=? AND target_id=?", count, tenant,
+					target);
+		var ids = jdbc.queryForList(
+				"SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? ORDER BY queue_sequence",
+				String.class, tenant, target);
 		var tuples = new java.util.HashSet<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>>();
 		for(int i = 0; i < ids.size(); i++)
 		{
@@ -823,9 +925,13 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		UUID second = queue.register(target, "second");
 		TenantContext.clear();
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -837,8 +943,9 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet()
+						   .range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(
+				first.toString(), second.toString());
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		try
@@ -865,9 +972,13 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		TenantContext.clear();
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), second.toString());
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -878,8 +989,9 @@ class RedisTransientRecoveryIntegrationTest
 			TenantContext.clear();
 		}
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet()
+						   .range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(
+				first.toString());
 	}
 
 	/**
@@ -900,7 +1012,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'", Integer.class, first, second)).isEqualTo(2);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'",
+									   Integer.class, first, second)).isEqualTo(2);
 	}
 
 	/**
@@ -921,7 +1034,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'", Integer.class, first, second)).isEqualTo(2);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'",
+									   Integer.class, first, second)).isEqualTo(2);
 	}
 
 	/**
@@ -936,9 +1050,13 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		UUID second = queue.register(target, "second");
 		TenantContext.clear();
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -950,7 +1068,8 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?",
+									   Integer.class, tenant, target)).isEqualTo(1);
 	}
 
 	/**
@@ -968,15 +1087,20 @@ class RedisTransientRecoveryIntegrationTest
 		UUID third = queue.register(target, "third");
 		TenantContext.clear();
 		redis.opsForZSet().remove(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), second.toString());
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '130 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
 			for(int i = 0; i < 2; i++)
 			{
-				assertThatThrownBy(() -> clockSafety.resume(target, incident)).isInstanceOf(AdminRequestException.class);
+				assertThatThrownBy(() -> clockSafety.resume(target, incident)).isInstanceOf(
+						AdminRequestException.class);
 			}
 		}
 		finally
@@ -985,10 +1109,15 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString(), third.toString());
-		assertThat(jdbc.queryForObject("SELECT next_operation_sequence-applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, target)).isEqualTo(3);
+		assertThat(redis.opsForZSet()
+						   .range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(
+				first.toString(), third.toString());
+		assertThat(jdbc.queryForObject(
+				"SELECT next_operation_sequence-applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Long.class, tenant, target)).isZero();
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'",
+				Integer.class, tenant, target)).isEqualTo(3);
 	}
 
 	/**
@@ -1018,9 +1147,11 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", Integer.class, tenant, target)).isEqualTo(2);
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(
+				first.toString(), second.toString());
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'",
+				Integer.class, tenant, target)).isEqualTo(2);
 		TenantContext.set(tenant);
 		assertThat(queue.promoteNext(target)).contains(first);
 		TenantContext.clear();
@@ -1033,25 +1164,32 @@ class RedisTransientRecoveryIntegrationTest
 	void preserveFalseWorkerCannotResetProtectedTargetAndKeepsItsQueue()
 	{
 		long epoch = epoch();
-		assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
+		assertThat(jdbc.queryForObject(
+				"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class,
+				tenant, target)).isTrue();
 		TenantContext.set(tenant);
 		UUID first = queue.register(target, "first");
 		queue.dispatchNext(target);
 		TenantContext.clear();
-		assertThatThrownBy(() -> jdbc.update("UPDATE target_guard SET state='RECOVERING',epoch=epoch+1 WHERE tenant_id=? AND target_id=?", tenant, target)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-		try(ConfigurableApplicationContext legacy = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=false", "--trafficgate.worker.auto-promote=false"))
+		assertThatThrownBy(() -> jdbc.update(
+				"UPDATE target_guard SET state='RECOVERING',epoch=epoch+1 WHERE tenant_id=? AND target_id=?", tenant,
+				target)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+		try(ConfigurableApplicationContext legacy = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run("--spring.data.redis.port=1",
+											 "--trafficgate.worker.preserve-on-redis-unavailable=false",
+											 "--trafficgate.worker.auto-promote=false"))
 		{
 			legacy.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo(
+				"WAITING");
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(
+				first.toString());
 	}
 
 	/**
@@ -1069,8 +1207,11 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo("WAITING");
-		assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo(
+				"WAITING");
+		assertThat(jdbc.queryForObject(
+				"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class,
+				tenant, target)).isTrue();
 	}
 
 	/**
@@ -1081,8 +1222,8 @@ class RedisTransientRecoveryIntegrationTest
 	{
 		try
 		{
-			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, tenant, UUID.randomUUID()
-					.toString())).isEqualTo("ACTIVATED");
+			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class,
+										   tenant, UUID.randomUUID().toString())).isEqualTo("ACTIVATED");
 			long before = epoch();
 			TenantContext.set(tenant);
 			UUID entry = queue.register(target, "confirmed-loss");
@@ -1092,7 +1233,8 @@ class RedisTransientRecoveryIntegrationTest
 			worker.runTenantOnce(tenant);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
 			assertThat(epoch()).isEqualTo(before);
-			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, entry)).isEqualTo("WAITING");
+			assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, entry)).isEqualTo(
+					"WAITING");
 		}
 		finally
 		{
@@ -1119,30 +1261,40 @@ class RedisTransientRecoveryIntegrationTest
 		{
 			var locked = executor.submit(() -> transactions.executeWithoutResult(status ->
 																				 {
-																					 jdbc.queryForObject("SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE", String.class, tenant, otherTarget);
+																					 jdbc.queryForObject(
+																							 "SELECT target_id FROM target_guard WHERE tenant_id=? AND target_id=? FOR UPDATE",
+																							 String.class, tenant,
+																							 otherTarget);
 																					 entered.countDown();
 																					 try
 																					 {
-																						 if(!release.await(5, TimeUnit.SECONDS))
+																						 if(!release.await(5,
+																										   TimeUnit.SECONDS))
 																						 {
-																							 throw new IllegalStateException("lock test timed out");
+																							 throw new IllegalStateException(
+																									 "lock test timed out");
 																						 }
 																					 }
 																					 catch(InterruptedException exception)
 																					 {
 																						 Thread.currentThread()
-							                                                                     .interrupt();
-																						 throw new IllegalStateException(exception);
+																								 .interrupt();
+																						 throw new IllegalStateException(
+																								 exception);
 																					 }
 																				 }));
 			assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 			TenantContext.set(tenant);
 			assertThat(recovery.checkClockAndProtectRecovery(otherTarget)).isFalse();
-			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, otherTarget)).isFalse();
+			assertThat(jdbc.queryForObject(
+					"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, otherTarget)).isFalse();
 			release.countDown();
 			locked.get(5, TimeUnit.SECONDS);
 			assertThat(recovery.checkClockAndProtectRecovery(otherTarget)).isTrue();
-			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, otherTarget)).isTrue();
+			assertThat(jdbc.queryForObject(
+					"SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?",
+					Boolean.class, tenant, otherTarget)).isTrue();
 		}
 		finally
 		{
@@ -1171,7 +1323,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo(
+				"WAITING");
 	}
 
 	/**
@@ -1209,7 +1362,8 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo("WAITING");
+		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE id=?", String.class, first)).isEqualTo(
+				"WAITING");
 		TenantContext.clear();
 	}
 
@@ -1231,8 +1385,10 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'", Integer.class, first, second)).isEqualTo(2);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='RESERVED'", Integer.class, first, second)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='WAITING'",
+									   Integer.class, first, second)).isEqualTo(2);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE id IN (?,?) AND status='RESERVED'",
+									   Integer.class, first, second)).isZero();
 	}
 
 	/**
@@ -1270,10 +1426,12 @@ class RedisTransientRecoveryIntegrationTest
 			TenantContext.set(tenant);
 			assertThat(recovery.blockRedis(target, epoch())).isTrue();
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, foreignTenant, target)).isEqualTo("RUNNING");
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, foreignTenant, target)).isEqualTo("RUNNING");
 			assertThat(recovery.reconcileRedisBlock(target, epoch())).isTrue();
 			assertThat(state()).isEqualTo("RUNNING");
-			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, foreignTenant, target)).isEqualTo("RUNNING");
+			assertThat(jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?",
+										   String.class, foreignTenant, target)).isEqualTo("RUNNING");
 		}
 		finally
 		{
@@ -1291,9 +1449,11 @@ class RedisTransientRecoveryIntegrationTest
 	void activeAdmissionAndCapacityRemainProtectedDuringTemporaryOutage() throws Exception
 	{
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-				                                         .digest(secret.getBytes(StandardCharsets.UTF_8)));
-		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", digest);
+		String digest = HexFormat.of().formatHex(
+				MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)",
+				tenant, target, "shop", "key-1", digest);
 		TenantContext.set(tenant);
 		UUID activeId = queue.register(target, "first");
 		queue.dispatchNext(target);
@@ -1306,7 +1466,8 @@ class RedisTransientRecoveryIntegrationTest
 		TenantContext.clear();
 		blockUsingDisconnectedGate();
 		TenantContext.set(tenant);
-		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", secret, activeId)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", secret, activeId)).isInstanceOf(
+				IllegalStateException.class);
 		assertThatThrownBy(() -> queue.promoteNext(target)).isInstanceOf(IllegalStateException.class);
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
@@ -1332,8 +1493,9 @@ class RedisTransientRecoveryIntegrationTest
 		UUID second = queue.register(target, "second");
 		TenantContext.clear();
 		blockUsingDisconnectedGate();
-		try(ConfigurableApplicationContext other = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
+		try(ConfigurableApplicationContext other = new SpringApplicationBuilder(TrafficGateApplication.class).web(
+				WebApplicationType.NONE).run("--trafficgate.worker.preserve-on-redis-unavailable=true",
+											 "--trafficgate.worker.auto-promote=false"))
 		{
 			QueueWorker otherWorker = other.getBean(QueueWorker.class);
 			var executor = Executors.newFixedThreadPool(2);
@@ -1365,8 +1527,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(
+				first.toString(), second.toString());
 	}
 
 	/**
@@ -1381,11 +1543,17 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		TenantContext.clear();
 		blockUsingDisconnectedGate();
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT clock_previous_state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
+		assertThat(
+				jdbc.queryForObject("SELECT clock_previous_state FROM target_guard WHERE tenant_id=? AND target_id=?",
+									String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
 		TenantContext.set(tenant);
 		try
 		{
@@ -1417,8 +1585,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
-				                                    .waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(
+				first.toString());
 	}
 
 	/**
@@ -1432,14 +1600,16 @@ class RedisTransientRecoveryIntegrationTest
 		String digest;
 		try
 		{
-			digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-					                                  .digest(secret.getBytes(StandardCharsets.UTF_8)));
+			digest = HexFormat.of().formatHex(
+					MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{
 			throw new IllegalStateException(exception);
 		}
-		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", digest);
+		jdbc.update(
+				"INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)",
+				tenant, target, "shop", "key-1", digest);
 		TenantContext.set(tenant);
 		UUID first = queue.register(target, "first");
 		queue.dispatchNext(target);
@@ -1447,20 +1617,32 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		String code = admissions.claim(target, first, "first", "clock-redis-claim").code();
 		var active = admissions.exchange(target, "shop", "key-1", secret, code, "clock-redis-exchange");
-		var activeDeadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first);
+		var activeDeadline = jdbc.queryForObject(
+				"SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+				java.sql.Timestamp.class, tenant, target, first);
 		UUID second = queue.register(target, "second");
 		TenantContext.clear();
 
 		blockUsingDisconnectedGate();
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
-		assertThat(jdbc.queryForObject("SELECT next_operation_sequence-applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(1L);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'", Integer.class, tenant, target)).isEqualTo(1);
+		assertThat(jdbc.queryForObject(
+				"SELECT next_operation_sequence-applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?",
+				Long.class, tenant, target)).isEqualTo(1L);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'",
+				Integer.class, tenant, target)).isEqualTo(1);
 
-		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?", tenant, target);
+		jdbc.update(
+				"UPDATE target_guard SET clock_checked_at=clock_timestamp()-interval '20 seconds' WHERE tenant_id=? AND target_id=?",
+				tenant, target);
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
-		UUID incident = jdbc.queryForObject("SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
-		assertThat(jdbc.queryForObject("SELECT clock_previous_state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
+		UUID incident = jdbc.queryForObject(
+				"SELECT clock_incident_id FROM target_guard WHERE tenant_id=? AND target_id=?", UUID.class, tenant,
+				target);
+		assertThat(
+				jdbc.queryForObject("SELECT clock_previous_state FROM target_guard WHERE tenant_id=? AND target_id=?",
+									String.class, tenant, target)).isEqualTo("REDIS_BLOCKED");
 
 		TenantContext.set(tenant);
 		try
@@ -1474,13 +1656,19 @@ class RedisTransientRecoveryIntegrationTest
 
 		assertThat(state()).isEqualTo("REDIS_BLOCKED");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(activeDeadline);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'", Integer.class, tenant, target)).isEqualTo(1);
+		assertThat(
+				jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									java.sql.Timestamp.class, tenant, target, first)).isEqualTo(activeDeadline);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'",
+				Integer.class, tenant, target)).isEqualTo(1);
 		TenantContext.set(tenant);
 		try
 		{
-			assertThatThrownBy(() -> queue.register(target, "must-remain-blocked")).isInstanceOf(IllegalStateException.class);
-			assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", secret, first)).isInstanceOf(IllegalStateException.class);
+			assertThatThrownBy(() -> queue.register(target, "must-remain-blocked")).isInstanceOf(
+					IllegalStateException.class);
+			assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", secret, first)).isInstanceOf(
+					IllegalStateException.class);
 		}
 		finally
 		{
@@ -1490,7 +1678,9 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, first)).isEqualTo(activeDeadline);
+		assertThat(
+				jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?",
+									java.sql.Timestamp.class, tenant, target, first)).isEqualTo(activeDeadline);
 		TenantContext.set(tenant);
 		try
 		{
@@ -1500,9 +1690,12 @@ class RedisTransientRecoveryIntegrationTest
 		{
 			TenantContext.clear();
 		}
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'", Integer.class, tenant, target)).isZero();
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
-				                                    .waiting(), 0, -1)).containsExactly(second.toString());
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'",
+				Integer.class, tenant, target)).isZero();
+		assertThat(redis.opsForZSet()
+						   .range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(
+				second.toString());
 	}
 
 	/**
@@ -1510,8 +1703,10 @@ class RedisTransientRecoveryIntegrationTest
 	 */
 	private void blockUsingDisconnectedGate()
 	{
-		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
-				.run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
+		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(
+				TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.data.redis.port=1",
+																			   "--trafficgate.worker.preserve-on-redis-unavailable=true",
+																			   "--trafficgate.worker.auto-promote=false"))
 		{
 			disconnected.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}
@@ -1522,7 +1717,8 @@ class RedisTransientRecoveryIntegrationTest
 	 */
 	private String state()
 	{
-		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, tenant, target);
+		return jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class,
+								   tenant, target);
 	}
 
 	/**
@@ -1530,6 +1726,7 @@ class RedisTransientRecoveryIntegrationTest
 	 */
 	private long epoch()
 	{
-		return jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
+		return jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class,
+								   tenant, target);
 	}
 }

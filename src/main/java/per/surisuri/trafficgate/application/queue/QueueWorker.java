@@ -131,7 +131,8 @@ public class QueueWorker
 	/**
 	 * 주기적 작업자의 최근 시작·종료 시각.
 	 */
-	private final AtomicReference<ScheduleSnapshot> scheduledState = new AtomicReference<>(new ScheduleSnapshot(null, null));
+	private final AtomicReference<ScheduleSnapshot> scheduledState = new AtomicReference<>(
+			new ScheduleSnapshot(null, null));
 	/**
 	 * 마지막 Redis 재조정 경고의 단조 시각.
 	 */
@@ -218,11 +219,13 @@ public class QueueWorker
 																											 {
 																												 try
 																												 {
-																													 runTenantOnce(tenant);
+																													 runTenantOnce(
+																															 tenant);
 																												 }
 																												 catch(RuntimeException exception)
 																												 {
-																													 log.warn("Queue worker tenant processing failed");
+																													 log.warn(
+																															 "Queue worker tenant processing failed");
 																												 }
 																											 });
 		}
@@ -261,8 +264,7 @@ public class QueueWorker
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-03
 	 */
-	public record ScheduleSnapshot(Instant startedAt,
-								   Instant finishedAt)
+	public record ScheduleSnapshot(Instant startedAt, Instant finishedAt)
 	{
 	}
 
@@ -297,8 +299,8 @@ public class QueueWorker
 				{
 					return;
 				}
-				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause()
-						.getClass().getSimpleName());
+				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getCause().getClass().getSimpleName());
 				scanned = new HashSet<>(exception.targets());
 			}
 			catch(RuntimeException exception)
@@ -309,8 +311,8 @@ public class QueueWorker
 				}
 				// 순환 검사 실패는 커서를 전진시키지 않고 다음 작업자 회차에서 재시도한다.
 				// 별도 DB due-work 경로는 Redis 스캔 장애 때문에 중단하지 않는다.
-				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName());
+				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName());
 				scanned = new HashSet<>();
 			}
 			String afterTarget = "";
@@ -438,14 +440,15 @@ public class QueueWorker
 			{
 				throw new IntegrityScanPageDeferredException(Set.of(), batchFailure);
 			}
-			log.warn("Queue worker batch snapshot failed; falling back to target checks: eventId={}, failureType={}", UUID.randomUUID(), batchFailure.getClass()
-					.getSimpleName());
+			log.warn("Queue worker batch snapshot failed; falling back to target checks: eventId={}, failureType={}",
+					 UUID.randomUUID(), batchFailure.getClass().getSimpleName());
 			processTargetsIndividually(tenant, targets, failOnError);
 			return;
 		}
 		if(failOnError && !snapshots.keySet().containsAll(targets))
 		{
-			throw new IntegrityScanPageDeferredException(Set.of(), new IllegalStateException("integrity scan skipped one or more locked targets"));
+			throw new IntegrityScanPageDeferredException(Set.of(), new IllegalStateException(
+					"integrity scan skipped one or more locked targets"));
 		}
 		// 모든 배치 행이 생략된 경우(예: 모든 대상 잠금이 경합 중)는 기존 개별 경로로 재시도해
 		// 일시적인 잠금 경합 하나가 작업자 회차 전체를 굶기지 않도록 한다.
@@ -453,7 +456,8 @@ public class QueueWorker
 		{
 			if(failOnError)
 			{
-				throw new IntegrityScanPageDeferredException(Set.of(), new IllegalStateException("integrity scan did not verify any target"));
+				throw new IntegrityScanPageDeferredException(Set.of(), new IllegalStateException(
+						"integrity scan did not verify any target"));
 			}
 			processTargetsIndividually(tenant, targets, failOnError);
 			return;
@@ -509,8 +513,11 @@ public class QueueWorker
 														   {
 															   if(TenantContext.currentTenantId().isPresent())
 															   {
-																   log.warn("Queue worker rejected contaminated thread: eventId={}", UUID.randomUUID());
-																   throw new IllegalStateException("queue worker thread has tenant context");
+																   log.warn(
+																		   "Queue worker rejected contaminated thread: eventId={}",
+																		   UUID.randomUUID());
+																   throw new IllegalStateException(
+																		   "queue worker thread has tenant context");
 															   }
 															   TenantContext.set(tenant);
 															   if(failOnError)
@@ -643,7 +650,8 @@ public class QueueWorker
 														   {
 															   if(TenantContext.currentTenantId().isPresent())
 															   {
-																   throw new IllegalStateException("queue worker thread has tenant context");
+																   throw new IllegalStateException(
+																		   "queue worker thread has tenant context");
 															   }
 															   TenantContext.set(tenant);
 															   if(failOnError)
@@ -694,8 +702,8 @@ public class QueueWorker
 		}
 		catch(RuntimeException exception)
 		{
-			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName());
+			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName());
 		}
 	}
 
@@ -713,8 +721,8 @@ public class QueueWorker
 		}
 		catch(RuntimeException exception)
 		{
-			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName());
+			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName());
 		}
 	}
 
@@ -751,8 +759,8 @@ public class QueueWorker
 		}
 		catch(ExecutionException exception)
 		{
-			log.warn("Queue worker task failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause()
-					.getClass().getSimpleName());
+			log.warn("Queue worker task failed: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getCause().getClass().getSimpleName());
 			if(failOnError)
 			{
 				throw new IllegalStateException("integrity scan target failed", exception.getCause());
@@ -908,7 +916,8 @@ public class QueueWorker
 		{
 			return;
 		}
-		process(target, new per.surisuri.trafficgate.domain.queue.QueueWorkerSnapshot(target, checked.orElseThrow(), true));
+		process(target,
+				new per.surisuri.trafficgate.domain.queue.QueueWorkerSnapshot(target, checked.orElseThrow(), true));
 	}
 
 	/**
@@ -1045,11 +1054,12 @@ public class QueueWorker
 	{
 		blockedRedisRetryFailures.incrementAndGet();
 		long now = System.nanoTime(), previous = lastBlockedRedisWarning.get();
-		if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(30))
-				&& lastBlockedRedisWarning.compareAndSet(previous, now))
+		if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(30)) && lastBlockedRedisWarning.compareAndSet(
+				previous, now))
 		{
 			long failures = blockedRedisRetryFailures.getAndSet(0);
-			log.warn("Queue blocked reconciliation unavailable: eventId={}, observedFailures={}", UUID.randomUUID(), failures);
+			log.warn("Queue blocked reconciliation unavailable: eventId={}, observedFailures={}", UUID.randomUUID(),
+					 failures);
 		}
 	}
 
@@ -1064,8 +1074,8 @@ public class QueueWorker
 	{
 		if(recovery.blockRedis(target, snapshot.epoch()))
 		{
-			log.warn("Queue target blocked after uncertain failure: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-					.getSimpleName());
+			log.warn("Queue target blocked after uncertain failure: eventId={}, failureType={}", UUID.randomUUID(),
+					 exception.getClass().getSimpleName());
 		}
 	}
 

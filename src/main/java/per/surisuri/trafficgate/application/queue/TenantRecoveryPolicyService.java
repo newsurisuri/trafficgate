@@ -64,9 +64,7 @@ public class TenantRecoveryPolicyService
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-08
 	 */
-	public record View(boolean active,
-					   Instant activatedAt,
-					   boolean localPreserveEnabled,
+	public record View(boolean active, Instant activatedAt, boolean localPreserveEnabled,
 					   TenantRecoveryPolicy.Audit audit)
 	{
 	}
@@ -100,8 +98,8 @@ public class TenantRecoveryPolicyService
 	public View status()
 	{
 		var current = policy.find(TenantContext.requireTenantId());
-		return new View(current.isPresent(), current.map(TenantRecoveryPolicy::activatedAt)
-				.orElse(null), localPreserveEnabled, current.map(TenantRecoveryPolicy::audit).orElse(null));
+		return new View(current.isPresent(), current.map(TenantRecoveryPolicy::activatedAt).orElse(null),
+						localPreserveEnabled, current.map(TenantRecoveryPolicy::audit).orElse(null));
 	}
 
 	/**

@@ -40,7 +40,6 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-public record ClockCheckTargetRow(String targetId,
-								  String incidentId)
+public record ClockCheckTargetRow(String targetId, String incidentId)
 {
 }

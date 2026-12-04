@@ -183,9 +183,11 @@ class QueueWorkerClockSnapshotTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		when(recovery.workerCandidates("", 256, 0, false)).thenReturn(List.of("target"));
-		when(recovery.checkClockSnapshot("target", true)).thenReturn(Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 9, null, false)));
+		when(recovery.checkClockSnapshot("target", true)).thenReturn(
+				Optional.of(new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 9, null, false)));
 		when(recovery.reconcileRedisBlock("target", 9)).thenReturn(false, true);
-		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1, true);
+		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 1,
+									 true);
 		try
 		{
 			worker.runTenantOnce("tenant");
@@ -210,10 +212,13 @@ class QueueWorkerClockSnapshotTest
 		when(recovery.workerCandidates(targets.get(255), 256, 0, false)).thenReturn(targets.subList(256, 300));
 		when(recovery.checkClockSnapshot(anyString(), eq(true))).thenAnswer(call ->
 																			{
-																				assertThat(TenantContext.requireTenantId()).isEqualTo("worker");
+																				assertThat(
+																						TenantContext.requireTenantId()).isEqualTo(
+																						"worker");
 																				return Optional.empty();
 																			});
-		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2, false);
+		var worker = new QueueWorker(recovery, mock(QueueCoordinator.class), mock(AdmissionService.class), "", false, 2,
+									 false);
 		TenantContext.set("caller");
 		try
 		{

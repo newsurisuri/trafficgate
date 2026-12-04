@@ -82,8 +82,11 @@ class WaitingHandshakeInterceptorTest
 		when(visitors.identify("visitor-cookie", "socket-tenant", "target")).thenReturn("visitor-id");
 		when(queue.status("target", "visitor-id")).thenAnswer(call ->
 															  {
-																  assertThat(TenantContext.requireTenantId()).isEqualTo("socket-tenant");
-																  return Optional.of(new QueueStatus(UUID.randomUUID(), EQueueStatus.WAITING, 1L, 0L, null));
+																  assertThat(TenantContext.requireTenantId()).isEqualTo(
+																		  "socket-tenant");
+																  return Optional.of(new QueueStatus(UUID.randomUUID(),
+																									 EQueueStatus.WAITING,
+																									 1L, 0L, null));
 															  }).thenThrow(new IllegalStateException("synthetic"));
 		var interceptor = new WaitingHandshakeInterceptor(visitors, queue);
 		var input = new ServletServerHttpRequest(request);
@@ -92,10 +95,12 @@ class WaitingHandshakeInterceptorTest
 		try
 		{
 			var first = new MockHttpServletResponse();
-			assertThat(interceptor.beforeHandshake(input, new ServletServerHttpResponse(first), handler, new HashMap<>())).isTrue();
+			assertThat(interceptor.beforeHandshake(input, new ServletServerHttpResponse(first), handler,
+												   new HashMap<>())).isTrue();
 			assertThat(TenantContext.requireTenantId()).isEqualTo("caller-tenant");
 			var second = new MockHttpServletResponse();
-			assertThat(interceptor.beforeHandshake(input, new ServletServerHttpResponse(second), handler, new HashMap<>())).isFalse();
+			assertThat(interceptor.beforeHandshake(input, new ServletServerHttpResponse(second), handler,
+												   new HashMap<>())).isFalse();
 			assertThat(second.getStatus()).isEqualTo(503);
 			assertThat(TenantContext.requireTenantId()).isEqualTo("caller-tenant");
 		}

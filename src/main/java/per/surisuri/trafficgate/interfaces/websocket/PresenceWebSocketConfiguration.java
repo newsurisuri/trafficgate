@@ -76,7 +76,7 @@ public class PresenceWebSocketConfiguration implements WebSocketConfigurer
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry)
 	{
-		registry.addHandler(handler, "/api/v1/gates/*/presence").addInterceptors(handshake)
-				.setAllowedOriginPatterns("*");
+		registry.addHandler(handler, "/api/v1/gates/*/presence").addInterceptors(handshake).setAllowedOriginPatterns(
+				"*");
 	}
 }

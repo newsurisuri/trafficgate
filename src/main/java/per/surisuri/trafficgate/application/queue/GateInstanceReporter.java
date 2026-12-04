@@ -108,8 +108,11 @@ public class GateInstanceReporter
 	 */
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task ->
 																								  {
-																									  Thread thread = new Thread(task, "trafficgate-instance-reporter");
-																									  thread.setDaemon(true);
+																									  Thread thread = new Thread(
+																											  task,
+																											  "trafficgate-instance-reporter");
+																									  thread.setDaemon(
+																											  true);
 																									  return thread;
 																								  });
 	/**
@@ -189,7 +192,9 @@ public class GateInstanceReporter
 		try
 		{
 			QueueWorker.ScheduleSnapshot tick = worker.scheduledState();
-			reports.publish(tenant, new GateInstanceReport(instanceId, version, PROTOCOL, preserveEnabled, worker.configuredForTenant(tenant), tick.startedAt(), tick.finishedAt(), deploymentSlot, waitingLeasesEnabled));
+			reports.publish(tenant, new GateInstanceReport(instanceId, version, PROTOCOL, preserveEnabled,
+														   worker.configuredForTenant(tenant), tick.startedAt(),
+														   tick.finishedAt(), deploymentSlot, waitingLeasesEnabled));
 			long now = System.nanoTime();
 			if(now - lastCleanupNanos >= TimeUnit.MINUTES.toNanos(1))
 			{
@@ -219,8 +224,8 @@ public class GateInstanceReporter
 			if(now - lastWarningNanos >= TimeUnit.SECONDS.toNanos(30))
 			{
 				lastWarningNanos = now;
-				LOG.warn("Gate instance report failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
-						.getSimpleName());
+				LOG.warn("Gate instance report failed: eventId={}, failureType={}", UUID.randomUUID(),
+						 exception.getClass().getSimpleName());
 			}
 		}
 	}

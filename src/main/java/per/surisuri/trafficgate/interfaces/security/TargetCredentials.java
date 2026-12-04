@@ -40,9 +40,7 @@ package per.surisuri.trafficgate.interfaces.security;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-03
  */
-public record TargetCredentials(String serviceId,
-								String keyId,
-								String secret)
+public record TargetCredentials(String serviceId, String keyId, String secret)
 {
 	/**
 	 * 민감한 자격을 가린 문자열을 반환한다.

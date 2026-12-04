@@ -40,11 +40,7 @@ package per.surisuri.trafficgate.external.repository;
  * @author changyeob lee(surisuri)
  * @version 1.0 2026-11-15
  */
-public record QueueWorkerSnapshotRow(String targetId,
-									 String state,
-									 long epoch,
-									 String recoveryId,
-									 boolean initializationStarted,
-									 boolean outboxPending)
+public record QueueWorkerSnapshotRow(String targetId, String state, long epoch, String recoveryId,
+									 boolean initializationStarted, boolean outboxPending)
 {
 }

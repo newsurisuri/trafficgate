@@ -80,8 +80,7 @@ public interface PresenceCredentialPort
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	record Issued(String credential,
-				  Instant expiresAt)
+	record Issued(String credential, Instant expiresAt)
 	{
 		/**
 		 * 민감한 자격을 가린 문자열을 반환한다.
@@ -104,9 +103,7 @@ public interface PresenceCredentialPort
 	 * @author changyeob lee(surisuri)
 	 * @version 1.0 2026-11-04
 	 */
-	record Claims(UUID admissionId,
-				  long epoch,
-				  Instant expiresAt)
+	record Claims(UUID admissionId, long epoch, Instant expiresAt)
 	{
 	}
 }
