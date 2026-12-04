@@ -96,7 +96,9 @@ public class AdmissionService
 	 * @param exchangeSeconds 입장 코드 교환 허용 시간(1~3,600초)
 	 * @throws IllegalArgumentException 교환 허용 시간이 범위를 벗어난 경우
 	 */
-	public AdmissionService(AdmissionStatePort admissions, AdmissionSecretPort secrets, QueueStatePort state, QueueProjectionPort projection, QueueRecoveryService recovery, @Value("${trafficgate.admission.exchange-seconds:30}") int exchangeSeconds)
+	public AdmissionService(AdmissionStatePort admissions, AdmissionSecretPort secrets, QueueStatePort state,
+							QueueProjectionPort projection, QueueRecoveryService recovery,
+							@Value("${trafficgate.admission.exchange-seconds:30}") int exchangeSeconds)
 	{
 		if(exchangeSeconds < 1 || exchangeSeconds > 3600)
 		{
@@ -142,7 +144,8 @@ public class AdmissionService
 		identifier(idempotencyKey);
 		requireId(admissionId);
 		QueueGuard guard = guard(tenant, target);
-		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
+		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true)
+				.orElseThrow(AdmissionService::unavailable);
 		if(!entry.visitorId().equals(visitor) || entry.status() != EQueueStatus.RESERVED)
 		{
 			throw unavailable();
@@ -156,7 +159,8 @@ public class AdmissionService
 			{
 				throw unavailable();
 			}
-			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
+			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true)
+					.orElseThrow(AdmissionService::unavailable);
 		}
 		else
 		{
@@ -192,7 +196,8 @@ public class AdmissionService
 	 * @throws IllegalStateException         테넌트 문맥이나 대상 상태를 사용할 수 없는 경우
 	 */
 	@Transactional(timeout = 5, noRollbackFor = QueueProjectionInconsistentException.class)
-	public AdmissionResult exchange(String target, String serviceId, String keyId, String serviceSecret, String code, String idempotencyKey)
+	public AdmissionResult exchange(String target, String serviceId, String keyId, String serviceSecret, String code,
+									String idempotencyKey)
 	{
 		String tenant = TenantContext.requireTenantId();
 		identifier(target);
@@ -203,7 +208,8 @@ public class AdmissionService
 		identifier(idempotencyKey);
 		QueueGuard guard = guard(tenant, target);
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
-		AdmissionRecord entry = admissions.findByCode(tenant, target, secrets.digest(code), guard.epoch()).orElseThrow(AdmissionDeniedException::new);
+		AdmissionRecord entry = admissions.findByCode(tenant, target, secrets.digest(code), guard.epoch())
+				.orElseThrow(AdmissionDeniedException::new);
 		EAdmissionEligibility eligibility;
 		if(entry.status() == EQueueStatus.RESERVED)
 		{
@@ -211,7 +217,8 @@ public class AdmissionService
 			{
 				throw new AdmissionDeniedException();
 			}
-			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true).orElseThrow(AdmissionService::unavailable);
+			entry = admissions.find(tenant, target, entry.id(), guard.epoch(), true)
+					.orElseThrow(AdmissionService::unavailable);
 			eligibility = EAdmissionEligibility.ACTIVE;
 		}
 		else
@@ -262,7 +269,8 @@ public class AdmissionService
 		requireId(admissionId);
 		QueueGuard guard = guard(tenant, target);
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
-		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), false).orElseThrow(AdmissionDeniedException::new);
+		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), false)
+				.orElseThrow(AdmissionDeniedException::new);
 		requireValid(tenant, target, guard, entry.id(), EAdmissionEligibility.ACTIVE);
 		return result(entry);
 	}
@@ -295,7 +303,8 @@ public class AdmissionService
 			throw unavailable();
 		}
 		authenticate(tenant, target, serviceId, keyId, serviceSecret);
-		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true).orElseThrow(AdmissionDeniedException::new);
+		AdmissionRecord entry = admissions.find(tenant, target, admissionId.toString(), guard.epoch(), true)
+				.orElseThrow(AdmissionDeniedException::new);
 		if(entry.status() == EQueueStatus.RELEASED)
 		{
 			return;
@@ -377,7 +386,8 @@ public class AdmissionService
 	 */
 	private void authenticate(String tenant, String target, String serviceId, String keyId, String serviceSecret)
 	{
-		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId).orElseThrow(TargetAuthenticationException::new);
+		String expected = admissions.serviceSecretHash(tenant, target, serviceId, keyId)
+				.orElseThrow(TargetAuthenticationException::new);
 		if(!secrets.matches(expected, serviceSecret))
 		{
 			throw new TargetAuthenticationException();
@@ -395,7 +405,8 @@ public class AdmissionService
 	 * @throws AdmissionDeniedException 대상은 건강하지만 입장 자격이 없는 경우
 	 * @throws IllegalStateException    대상의 건강 상태가 만료된 경우
 	 */
-	private void requireValid(String tenant, String target, QueueGuard guard, String id, EAdmissionEligibility eligibility)
+	private void requireValid(String tenant, String target, QueueGuard guard, String id,
+							  EAdmissionEligibility eligibility)
 	{
 		if(!admissions.eligible(tenant, target, id, guard.epoch(), eligibility))
 		{

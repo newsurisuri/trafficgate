@@ -145,7 +145,8 @@ public interface QueueMaintenancePort
 	 * @param protectRecovery 직접 복구 전환 보호 표시 설정 여부
 	 * @return 처리 가능한 상태와 세대; 잠금 경합 또는 차단 상태이면 빈 값
 	 */
-	Optional<RecoverySnapshot> checkClockSnapshot(String tenant, String target, String incidentId, boolean protectRecovery);
+	Optional<RecoverySnapshot> checkClockSnapshot(String tenant, String target, String incidentId,
+												  boolean protectRecovery);
 
 	/**
 	 * 한 테넌트의 고유 대상 페이지를 target_id 순으로 잠금 점검하고 outbox 상태를 함께 읽는다.

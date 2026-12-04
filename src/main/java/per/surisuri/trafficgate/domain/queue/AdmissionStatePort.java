@@ -92,7 +92,8 @@ public interface AdmissionStatePort
 	 * @param exchangeSeconds 코드 교환 허용 시간(초)
 	 * @return 최초 코드 발급 정보를 기록했으면 true; 예약 상태·소유자·기한이 맞지 않으면 false
 	 */
-	boolean claim(String tenant, String target, String id, String visitor, long epoch, String codeHash, String ciphertext, String claimKeyHash, int exchangeSeconds);
+	boolean claim(String tenant, String target, String id, String visitor, long epoch, String codeHash,
+				  String ciphertext, String claimKeyHash, int exchangeSeconds);
 
 	/**
 	 * 교환 기한 내 예약을 입장으로 전환하고 대상 설정에 따른 이용 기한을 기록한다.

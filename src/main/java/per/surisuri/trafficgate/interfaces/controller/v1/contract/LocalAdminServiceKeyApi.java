@@ -92,7 +92,9 @@ public interface LocalAdminServiceKeyApi
 	@Operation(summary = "서비스 키 목록 조회", description = "대상의 활성 서비스 키를 페이지 단위로 조회하며 비밀은 반환하지 않습니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"keys\":[],\"nextAfter\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	@GetMapping
-	ApiResult<AdminTargetService.ServiceKeyPage> list(@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId, @Parameter(description = "이전 페이지의 마지막 키 식별자", required = false, example = "key-1") @RequestParam(defaultValue = "") String after);
+	ApiResult<AdminTargetService.ServiceKeyPage> list(
+			@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId,
+			@Parameter(description = "이전 페이지의 마지막 키 식별자", required = false, example = "key-1") @RequestParam(defaultValue = "") String after);
 
 	/**
 	 * 대상의 서비스 키 변경 이력을 페이지 단위로 조회한다.
@@ -104,7 +106,9 @@ public interface LocalAdminServiceKeyApi
 	@Operation(summary = "서비스 키 이력 조회", description = "대상의 서비스 키 변경 이력을 페이지 단위로 조회합니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"events\":[],\"nextBefore\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	@GetMapping("/audit")
-	ApiResult<AdminTargetService.ServiceKeyAuditPage> audit(@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId, @Parameter(description = "이전 페이지의 기준 이력 식별자", required = false, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @RequestParam(defaultValue = "") String before);
+	ApiResult<AdminTargetService.ServiceKeyAuditPage> audit(
+			@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId,
+			@Parameter(description = "이전 페이지의 기준 이력 식별자", required = false, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @RequestParam(defaultValue = "") String before);
 
 	/**
 	 * 대상의 활성 경로를 확인한 뒤 지정한 서비스의 활성 키를 폐기한다.
@@ -118,5 +122,8 @@ public interface LocalAdminServiceKeyApi
 	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "활성 경로와 키가 속한 서비스", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"serviceId\":\"shop\"}"), @ExampleObject(name = "추가 예시", value = "{\"routeId\":\"e5f01675-9dc4-4bd8-ae59-c0a37c06351f\",\"serviceId\":\"booking\"}")}))
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":null,\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	@PostMapping("/{keyId}/revoke")
-	ApiResult<Void> revoke(@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId, @Parameter(description = "폐기할 키 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable String keyId, @Valid @RequestBody RevokeRequest request);
+	ApiResult<Void> revoke(
+			@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable String targetId,
+			@Parameter(description = "폐기할 키 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable String keyId,
+			@Valid @RequestBody RevokeRequest request);
 }

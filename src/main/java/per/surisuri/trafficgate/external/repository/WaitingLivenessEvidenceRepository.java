@@ -75,8 +75,8 @@ public class WaitingLivenessEvidenceRepository implements WaitingLivenessEvidenc
 	@Override
 	public List<WaitingLivenessEvidence> inspect(String tenant, String target, long epoch, List<UUID> entries)
 	{
-		if(!TransactionSynchronizationManager.isActualTransactionActive()
-				|| !TenantContext.requireTenantId().equals(tenant))
+		if(!TransactionSynchronizationManager.isActualTransactionActive() || !TenantContext.requireTenantId()
+				.equals(tenant))
 		{
 			throw new IllegalStateException("waiting evidence transaction unavailable");
 		}
@@ -84,7 +84,9 @@ public class WaitingLivenessEvidenceRepository implements WaitingLivenessEvidenc
 		{
 			throw new IllegalArgumentException("invalid entries");
 		}
-		return mapper.inspect(tenant, target, epoch, entries.stream().map(UUID::toString).toList()).stream().map(row -> new WaitingLivenessEvidence(UUID.fromString(row.entryId()), epoch, instant(row.observedAt()), instant(row.initialAnchorAt()), row.liveConnections(), instant(row.latestLiveUntil()), instant(row.lastEndedAt()))).toList();
+		return mapper.inspect(tenant, target, epoch, entries.stream().map(UUID::toString).toList()).stream()
+				.map(row -> new WaitingLivenessEvidence(UUID.fromString(row.entryId()), epoch, instant(row.observedAt()), instant(row.initialAnchorAt()), row.liveConnections(), instant(row.latestLiveUntil()), instant(row.lastEndedAt())))
+				.toList();
 	}
 
 	/**

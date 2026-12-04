@@ -105,8 +105,8 @@ class AdminQueueStatusLoadIntegrationTest
 	/**
 	 * 관리자 대기 상태 부하 시험에서 조회할 대상 목록.
 	 */
-	private final List<String> targets = java.util.stream.IntStream.range(0, TARGETS).mapToObj(i -> "load-target-"
-			+ i).toList();
+	private final List<String> targets = java.util.stream.IntStream.range(0, TARGETS).mapToObj(i -> "load-target-" + i)
+			.toList();
 
 	/**
 	 * 관리자 대기 상태 부하 시험의 동적 설정을 등록한다.
@@ -116,7 +116,8 @@ class AdminQueueStatusLoadIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry)
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redis = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redis.equals("127.0.0.1"))
 		{
@@ -266,7 +267,8 @@ class AdminQueueStatusLoadIntegrationTest
 		for(var plan : List.of(customPlan, genericPlan))
 		{
 			@SuppressWarnings("unchecked") var nodes = (List<java.util.Map<String, Object>>) plan.get("nodes");
-			var routeNodes = nodes.stream().filter(node -> "public_gate_route".equals(node.get("Relation Name"))).toList();
+			var routeNodes = nodes.stream().filter(node -> "public_gate_route".equals(node.get("Relation Name")))
+					.toList();
 			assertThat(routeNodes).isNotEmpty();
 			assertThat(routeNodes).allSatisfy(node -> assertThat(((Number) node.get("Actual Loops")).longValue()).isLessThanOrEqualTo(TARGETS));
 		}
@@ -280,8 +282,9 @@ class AdminQueueStatusLoadIntegrationTest
 	 */
 	private tools.jackson.databind.JsonNode readStatus() throws Exception
 	{
-		var response = mvc.perform(get("/api/v1/admin/queue-status").header("Authorization", "Bearer "
-				+ TOKEN).param("targetId", targets.toArray(String[]::new))).andReturn().getResponse();
+		var response = mvc.perform(get("/api/v1/admin/queue-status").header("Authorization", "Bearer " + TOKEN)
+				                           .param("targetId", targets.toArray(String[]::new))).andReturn()
+				.getResponse();
 		assertThat(response.getStatus()).isEqualTo(200);
 		var rows = json.readTree(response.getContentAsString()).path("data");
 		assertThat(rows.size()).isEqualTo(TARGETS);
@@ -370,7 +373,9 @@ class AdminQueueStatusLoadIntegrationTest
 	private BoundQuery query()
 	{
 		var params = java.util.Map.of("tenant", TENANT, "targetIds", targets);
-		var bound = mybatis.getConfiguration().getMappedStatement("per.surisuri.trafficgate.external.repository.AdminTargetMapper.listQueueStatusesFor").getBoundSql(params);
+		var bound = mybatis.getConfiguration()
+				.getMappedStatement("per.surisuri.trafficgate.external.repository.AdminTargetMapper.listQueueStatusesFor")
+				.getBoundSql(params);
 		var arguments = new ArrayList<Object>();
 		for(var mapping : bound.getParameterMappings())
 		{
@@ -481,7 +486,8 @@ class AdminQueueStatusLoadIntegrationTest
 		var root = json.readTree(planJson).get(0);
 		var nodes = new ArrayList<java.util.Map<String, Object>>();
 		collectPlan(root.path("Plan"), nodes);
-		return java.util.Map.of("planningMillis", root.path("Planning Time").asDouble(), "executionMillis", root.path("Execution Time").asDouble(), "nodes", nodes);
+		return java.util.Map.of("planningMillis", root.path("Planning Time")
+				.asDouble(), "executionMillis", root.path("Execution Time").asDouble(), "nodes", nodes);
 	}
 
 	/**
@@ -532,7 +538,8 @@ class AdminQueueStatusLoadIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

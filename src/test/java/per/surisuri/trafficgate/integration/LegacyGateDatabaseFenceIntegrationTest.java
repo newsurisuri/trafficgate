@@ -231,7 +231,8 @@ class LegacyGateDatabaseFenceIntegrationTest
 		jdbc.execute("GRANT UPDATE (state) ON target_guard TO " + writerRole);
 		jdbc.execute("GRANT " + writerRole + " TO " + legacyRole);
 
-		assertThatThrownBy(() -> jdbc.queryForObject("SELECT fence_legacy_gate_role(?)", Object.class, legacyRole)).hasRootCauseInstanceOf(SQLException.class).rootCause().extracting(error -> ((SQLException) error).getSQLState()).isEqualTo("42501");
+		assertThatThrownBy(() -> jdbc.queryForObject("SELECT fence_legacy_gate_role(?)", Object.class, legacyRole)).hasRootCauseInstanceOf(SQLException.class)
+				.rootCause().extracting(error -> ((SQLException) error).getSQLState()).isEqualTo("42501");
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_database_fence_audit WHERE legacy_role=?::name", Integer.class, legacyRole)).isZero();
 		assertThat(jdbc.queryForObject("SELECT has_column_privilege(?, 'target_guard', 'state', 'UPDATE')", Boolean.class, legacyRole)).isTrue();
 	}
@@ -347,7 +348,8 @@ class LegacyGateDatabaseFenceIntegrationTest
 	 */
 	private void assertPermissionDenied(String role, String sql)
 	{
-		assertThatThrownBy(() -> runAs(role, sql)).isInstanceOf(SQLException.class).extracting(error -> ((SQLException) error).getSQLState()).isEqualTo("42501");
+		assertThatThrownBy(() -> runAs(role, sql)).isInstanceOf(SQLException.class)
+				.extracting(error -> ((SQLException) error).getSQLState()).isEqualTo("42501");
 	}
 
 	/**

@@ -88,8 +88,8 @@ class GateInventoryServiceTest
 	void invalidDuplicateAndTooManySlotsAreRejected()
 	{
 		var port = mock(GateInventoryPort.class);
-		for(String value : new String[]{"gate-a,gate-a", "gate-a,,gate-b", "gate a", "a".repeat(65), IntStream.range(0, 51).mapToObj(i -> "gate-"
-				+ i).collect(java.util.stream.Collectors.joining(","))})
+		for(String value : new String[]{"gate-a,gate-a", "gate-a,,gate-b", "gate a", "a".repeat(65), IntStream.range(0, 51)
+				.mapToObj(i -> "gate-" + i).collect(java.util.stream.Collectors.joining(","))})
 		{
 			assertThatThrownBy(() -> new GateInventoryConfigService(mock(GateInventoryConfigPort.class), value)).isInstanceOf(IllegalArgumentException.class);
 		}

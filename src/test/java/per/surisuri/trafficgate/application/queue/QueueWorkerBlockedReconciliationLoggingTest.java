@@ -88,9 +88,11 @@ class QueueWorkerBlockedReconciliationLoggingTest
 			verify(recovery, times(16)).checkClockSnapshot(anyString(), eq(true));
 			verify(recovery, never()).snapshot(anyString());
 			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
-			var warnings = appender.list.stream().filter(event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
+			var warnings = appender.list.stream().filter(event -> event.getLevel()
+					.isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
 			assertThat(warnings).hasSize(1);
-			assertThat(warnings.get(0).getFormattedMessage()).contains("blocked reconciliation unavailable").doesNotContain("private-tenant", "target-alpha", "target-beta");
+			assertThat(warnings.get(0).getFormattedMessage()).contains("blocked reconciliation unavailable")
+					.doesNotContain("private-tenant", "target-alpha", "target-beta");
 		}
 		finally
 		{
@@ -121,9 +123,9 @@ class QueueWorkerBlockedReconciliationLoggingTest
 			verify(recovery).reconcileRedisBlock("target", 7);
 			verify(recovery, never()).snapshot(anyString());
 			verify(recovery, never()).beginRecovery(anyString(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any());
-			assertThat(appender.list).anyMatch(event ->
-													   event.getFormattedMessage().contains("Queue worker target processing failed")
-															   && event.getFormattedMessage().contains("IllegalStateException"));
+			assertThat(appender.list).anyMatch(event -> event.getFormattedMessage()
+					.contains("Queue worker target processing failed") && event.getFormattedMessage()
+					.contains("IllegalStateException"));
 		}
 		finally
 		{

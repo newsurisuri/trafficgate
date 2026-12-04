@@ -99,9 +99,9 @@ class QueueEtaScaleIntegrationTest
 	{
 		String url = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "");
 		String redisPort = System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "");
-		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:(?!5432/)[0-9]{1,5}/tg_eta_test")
-				|| !System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "").equals("127.0.0.1")
-				|| !redisPort.matches("[0-9]{1,5}") || redisPort.equals("6379"))
+		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:(?!5432/)[0-9]{1,5}/tg_eta_test") || !System.getenv()
+				.getOrDefault("TRAFFICGATE_REDIS_HOST", "").equals("127.0.0.1") || !redisPort.matches("[0-9]{1,5}")
+				|| redisPort.equals("6379"))
 		{
 			throw new IllegalStateException("dedicated local PostgreSQL and Redis ports required");
 		}
@@ -125,7 +125,8 @@ class QueueEtaScaleIntegrationTest
 		public Object intercept(Invocation invocation) throws Throwable
 		{
 			PREPARES.incrementAndGet();
-			String statement = SystemMetaObject.forObject(invocation.getTarget()).getValue("delegate.mappedStatement.id").toString();
+			String statement = SystemMetaObject.forObject(invocation.getTarget())
+					.getValue("delegate.mappedStatement.id").toString();
 			PREPARES_BY_ID.computeIfAbsent(statement, ignored -> new AtomicLong()).incrementAndGet();
 			return invocation.proceed();
 		}
@@ -212,9 +213,12 @@ class QueueEtaScaleIntegrationTest
 			observed.add(prepares);
 			assertThat(status.position()).isEqualTo(1L);
 			assertThat(PREPARES_BY_ID).containsKeys("per.surisuri.trafficgate.external.repository.QueueMapper.share", "per.surisuri.trafficgate.external.repository.QueueMapper.live", "per.surisuri.trafficgate.external.repository.QueueMapper.waitingAhead", "per.surisuri.trafficgate.external.repository.QueueMapper.recentPromotionAges", "per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot", "per.surisuri.trafficgate.external.repository.QueueMapper.healthy");
-			assertThat(PREPARES_BY_ID.get("per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot").get()).isEqualTo(1);
-			System.out.println("ETA_SCALE waiters=" + count + " prepares=" + prepares + " statements="
-									   + PREPARES_BY_ID.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> e.getValue().get())));
+			assertThat(PREPARES_BY_ID.get("per.surisuri.trafficgate.external.repository.QueueMapper.etaSnapshot")
+					           .get()).isEqualTo(1);
+			System.out.println(
+					"ETA_SCALE waiters=" + count + " prepares=" + prepares + " statements=" + PREPARES_BY_ID.entrySet()
+							.stream()
+							.collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> e.getValue().get())));
 		}
 		assertThat(observed).containsOnly(observed.get(0));
 	}
@@ -266,8 +270,8 @@ class QueueEtaScaleIntegrationTest
 	{
 		seed(1, 1);
 		PREPARES.set(0);
-		assertThatThrownBy(() -> coordinator.statuses(target, java.util.stream.IntStream.range(0, 257).mapToObj(i -> "visitor-"
-				+ i).toList())).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> coordinator.statuses(target, java.util.stream.IntStream.range(0, 257)
+				.mapToObj(i -> "visitor-" + i).toList())).isInstanceOf(IllegalArgumentException.class);
 		assertThat(PREPARES.get()).isZero();
 	}
 

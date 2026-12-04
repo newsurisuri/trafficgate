@@ -72,7 +72,9 @@ public interface ClockSafetyApi
 	@Operation(summary = "시각 사고 복구", description = "확인한 시각 사고와 대상 상태를 검증한 뒤 처리를 재개합니다. 상태와 일치하지 않으면 변경하지 않습니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
 	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "확인한 시각 사고 식별자", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"incidentId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\"}"), @ExampleObject(name = "추가 예시", value = "{\"incidentId\":\"e5f01675-9dc4-4bd8-ae59-c0a37c06351f\"}")}))
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":null,\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<Void> resume(@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable("targetId") String targetId, @RequestBody ResumeRequest request);
+	ApiResult<Void> resume(
+			@Parameter(description = "대상 식별자", required = true, example = "shop") @PathVariable("targetId") String targetId,
+			@RequestBody ResumeRequest request);
 
 	/**
 	 * 재개하려는 시각 이상 사건을 지정한다.

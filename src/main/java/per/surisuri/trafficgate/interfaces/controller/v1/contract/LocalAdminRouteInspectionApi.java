@@ -98,5 +98,7 @@ public interface LocalAdminRouteInspectionApi
 	@Operation(summary = "서명 경로 점검", description = "제출된 경로가 현재 테넌트의 지정 대상과 활성 경로에 일치하는지 확인합니다.", parameters = @Parameter(name = "Origin", in = ParameterIn.HEADER, required = true, description = "설정된 로컬 관리자 출처", example = "http://127.0.0.1:8080"))
 	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "경로 식별자와 서명 경로; 예시는 실제 서명이 아닙니다", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "기본 예시", value = "{\"routeId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"routeToken\":\"v1.demo.payload.signature\"}"), @ExampleObject(name = "추가 예시", value = "{\"routeId\":\"e5f01675-9dc4-4bd8-ae59-c0a37c06351f\",\"routeToken\":\"v1.demo.other.signature\"}")}))
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"matches\":true},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<AdminRouteInspectionService.Inspection> inspect(@Parameter(description = "점검할 대상 식별자", required = true, example = "shop") @PathVariable String targetId, @Valid @RequestBody InspectionRequest request);
+	ApiResult<AdminRouteInspectionService.Inspection> inspect(
+			@Parameter(description = "점검할 대상 식별자", required = true, example = "shop") @PathVariable String targetId,
+			@Valid @RequestBody InspectionRequest request);
 }

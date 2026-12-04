@@ -164,7 +164,8 @@ class WaitingConnectionCleanupWorkerTest
 		{
 			worker.runTenantOnce("private-tenant");
 			assertThat(events.list).hasSize(1);
-			assertThat(events.list.get(0).getFormattedMessage()).contains("failedTargets=3", "IllegalStateException").doesNotContain("private-tenant", "private-target", "private failure detail");
+			assertThat(events.list.get(0).getFormattedMessage()).contains("failedTargets=3", "IllegalStateException")
+					.doesNotContain("private-tenant", "private-target", "private failure detail");
 		}
 		finally
 		{

@@ -70,7 +70,8 @@ class OpenApiDisabledIntegrationTest
 	@Test
 	void authenticatedAdministratorCannotAccessDisabledDocument() throws Exception
 	{
-		mvc.perform(get("/api/v1/admin/openapi").header("Authorization", "Bearer "
-				+ "A".repeat(43))).andExpect(status().isNotFound()).andExpect(jsonPath("$.success").value(false)).andExpect(jsonPath("$.message").value("요청한 항목을 찾을 수 없습니다."));
+		mvc.perform(get("/api/v1/admin/openapi").header("Authorization", "Bearer " + "A".repeat(43)))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.message").value("요청한 항목을 찾을 수 없습니다."));
 	}
 }

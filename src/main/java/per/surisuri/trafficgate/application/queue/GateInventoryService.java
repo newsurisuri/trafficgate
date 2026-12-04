@@ -145,7 +145,9 @@ public class GateInventoryService
 		{
 			throw new IllegalStateException("inconsistent gate inventory");
 		}
-		List<Slot> slots = observations.stream().map(row -> new Slot(row.slot(), row.totalReports(), row.recentReports(), row.recentPreserveDisabled(), row.recentWorkerConfigured(), row.lastSeenAt(), row.recentWaitingLeasesDisabled(), row.recentWaitingLeasesUnknown())).toList();
+		List<Slot> slots = observations.stream()
+				.map(row -> new Slot(row.slot(), row.totalReports(), row.recentReports(), row.recentPreserveDisabled(), row.recentWorkerConfigured(), row.lastSeenAt(), row.recentWaitingLeasesDisabled(), row.recentWaitingLeasesUnknown()))
+				.toList();
 		return new View(true, slots, unexpected, config.source(), config.version());
 	}
 }

@@ -133,7 +133,10 @@ class WaitingWebSocketHandlerTest
 		var status = new QueueStatus(entry, EQueueStatus.WAITING, 1L, 0L, null);
 		when(routes.active(route)).thenReturn(true);
 		when(signer.verify("token")).thenReturn(route);
-		when(queue.statuses("private-target", List.of("visitor"))).thenReturn(Map.of("visitor", status)).thenThrow(new QueueProjectionUnavailableException()).thenThrow(new QueueProjectionUnavailableException()).thenReturn(Map.of("visitor", status)).thenThrow(new QueueProjectionUnavailableException());
+		when(queue.statuses("private-target", List.of("visitor"))).thenReturn(Map.of("visitor", status))
+				.thenThrow(new QueueProjectionUnavailableException())
+				.thenThrow(new QueueProjectionUnavailableException()).thenReturn(Map.of("visitor", status))
+				.thenThrow(new QueueProjectionUnavailableException());
 		var handler = new WaitingWebSocketHandler(new ObjectMapper(), queue, routes, signer, mock(WaitingConnectionLeaseService.class), 10, 10, 30, 1000, false, 10000);
 		WebSocketSession session = session(route);
 		handler.afterConnectionEstablished(session);
@@ -157,9 +160,11 @@ class WaitingWebSocketHandlerTest
 																											 assertThat(values.get(3)).contains("UNAVAILABLE");
 																										 });
 			verify(queue, times(5)).statuses("private-target", List.of("visitor"));
-			var warnings = events.list.stream().filter(event -> event.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
+			var warnings = events.list.stream().filter(event -> event.getLevel()
+					.isGreaterOrEqual(ch.qos.logback.classic.Level.WARN)).toList();
 			assertThat(warnings).hasSize(1);
-			assertThat(warnings.get(0).getFormattedMessage()).doesNotContain("private-tenant", "private-target", "visitor");
+			assertThat(warnings.get(0)
+					           .getFormattedMessage()).doesNotContain("private-tenant", "private-target", "visitor");
 		}
 		finally
 		{
@@ -192,10 +197,10 @@ class WaitingWebSocketHandlerTest
 		handler.afterConnectionEstablished(second);
 		handler.publish();
 		handler.publish();
-		verify(first, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text
-				&& text.getPayload().contains("UNAVAILABLE")));
-		verify(second, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text
-				&& text.getPayload().contains("UNAVAILABLE")));
+		verify(first, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text && text.getPayload()
+				.contains("UNAVAILABLE")));
+		verify(second, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text && text.getPayload()
+				.contains("UNAVAILABLE")));
 		handler.afterConnectionClosed(first, CloseStatus.NORMAL);
 		handler.afterConnectionClosed(second, CloseStatus.NORMAL);
 	}
@@ -214,7 +219,9 @@ class WaitingWebSocketHandlerTest
 		var signer = mock(GateRouteSigner.class);
 		when(routes.active(route)).thenReturn(true);
 		when(signer.verify("token")).thenReturn(route);
-		when(queue.statuses("private-target", List.of("visitor"))).thenThrow(new QueueProjectionUnavailableException()).thenThrow(new TargetHealthUnavailableException()).thenThrow(new QueueProjectionUnavailableException()).thenThrow(new TargetHealthUnavailableException());
+		when(queue.statuses("private-target", List.of("visitor"))).thenThrow(new QueueProjectionUnavailableException())
+				.thenThrow(new TargetHealthUnavailableException()).thenThrow(new QueueProjectionUnavailableException())
+				.thenThrow(new TargetHealthUnavailableException());
 		var handler = new WaitingWebSocketHandler(new ObjectMapper(), queue, routes, signer, mock(WaitingConnectionLeaseService.class), 10, 10, 30, 1000, false, 10000);
 		WebSocketSession session = session(route);
 		handler.afterConnectionEstablished(session);
@@ -230,9 +237,12 @@ class WaitingWebSocketHandlerTest
 			}
 			verify(session, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text
 					&& text.getPayload().contains("UNAVAILABLE")));
-			var warnings = events.list.stream().filter(event -> event.getFormattedMessage().contains("Waiting websocket update temporarily unavailable")).toList();
+			var warnings = events.list.stream().filter(event -> event.getFormattedMessage()
+					.contains("Waiting websocket update temporarily unavailable")).toList();
 			assertThat(warnings).hasSize(2);
-			assertThat(warnings.stream().map(ILoggingEvent::getFormattedMessage)).anyMatch(message -> message.contains("reason=redis_unavailable")).anyMatch(message -> message.contains("reason=target_health_unavailable"));
+			assertThat(warnings.stream()
+					           .map(ILoggingEvent::getFormattedMessage)).anyMatch(message -> message.contains("reason=redis_unavailable"))
+					.anyMatch(message -> message.contains("reason=target_health_unavailable"));
 			assertThat(warnings).allSatisfy(event -> assertThat(event.getFormattedMessage()).doesNotContain("private-tenant", "private-target", "visitor"));
 		}
 		finally
@@ -271,7 +281,10 @@ class WaitingWebSocketHandlerTest
 			handler.publish();
 			verify(session, times(1)).sendMessage(argThat(message -> message instanceof TextMessage text
 					&& text.getPayload().contains("UNAVAILABLE")));
-			assertThat(events.list.stream().filter(event -> event.getFormattedMessage().contains("Waiting websocket update failed"))).hasSize(2).allSatisfy(event -> assertThat(event.getFormattedMessage()).contains("IllegalStateException").doesNotContain("private detail"));
+			assertThat(events.list.stream().filter(event -> event.getFormattedMessage()
+					.contains("Waiting websocket update failed"))).hasSize(2)
+					.allSatisfy(event -> assertThat(event.getFormattedMessage()).contains("IllegalStateException")
+							.doesNotContain("private detail"));
 		}
 		finally
 		{
@@ -330,7 +343,8 @@ class WaitingWebSocketHandlerTest
 																			  throw new IllegalStateException("timed out");
 																		  }
 																		  return Map.of("visitor", new QueueStatus(UUID.randomUUID(), EQueueStatus.WAITING, 1L, 0L, null));
-																	  }).thenThrow(new QueueProjectionUnavailableException());
+																	  })
+				.thenThrow(new QueueProjectionUnavailableException());
 		var handler = new WaitingWebSocketHandler(new ObjectMapper(), queue, routes, signer, mock(WaitingConnectionLeaseService.class), 10, 10, 30, 1000, false, 10000);
 		WebSocketSession session = session(route);
 		handler.afterConnectionEstablished(session);
@@ -527,7 +541,8 @@ class WaitingWebSocketHandlerTest
 		{
 			handler.publish();
 			verify(session).close(CloseStatus.SERVER_ERROR);
-			assertThat(events.list.stream().map(ILoggingEvent::getFormattedMessage)).anyMatch(message -> message.contains("cause=lease_renew_failed"));
+			assertThat(events.list.stream()
+					           .map(ILoggingEvent::getFormattedMessage)).anyMatch(message -> message.contains("cause=lease_renew_failed"));
 			assertThat(events.list.stream().map(ILoggingEvent::getFormattedMessage)).noneMatch(message ->
 																									   message.contains("private-tenant")
 																											   || message.contains("private-target")
@@ -564,7 +579,9 @@ class WaitingWebSocketHandlerTest
 																			{
 																				List<WaitingConnectionLease> batch = call.getArgument(2);
 																				assertThat(batch).containsExactlyInAnyOrder(first, second);
-																				return batch.stream().map(WaitingConnectionLease::connectionId).toList();
+																				return batch.stream()
+					                                                                    .map(WaitingConnectionLease::connectionId)
+					                                                                    .toList();
 																			});
 		when(queue.statuses("target", List.of("visitor"))).thenReturn(Map.of("visitor", new QueueStatus(entry, EQueueStatus.WAITING, 1L, 0L, null)));
 		when(routes.active(route)).thenReturn(true);
@@ -616,8 +633,8 @@ class WaitingWebSocketHandlerTest
 		if(promoted)
 		{
 			verify(session, never()).close(any(CloseStatus.class));
-			verify(session).sendMessage(argThat(message -> message instanceof TextMessage text
-					&& text.getPayload().contains("RESERVED")));
+			verify(session).sendMessage(argThat(message -> message instanceof TextMessage text && text.getPayload()
+					.contains("RESERVED")));
 			handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 		}
 		else

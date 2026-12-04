@@ -114,7 +114,8 @@ class ClockMonitorLoadIntegrationTest
 	@DynamicPropertySource
 	static void localDependencies(DynamicPropertyRegistry registry)
 	{
-		String url = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String url = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+")
 				|| !redisHost.equals("127.0.0.1"))
@@ -173,8 +174,9 @@ class ClockMonitorLoadIntegrationTest
 			var output = java.nio.file.Path.of("build/reports/trafficgate-clock-load/latest.json");
 			java.nio.file.Files.createDirectories(output.getParent());
 			java.nio.file.Files.writeString(output, json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
-			java.nio.file.Files.writeString(output.resolveSibling("run-" + TARGETS + "-" + UUID.randomUUID()
-																		  + ".json"), json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
+			java.nio.file.Files.writeString(output.resolveSibling(
+					"run-" + TARGETS + "-" + UUID.randomUUID() + ".json"), json.writerWithDefaultPrettyPrinter()
+					                                .writeValueAsString(report));
 			System.out.println("CLOCK_LOAD " + json.writeValueAsString(report));
 		}
 		finally
@@ -286,7 +288,8 @@ class ClockMonitorLoadIntegrationTest
 			QueueRedisKeys keys = QueueRedisKeys.of(TENANT, target, 1);
 			redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence",
 															  i > 0 && i <= activeCount ? (WAITING ? "3" : "2")
-																						: "0", "recovery_id", UUID.randomUUID().toString()));
+																						: "0", "recovery_id", UUID.randomUUID()
+					                                                  .toString()));
 			if(waitingIds.containsKey(target))
 			{
 				redis.opsForZSet().add(keys.waiting(), waitingIds.get(target).toString(), 2);
@@ -297,9 +300,9 @@ class ClockMonitorLoadIntegrationTest
 		List<Long> firstPasses = Collections.synchronizedList(new ArrayList<>()), secondPasses = Collections.synchronizedList(new ArrayList<>());
 		List<String> workerErrors = Collections.synchronizedList(new ArrayList<>());
 		var executor = Executors.newFixedThreadPool(2);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.tenants=",
-																																				"--trafficgate.worker.auto-promote="
-																																						+ WAITING, "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=5");
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.tenants=", "--trafficgate.worker.auto-promote="
+						+ WAITING, "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=5");
 			Connection lock = dataSource.getConnection())
 		{
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?", TENANT);
@@ -347,8 +350,8 @@ class ClockMonitorLoadIntegrationTest
 				long currentElapsed = elapsed(started);
 				if(previousDb != null)
 				{
-					long elapsedGap = currentElapsed
-							- previousElapsed, dbGap = Duration.between(previousDb, dbTime).toMillis(), hostGap = Duration.between(previousHost, hostTime).toMillis();
+					long elapsedGap = currentElapsed - previousElapsed, dbGap = Duration.between(previousDb, dbTime)
+							.toMillis(), hostGap = Duration.between(previousHost, hostTime).toMillis();
 					if(PresenceLoadClock.hasDiscontinuity(elapsedGap, dbGap, hostGap))
 					{
 						clockEvents.add(Map.of("elapsed_gap_ms", elapsedGap, "db_gap_ms", dbGap, "host_gap_ms", hostGap));
@@ -440,7 +443,8 @@ class ClockMonitorLoadIntegrationTest
 	 * @param passes  작업 실행 시간 목록
 	 * @param errors  실패 유형 목록
 	 */
-	private static void cycle(QueueWorker worker, AtomicBoolean running, CountDownLatch start, List<Long> passes, List<String> errors)
+	private static void cycle(QueueWorker worker, AtomicBoolean running, CountDownLatch start, List<Long> passes,
+							  List<String> errors)
 	{
 		try
 		{

@@ -69,7 +69,9 @@ public class QueueRegistrationTurnstile
 	 * @param waitMillis 진입을 기다리는 최대 시간 (1~30000ms)
 	 * @throws IllegalArgumentException 대기 시간이 허용 범위를 벗어난 경우
 	 */
-	public QueueRegistrationTurnstile(@Value("${trafficgate.public.registration-serialization-enabled:true}") boolean enabled, @Value("${trafficgate.public.registration-serialization-wait-ms:4000}") int waitMillis)
+	public QueueRegistrationTurnstile(
+			@Value("${trafficgate.public.registration-serialization-enabled:true}") boolean enabled,
+			@Value("${trafficgate.public.registration-serialization-wait-ms:4000}") int waitMillis)
 	{
 		if(waitMillis < 1 || waitMillis > 30000)
 		{

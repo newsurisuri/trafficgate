@@ -93,7 +93,8 @@ class PresenceWebSocketHandlerTest
 		when(session.getId()).thenReturn("session");
 		when(session.isOpen()).thenReturn(true);
 		when(session.getAttributes()).thenReturn(Map.of(PresenceHandshakeInterceptor.CONNECTION, new PresenceConnection(route, "route-token", "https://shop.example")));
-		when(credentials.verify("credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now().plusSeconds(60)));
+		when(credentials.verify("credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now()
+				.plusSeconds(60)));
 		when(signer.verify("route-token")).thenReturn(route);
 		var handler = new PresenceWebSocketHandler(new ObjectMapper(), credentials, admissions, signer, 10, 5, 10, 30, 1, 1000);
 		TenantContext.set("caller-tenant");
@@ -130,8 +131,10 @@ class PresenceWebSocketHandlerTest
 		var credentials = mock(PresenceCredentialPort.class);
 		var admissions = mock(PresenceValidationService.class);
 		var signer = mock(GateRouteSigner.class);
-		when(credentials.verify("private-credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now().plusSeconds(60)));
-		doThrow(new IllegalStateException("private exception detail")).when(admissions).open(eq(route), eq(admission), eq(1L), any(UUID.class), anyInt());
+		when(credentials.verify("private-credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now()
+				.plusSeconds(60)));
+		doThrow(new IllegalStateException("private exception detail")).when(admissions)
+				.open(eq(route), eq(admission), eq(1L), any(UUID.class), anyInt());
 		var handler = new PresenceWebSocketHandler(new ObjectMapper(), credentials, admissions, signer, 10, 5, 10, 30, 1, 1000);
 		var logger = (Logger) LoggerFactory.getLogger(PresenceWebSocketHandler.class);
 		var events = new ListAppender<ILoggingEvent>();
@@ -149,7 +152,10 @@ class PresenceWebSocketHandlerTest
 				handler.handleMessage(session, new TextMessage("{\"type\":\"AUTH\",\"credential\":\"private-credential\"}"));
 				verify(session).close(CloseStatus.SERVER_ERROR);
 			}
-			assertThat(events.list.stream().filter(event -> event.getFormattedMessage().contains("Presence authentication failed"))).hasSize(1).allSatisfy(event -> assertThat(event.getFormattedMessage()).contains("failureType=IllegalStateException", "category=other").doesNotContain("private-tenant", "private-target", "private-route-token", "private-credential", "private exception detail"));
+			assertThat(events.list.stream().filter(event -> event.getFormattedMessage()
+					.contains("Presence authentication failed"))).hasSize(1)
+					.allSatisfy(event -> assertThat(event.getFormattedMessage()).contains("failureType=IllegalStateException", "category=other")
+							.doesNotContain("private-tenant", "private-target", "private-route-token", "private-credential", "private exception detail"));
 		}
 		finally
 		{
@@ -267,9 +273,11 @@ class PresenceWebSocketHandlerTest
 		when(session.getId()).thenReturn("session");
 		when(session.isOpen()).thenReturn(true);
 		when(session.getAttributes()).thenReturn(Map.of(PresenceHandshakeInterceptor.CONNECTION, new PresenceConnection(route, "route-token", "https://shop.example")));
-		when(credentials.verify("credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now().plusSeconds(60)));
+		when(credentials.verify("credential", route, "https://shop.example")).thenReturn(new PresenceCredentialPort.Claims(admission, 1, Instant.now()
+				.plusSeconds(60)));
 		when(signer.verify("route-token")).thenReturn(route);
-		doThrow(transientFailure).doNothing().when(admissions).renew(eq(route), eq(admission), eq(1L), any(UUID.class), anyInt());
+		doThrow(transientFailure).doNothing().when(admissions)
+				.renew(eq(route), eq(admission), eq(1L), any(UUID.class), anyInt());
 		var handler = new PresenceWebSocketHandler(new ObjectMapper(), credentials, admissions, signer, 10, 5, 10, 30, 1, 1000);
 		handler.afterConnectionEstablished(session);
 		handler.handleMessage(session, new TextMessage("{\"type\":\"AUTH\",\"credential\":\"credential\"}"));

@@ -100,7 +100,9 @@ public class PublicRouteAliasController
 		}
 		catch(RouteAliasRateLimitException exception)
 		{
-			return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", Long.toString(exception.retryAfterSeconds())).cacheControl(CacheControl.noStore()).body(ApiResult.failure("요청이 너무 많습니다."));
+			return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+					.header("Retry-After", Long.toString(exception.retryAfterSeconds()))
+					.cacheControl(CacheControl.noStore()).body(ApiResult.failure("요청이 너무 많습니다."));
 		}
 		catch(IllegalArgumentException exception)
 		{

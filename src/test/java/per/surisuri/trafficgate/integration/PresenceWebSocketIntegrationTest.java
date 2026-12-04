@@ -170,7 +170,8 @@ class PresenceWebSocketIntegrationTest
 		UUID route = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, route, "https://shop.example/landing");
-		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(SECRET.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", HexFormat.of()
+				.formatHex(MessageDigest.getInstance("SHA-256").digest(SECRET.getBytes(StandardCharsets.UTF_8))));
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		try
@@ -264,8 +265,8 @@ class PresenceWebSocketIntegrationTest
 	@Test
 	void wrongOriginAndInvalidCredentialAreRejected() throws Exception
 	{
-		mvc.perform(get(
-				gatePath + "/presence").header("Origin", "https://other.example")).andExpect(status().isForbidden());
+		mvc.perform(get(gatePath + "/presence").header("Origin", "https://other.example"))
+				.andExpect(status().isForbidden());
 		mvc.perform(get(gatePath + "/presence")).andExpect(status().isForbidden());
 		var listener = new Listener();
 		WebSocket socket = connect(listener);
@@ -316,7 +317,8 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
+					.get(5, TimeUnit.SECONDS);
 			assertThat(listener.closed.get(8, TimeUnit.SECONDS)).isNotNull();
 			assertThat(listener.ready).isNotCompleted();
 		}
@@ -352,7 +354,8 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
+					.get(5, TimeUnit.SECONDS);
 			assertThat(listener.closed.get(8, TimeUnit.SECONDS)).isNotNull();
 			assertThat(listener.ready).isNotCompleted();
 		}
@@ -375,7 +378,8 @@ class PresenceWebSocketIntegrationTest
 		WebSocket socket = connect(listener);
 		try
 		{
-			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true).get(5, TimeUnit.SECONDS);
+			socket.sendText(json.writeValueAsString(java.util.Map.of("type", "AUTH", "credential", token)), true)
+					.get(5, TimeUnit.SECONDS);
 			assertThat(listener.ready.get(8, TimeUnit.SECONDS)).isEqualTo("{\"type\":\"READY\"}");
 			long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target);
 			redis.delete(QueueRedisKeys.of(tenant, target, epoch).metadata());
@@ -395,8 +399,8 @@ class PresenceWebSocketIntegrationTest
 	 */
 	private String credential() throws Exception
 	{
-		var response = mvc.perform(auth(post(gatePath + "/target/admissions/" + entry
-													 + "/presence-credential"))).andExpect(status().isOk()).andReturn();
+		var response = mvc.perform(auth(post(gatePath + "/target/admissions/" + entry + "/presence-credential")))
+				.andExpect(status().isOk()).andReturn();
 		return json.readTree(response.getResponse().getContentAsString()).path("data").path("credential").asText();
 	}
 
@@ -409,8 +413,9 @@ class PresenceWebSocketIntegrationTest
 	 */
 	private WebSocket connect(Listener listener) throws Exception
 	{
-		return HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", "https://shop.example").buildAsync(URI.create(
-				"ws://127.0.0.1:" + port + gatePath + "/presence"), listener).get(8, TimeUnit.SECONDS);
+		return HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", "https://shop.example")
+				.buildAsync(URI.create("ws://127.0.0.1:" + port + gatePath + "/presence"), listener)
+				.get(8, TimeUnit.SECONDS);
 	}
 
 	/**
@@ -419,10 +424,11 @@ class PresenceWebSocketIntegrationTest
 	 * @param request HTTP 요청 빌더
 	 * @return 인증 헤더가 추가된 요청
 	 */
-	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder auth(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
+	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder auth(
+			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
 	{
-		return request.header("Authorization", "Bearer "
-				+ SECRET).header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1");
+		return request.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "shop")
+				.header("X-TrafficGate-Key-Id", "key-1");
 	}
 
 	/**
@@ -435,7 +441,8 @@ class PresenceWebSocketIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(input.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(Exception exception)
 		{

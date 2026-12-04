@@ -100,7 +100,8 @@ public class RedisRecoveryProjection implements QueueRecoveryProjectionPort
 	 * @param recoveryId 복구 식별자
 	 * @return 스크립트 실행 결과
 	 */
-	private String execute(DefaultRedisScript<String> script, String tenant, String target, long epoch, String recoveryId)
+	private String execute(DefaultRedisScript<String> script, String tenant, String target, long epoch,
+						   String recoveryId)
 	{
 		QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, epoch);
 		return redis.execute(script, List.of(keys.metadata(), keys.waiting()), Long.toString(epoch), recoveryId);

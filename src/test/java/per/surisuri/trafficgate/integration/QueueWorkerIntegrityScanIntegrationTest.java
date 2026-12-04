@@ -432,7 +432,8 @@ class QueueWorkerIntegrityScanIntegrationTest
 	 */
 	private Properties redisStats()
 	{
-		return redis.execute((RedisCallback<Properties>) connection -> connection.serverCommands().info("commandstats"));
+		return redis.execute((RedisCallback<Properties>) connection -> connection.serverCommands()
+				.info("commandstats"));
 	}
 
 	/**

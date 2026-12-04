@@ -162,9 +162,11 @@ class SharedHealthMonitorAdminApiIntegrationTest
 		worker.runTenantOnce(OTHER);
 		jdbc.update("UPDATE target_guard SET health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=? AND target_id=?", OTHER, TARGET);
 		monitor.runOnce();
-		await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, OTHER, TARGET)).isTrue());
-		mvc.perform(get("/api/v1/admin/health-monitor?tenantId=" + OTHER).header("Authorization", "Bearer "
-				+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.available").value(false)).andExpect(jsonPath("$.data.metrics").doesNotExist());
+		await().atMost(5, TimeUnit.SECONDS)
+				.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, OTHER, TARGET)).isTrue());
+		mvc.perform(get("/api/v1/admin/health-monitor?tenantId=" + OTHER).header("Authorization", "Bearer " + TOKEN))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.available").value(false))
+				.andExpect(jsonPath("$.data.metrics").doesNotExist());
 		mvc.perform(get("/api/v1/admin/health-monitor")).andExpect(status().isUnauthorized());
 	}
 
@@ -178,7 +180,8 @@ class SharedHealthMonitorAdminApiIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

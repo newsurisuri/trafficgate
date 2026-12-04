@@ -217,14 +217,16 @@ class IndependentWorkerTenantContextIntegrationTest
 			ExecutorService scheduler = (ExecutorService) ReflectionTestUtils.getField(monitor, "scheduler");
 			ExecutorService workers = (ExecutorService) ReflectionTestUtils.getField(monitor, "workers");
 			scheduler.submit(() -> TenantContext.set(a)).get(10, TimeUnit.SECONDS);
-			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely")).get(10, TimeUnit.SECONDS);
+			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely"))
+					.get(10, TimeUnit.SECONDS);
 			assertThat(scheduler.submit(TenantContext::currentTenantId).get(10, TimeUnit.SECONDS)).isEmpty();
 			assertThat(countState(b, "RUNNING")).isEqualTo(2);
 			assertThat(countState(a, "RUNNING")).isEqualTo(2);
 			TenantContext.set(b);
 			assertThat(monitor.forCurrentAdmin().metrics().dispatchFailures()).isEqualTo(1);
 			TenantContext.clear();
-			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely")).get(10, TimeUnit.SECONDS);
+			scheduler.submit(() -> ReflectionTestUtils.invokeMethod(monitor, "runOnceSafely"))
+					.get(10, TimeUnit.SECONDS);
 			assertThat(probe(workers, null)).containsExactly("empty", "empty");
 			assertThat(countState(b, "TIME_BLOCKED")).isEqualTo(2);
 			assertThat(countState(a, "RUNNING")).isEqualTo(2);
@@ -315,7 +317,9 @@ class IndependentWorkerTenantContextIntegrationTest
 																											   throw new IllegalStateException("synthetic batch failure");
 																										   }
 																										   @SuppressWarnings("unchecked") List<String> targets = call.getArgument(0);
-																										   return targets.stream().map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false), false)).toList();
+																										   return targets.stream()
+					                                                                                               .map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.RUNNING, 1, null, false), false))
+					                                                                                               .toList();
 																									   });
 		when(service.checkClockSnapshot(anyString(), org.mockito.ArgumentMatchers.eq(true))).thenAnswer(call ->
 																										{

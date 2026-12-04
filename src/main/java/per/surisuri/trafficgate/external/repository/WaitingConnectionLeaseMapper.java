@@ -59,7 +59,8 @@ public interface WaitingConnectionLeaseMapper
 	 * @param seconds      리스 유효 시간(초)
 	 * @return 생성된 행 수
 	 */
-	int open(@Param("tenant") String tenant, @Param("target") String target, @Param("entryId") String entryId, @Param("epoch") long epoch, @Param("connectionId") String connectionId, @Param("seconds") int seconds);
+	int open(@Param("tenant") String tenant, @Param("target") String target, @Param("entryId") String entryId,
+			 @Param("epoch") long epoch, @Param("connectionId") String connectionId, @Param("seconds") int seconds);
 
 	/**
 	 * 만료되지 않은 현재 대기 연결의 리스를 일괄 갱신한다.
@@ -71,7 +72,9 @@ public interface WaitingConnectionLeaseMapper
 	 * @param seconds     연장할 리스 유효 시간(초)
 	 * @return 실제 갱신된 연결 식별자 목록
 	 */
-	List<String> renew(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("connections") List<WaitingConnectionLeaseParameter> connections, @Param("seconds") int seconds);
+	List<String> renew(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					   @Param("connections") List<WaitingConnectionLeaseParameter> connections,
+					   @Param("seconds") int seconds);
 
 	/**
 	 * 지정된 연결의 종료 시각을 기록한다.
@@ -83,7 +86,8 @@ public interface WaitingConnectionLeaseMapper
 	 * @param connectionId 종료할 연결 식별자
 	 * @return 종료 표시를 갱신한 행 수
 	 */
-	int close(@Param("tenant") String tenant, @Param("target") String target, @Param("entryId") String entryId, @Param("epoch") long epoch, @Param("connectionId") String connectionId);
+	int close(@Param("tenant") String tenant, @Param("target") String target, @Param("entryId") String entryId,
+			  @Param("epoch") long epoch, @Param("connectionId") String connectionId);
 
 	/**
 	 * 현재 대기 항목에 속하지 않는 기한 지난 연결 기록을 제한된 수만큼 삭제한다.
@@ -94,7 +98,8 @@ public interface WaitingConnectionLeaseMapper
 	 * @param limit  삭제할 최대 행 수
 	 * @return 삭제된 행 수
 	 */
-	int pruneInactive(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("limit") int limit);
+	int pruneInactive(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					  @Param("limit") int limit);
 
 	/**
 	 * 현재 대기의 기한 지난 리스 종료 기준을 압축하고 원본을 삭제한다.
@@ -105,7 +110,8 @@ public interface WaitingConnectionLeaseMapper
 	 * @param limit  압축할 최대 행 수
 	 * @return 삭제된 원본 행 수
 	 */
-	int compactWaiting(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("limit") int limit);
+	int compactWaiting(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					   @Param("limit") int limit);
 
 	/**
 	 * 현재 대기 항목에 속하지 않는 압축 기준을 제한된 수만큼 삭제한다.
@@ -116,5 +122,6 @@ public interface WaitingConnectionLeaseMapper
 	 * @param limit  삭제할 최대 행 수
 	 * @return 삭제된 압축 기준 행 수
 	 */
-	int pruneInactiveCheckpoints(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("limit") int limit);
+	int pruneInactiveCheckpoints(@Param("tenant") String tenant, @Param("target") String target,
+								 @Param("epoch") long epoch, @Param("limit") int limit);
 }

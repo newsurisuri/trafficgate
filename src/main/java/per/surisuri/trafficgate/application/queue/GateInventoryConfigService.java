@@ -76,7 +76,8 @@ public class GateInventoryConfigService
 	 * @param setting 쉼표로 구분한 예상 Gate 슬롯
 	 * @throws IllegalArgumentException 환경 기준이 유효하지 않은 경우
 	 */
-	public GateInventoryConfigService(GateInventoryConfigPort configs, @Value("${trafficgate.instance-report.expected-slots:}") String setting)
+	public GateInventoryConfigService(GateInventoryConfigPort configs,
+									  @Value("${trafficgate.instance-report.expected-slots:}") String setting)
 	{
 		this.configs = configs;
 		if(setting.isBlank())

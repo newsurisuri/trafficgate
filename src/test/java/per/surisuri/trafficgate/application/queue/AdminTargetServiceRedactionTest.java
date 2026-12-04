@@ -73,7 +73,8 @@ class AdminTargetServiceRedactionTest
 		assertThat(issued.toString()).contains("<redacted>").doesNotContain(secret);
 		assertThat(new AdminTargetService.TargetList(java.util.List.of(target), false).toString()).doesNotContain(waitingUrl);
 		assertThat(json.readTree(json.writeValueAsString(created)).path("serviceSecret").asText()).isEqualTo(secret);
-		assertThat(json.readTree(json.writeValueAsString(created)).path("target").path("waitingUrl").asText()).isEqualTo(waitingUrl);
+		assertThat(json.readTree(json.writeValueAsString(created)).path("target").path("waitingUrl")
+				           .asText()).isEqualTo(waitingUrl);
 		assertThat(json.readTree(json.writeValueAsString(issued)).path("serviceSecret").asText()).isEqualTo(secret);
 	}
 }

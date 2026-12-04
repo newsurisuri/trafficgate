@@ -86,7 +86,8 @@ public class TenantRecoveryPolicyService
 	 * @param policy               테넌트 정책 저장소
 	 * @param localPreserveEnabled 이 Gate의 Redis 장애 보존 설정 여부
 	 */
-	public TenantRecoveryPolicyService(TenantRecoveryPolicyPort policy, @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean localPreserveEnabled)
+	public TenantRecoveryPolicyService(TenantRecoveryPolicyPort policy,
+									   @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean localPreserveEnabled)
 	{
 		this.policy = policy;
 		this.localPreserveEnabled = localPreserveEnabled;
@@ -99,7 +100,8 @@ public class TenantRecoveryPolicyService
 	public View status()
 	{
 		var current = policy.find(TenantContext.requireTenantId());
-		return new View(current.isPresent(), current.map(TenantRecoveryPolicy::activatedAt).orElse(null), localPreserveEnabled, current.map(TenantRecoveryPolicy::audit).orElse(null));
+		return new View(current.isPresent(), current.map(TenantRecoveryPolicy::activatedAt)
+				.orElse(null), localPreserveEnabled, current.map(TenantRecoveryPolicy::audit).orElse(null));
 	}
 
 	/**

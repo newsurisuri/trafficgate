@@ -65,7 +65,8 @@ public interface QueueMaintenanceMapper
 	 * @param limit       최대 조회 개수
 	 * @return 기준 식별자 뒤의 대상 목록
 	 */
-	List<String> targetPage(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget, @Param("limit") int limit);
+	List<String> targetPage(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget,
+							@Param("limit") int limit);
 
 	/**
 	 * 테넌트별 무결성 검사 커서 행을 보장한다.
@@ -83,7 +84,8 @@ public interface QueueMaintenanceMapper
 	 * @param leaseMillis 소유권 유효 시간
 	 * @return 잠금 획득 시 현재 커서; 획득하지 못하면 null
 	 */
-	String claimIntegrityScanCursor(@Param("tenant") String tenant, @Param("ownerId") String ownerId, @Param("leaseMillis") int leaseMillis);
+	String claimIntegrityScanCursor(@Param("tenant") String tenant, @Param("ownerId") String ownerId,
+									@Param("leaseMillis") int leaseMillis);
 
 	/**
 	 * 소유한 커서 위치를 갱신하고 잠금을 해제한다.
@@ -93,7 +95,8 @@ public interface QueueMaintenanceMapper
 	 * @param afterTarget 완료한 페이지의 마지막 대상
 	 * @return 갱신한 행 수
 	 */
-	int completeIntegrityScanCursor(@Param("tenant") String tenant, @Param("ownerId") String ownerId, @Param("afterTarget") String afterTarget);
+	int completeIntegrityScanCursor(@Param("tenant") String tenant, @Param("ownerId") String ownerId,
+									@Param("afterTarget") String afterTarget);
 
 	/**
 	 * 실패한 실행의 잠금만 해제한다.
@@ -113,7 +116,8 @@ public interface QueueMaintenanceMapper
 	 * @param leadMillis  건강 기한 전에 미리 조회할 시간(밀리초)
 	 * @return 확인이 필요한 대상 식별자 목록
 	 */
-	List<String> healthCandidates(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget, @Param("limit") int limit, @Param("leadMillis") int leadMillis);
+	List<String> healthCandidates(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget,
+								  @Param("limit") int limit, @Param("leadMillis") int leadMillis);
 
 	/**
 	 * 건강 확인 또는 대기열 유지보수 작업이 필요한 대상을 조회한다.
@@ -125,7 +129,9 @@ public interface QueueMaintenanceMapper
 	 * @param autoPromote 자동 승격이 활성화되었는지 여부
 	 * @return 다음 처리 대상의 식별자 목록
 	 */
-	List<String> workerCandidates(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget, @Param("limit") int limit, @Param("leadMillis") int leadMillis, @Param("autoPromote") boolean autoPromote);
+	List<String> workerCandidates(@Param("tenant") String tenant, @Param("afterTarget") String afterTarget,
+								  @Param("limit") int limit, @Param("leadMillis") int leadMillis,
+								  @Param("autoPromote") boolean autoPromote);
 
 	/**
 	 * 대상 행을 배타적으로 잠그고 복구 상태를 조회한다.
@@ -145,7 +151,8 @@ public interface QueueMaintenanceMapper
 	 * @param protectRecovery 직접 복구 전환의 재확인 보호 표시를 설정할지 여부
 	 * @return 점검 후 복구 상태 행; 잠금을 얻지 못하거나 처리 대상이 아니면 null
 	 */
-	RecoveryRow checkClock(@Param("tenant") String tenant, @Param("target") String target, @Param("incidentId") String incidentId, @Param("protectRecovery") boolean protectRecovery);
+	RecoveryRow checkClock(@Param("tenant") String tenant, @Param("target") String target,
+						   @Param("incidentId") String incidentId, @Param("protectRecovery") boolean protectRecovery);
 
 	/**
 	 * 대상 페이지의 시계 점검과 outbox backlog 힌트를 set-based SQL로 조회한다.
@@ -155,7 +162,9 @@ public interface QueueMaintenanceMapper
 	 * @param protectRecovery 복구 중인 대상을 보호할지 여부
 	 * @return 점검 결과와 outbox 상태가 포함된 대상 행 목록
 	 */
-	List<QueueWorkerSnapshotRow> checkClockSnapshots(@Param("tenant") String tenant, @Param("targets") List<ClockCheckTargetRow> targets, @Param("protectRecovery") boolean protectRecovery);
+	List<QueueWorkerSnapshotRow> checkClockSnapshots(@Param("tenant") String tenant,
+													 @Param("targets") List<ClockCheckTargetRow> targets,
+													 @Param("protectRecovery") boolean protectRecovery);
 
 	/**
 	 * 실행 중인 현재 세대를 Redis 불확실성으로 차단한다.
@@ -178,7 +187,9 @@ public interface QueueMaintenanceMapper
 	 * @param validitySeconds 확인 시작 시각부터의 건강 유효 시간(초)
 	 * @return RUNNING으로 변경된 대상 행 수
 	 */
-	int resumeRedis(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("sequence") long sequence, @Param("started") Timestamp started, @Param("validitySeconds") long validitySeconds);
+	int resumeRedis(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					@Param("sequence") long sequence, @Param("started") Timestamp started,
+					@Param("validitySeconds") long validitySeconds);
 
 	/**
 	 * 실행 또는 Redis 차단 대상의 유실 복구를 새 세대에서 시작한다.
@@ -189,7 +200,8 @@ public interface QueueMaintenanceMapper
 	 * @param recoveryId 새 복구의 UUID 문자열
 	 * @return RECOVERING으로 변경된 대상 행 수
 	 */
-	int start(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("recoveryId") String recoveryId);
+	int start(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+			  @Param("recoveryId") String recoveryId);
 
 	/**
 	 * 유실 복구 시작 사건을 저장한다.
@@ -200,7 +212,8 @@ public interface QueueMaintenanceMapper
 	 * @param eventId 사건의 UUID 문자열
 	 * @return 생성된 사건 행 수
 	 */
-	int event(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("eventId") String eventId);
+	int event(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+			  @Param("eventId") String eventId);
 
 	/**
 	 * 대상의 기존 대기·예약·입장을 만료하고 코드 암호문을 제거한다.
@@ -229,7 +242,8 @@ public interface QueueMaintenanceMapper
 	 * @param recoveryId 현재 복구의 UUID 문자열
 	 * @return 초기화 시작이 기록된 대상 행 수
 	 */
-	int prepare(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("recoveryId") String recoveryId);
+	int prepare(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+				@Param("recoveryId") String recoveryId);
 
 	/**
 	 * 초기화가 시작된 복구 대상을 다음 세대로 옮긴다.
@@ -240,7 +254,8 @@ public interface QueueMaintenanceMapper
 	 * @param recoveryId 새 복구의 UUID 문자열
 	 * @return 세대가 변경된 대상 행 수
 	 */
-	int nextEpoch(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("recoveryId") String recoveryId);
+	int nextEpoch(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+				  @Param("recoveryId") String recoveryId);
 
 	/**
 	 * 초기화가 시작된 복구 대상을 실행 상태로 되돌린다.
@@ -253,7 +268,9 @@ public interface QueueMaintenanceMapper
 	 * @param validitySeconds 확인 시작 시각부터의 건강 유효 시간(초)
 	 * @return 실행 상태로 변경된 대상 행 수
 	 */
-	int finish(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("recoveryId") String recoveryId, @Param("started") Timestamp started, @Param("validitySeconds") long validitySeconds);
+	int finish(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+			   @Param("recoveryId") String recoveryId, @Param("started") Timestamp started,
+			   @Param("validitySeconds") long validitySeconds);
 
 	/**
 	 * 현재 데이터베이스 시각을 조회한다.
@@ -273,5 +290,7 @@ public interface QueueMaintenanceMapper
 	 * @param validitySeconds 확인 시작 시각부터의 건강 유효 시간(초)
 	 * @return 건강 기한이 갱신된 대상 행 수
 	 */
-	int refresh(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("sequence") long sequence, @Param("started") Timestamp started, @Param("validitySeconds") long validitySeconds);
+	int refresh(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+				@Param("sequence") long sequence, @Param("started") Timestamp started,
+				@Param("validitySeconds") long validitySeconds);
 }

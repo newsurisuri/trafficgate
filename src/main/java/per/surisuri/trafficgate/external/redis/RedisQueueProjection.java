@@ -99,7 +99,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean matchesPaged(String tenantId, String targetId, long epoch, long appliedSequence, java.util.function.LongFunction<List<QueueItem>> page)
+	public boolean matchesPaged(String tenantId, String targetId, long epoch, long appliedSequence,
+								java.util.function.LongFunction<List<QueueItem>> page)
 	{
 		// Cluster는 여러 키의 동일 슬롯과 WATCH 연결 고정이 보장되지 않아 허용하지 않는다.
 		// Sentinel 전환 중 WATCH/EXEC 결과가 불확실하면 아래 예외 처리에서 차단하고,
@@ -152,7 +153,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 	 * @param page       DB 대기 페이지 조회 함수
 	 * @return 완전 일치와 감시 확인이 성공한 경우 true
 	 */
-	private boolean verifyPages(RedisConnection connection, QueueRedisKeys keys, long epoch, long sequence, java.util.function.LongFunction<List<QueueItem>> page)
+	private boolean verifyPages(RedisConnection connection, QueueRedisKeys keys, long epoch, long sequence,
+								java.util.function.LongFunction<List<QueueItem>> page)
 	{
 		byte[] metadata = bytes(keys.metadata()), waiting = bytes(keys.waiting());
 		String token = "trafficgate-proof-" + UUID.randomUUID();
@@ -274,7 +276,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 	 * @param arguments  스크립트 인자
 	 * @return Redis의 정수 응답
 	 */
-	private long proofScript(RedisConnection connection, byte[] script, byte[] metadata, byte[] waiting, List<String> arguments)
+	private long proofScript(RedisConnection connection, byte[] script, byte[] metadata, byte[] waiting,
+							 List<String> arguments)
 	{
 		byte[][] values = new byte[2 + arguments.size()][];
 		values[0] = metadata;
@@ -468,7 +471,8 @@ public class RedisQueueProjection implements QueueProjectionPort
 		String result;
 		try
 		{
-			result = redis.execute(APPLY, List.of(keys.metadata(), keys.waiting()), Long.toString(operation.epoch()), Long.toString(operation.operationSequence()), operation.id(), operation.digest(), operation.operation().name(), operation.entryId(), Long.toString(operation.queueSequence()));
+			result = redis.execute(APPLY, List.of(keys.metadata(), keys.waiting()), Long.toString(operation.epoch()), Long.toString(operation.operationSequence()), operation.id(), operation.digest(), operation.operation()
+					.name(), operation.entryId(), Long.toString(operation.queueSequence()));
 		}
 		catch(DataAccessException exception)
 		{

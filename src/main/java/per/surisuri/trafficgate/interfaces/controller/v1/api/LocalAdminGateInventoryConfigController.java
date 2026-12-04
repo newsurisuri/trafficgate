@@ -92,7 +92,8 @@ public class LocalAdminGateInventoryConfigController implements LocalAdminGateIn
 	 */
 	@Override
 	@GetMapping("/audit")
-	public ApiResult<GateInventoryConfigService.AuditPage> audit(@RequestParam(value = "beforeVersion", required = false) String cursor)
+	public ApiResult<GateInventoryConfigService.AuditPage> audit(
+			@RequestParam(value = "beforeVersion", required = false) String cursor)
 	{
 		if(cursor == null)
 		{

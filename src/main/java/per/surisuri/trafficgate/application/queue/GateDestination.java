@@ -73,9 +73,9 @@ public final class GateDestination
 			boolean local = host != null && (host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1")
 					|| host.equals("[::1]"));
 			if(host == null || url.getRawUserInfo() != null || url.getRawQuery() != null || url.getRawFragment() != null
-					|| path == null || !path.matches("/[A-Za-z0-9/_~.-]+") || path.contains("//")
-					|| !url.normalize().equals(url) || url.getPort() > 65535 || !("https".equals(url.getScheme()) || (
-					allowLocalHttp && local && "http".equals(url.getScheme()))))
+					|| path == null || !path.matches("/[A-Za-z0-9/_~.-]+") || path.contains("//") || !url.normalize()
+					.equals(url) || url.getPort() > 65535 || !("https".equals(url.getScheme()) || (allowLocalHttp
+					&& local && "http".equals(url.getScheme()))))
 			{
 				throw new IllegalArgumentException();
 			}

@@ -360,9 +360,11 @@ class QueueHealthMonitorIntegrationTest
 		{
 			enqueued = new TransactionTemplate(transactionManager).execute(status ->
 																		   {
-																			   var firstGuard = state.lock(tenant, TARGET).orElseThrow();
+																			   var firstGuard = state.lock(tenant, TARGET)
+						                                                               .orElseThrow();
 																			   UUID first = state.register(tenant, TARGET, "pending-first", firstGuard);
-																			   var secondGuard = state.lock(tenant, TARGET).orElseThrow();
+																			   var secondGuard = state.lock(tenant, TARGET)
+						                                                               .orElseThrow();
 																			   UUID second = state.register(tenant, TARGET, "pending-second", secondGuard);
 																			   return List.of(first, second);
 																		   });
@@ -388,7 +390,10 @@ class QueueHealthMonitorIntegrationTest
 		assertThat(jdbc.queryForList("SELECT state FROM queue_outbox WHERE tenant_id=? AND target_id=? AND epoch=? "
 											 + "ORDER BY operation_sequence", String.class, tenant, TARGET, currentEpoch)).containsExactly("COMPLETED", "COMPLETED");
 		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, TARGET)).isEqualTo(2L);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, TARGET, currentEpoch).waiting(), 0, -1)).containsExactly(enqueued.get(0).toString(), enqueued.get(1).toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, TARGET, currentEpoch)
+				                                    .waiting(), 0, -1)).containsExactly(enqueued.get(0)
+						                                                                        .toString(), enqueued.get(1)
+						                                                                        .toString());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='ACTIVE'", Integer.class, tenant, TARGET)).isEqualTo(1);
 		assertThat(healthy(tenant)).isTrue();
 
@@ -474,7 +479,8 @@ class QueueHealthMonitorIntegrationTest
 																												  per.surisuri.trafficgate.common.tenant.TenantContext.set(tenant);
 																												  try
 																												  {
-																													  return recovery.checkClockSnapshot(TARGET, false).isEmpty();
+																													  return recovery.checkClockSnapshot(TARGET, false)
+								                                                                                              .isEmpty();
 																												  }
 																												  finally
 																												  {
@@ -502,7 +508,8 @@ class QueueHealthMonitorIntegrationTest
 			}
 			assertThat(state(tenant)).isEqualTo("RUNNING");
 			assertThat(jdbc.queryForObject("SELECT state FROM queue_outbox WHERE tenant_id=? AND target_id=? AND entry_id=?", String.class, tenant, TARGET, pendingEntry)).isEqualTo("COMPLETED");
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, TARGET, epoch(tenant)).waiting(), 0, -1)).containsExactly(pendingEntry.toString());
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, TARGET, epoch(tenant))
+					                                    .waiting(), 0, -1)).containsExactly(pendingEntry.toString());
 		}
 		finally
 		{

@@ -153,7 +153,9 @@ class AdmissionIntegrationTest
 		tenant = UUID.randomUUID().toString();
 		target = UUID.randomUUID().toString();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", HexFormat.of()
+				.formatHex(MessageDigest.getInstance("SHA-256")
+						           .digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8))));
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		entry = coordinator.register(target, "visitor-a");
@@ -307,7 +309,8 @@ class AdmissionIntegrationTest
 		var initial = admissions.claim(target, entry, "visitor-a", "claim-key");
 		jdbc.update("UPDATE queue_entry SET claim_until = clock_timestamp() - interval '1 second' WHERE tenant_id = ? AND target_id = ? AND id = ?", tenant, target, entry);
 		assertThat(admissions.claim(target, entry, "visitor-a", "claim-key")).isEqualTo(initial);
-		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, initial.code(), "exchange-key").admissionId()).isEqualTo(entry);
+		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, initial.code(), "exchange-key")
+				           .admissionId()).isEqualTo(entry);
 	}
 
 	/**
@@ -328,7 +331,8 @@ class AdmissionIntegrationTest
 		assertThat(admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isEqualTo(exchanged);
 		assertThat(admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key")).isEqualTo(exchanged);
 
-		await().atMost(8, TimeUnit.SECONDS).until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT active_until <= clock_timestamp() FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)));
+		await().atMost(8, TimeUnit.SECONDS)
+				.until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT active_until <= clock_timestamp() FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", Boolean.class, tenant, target, entry)));
 		assertThat(jdbc.queryForObject("SELECT health_valid_until > clock_timestamp() FROM target_guard "
 											   + "WHERE tenant_id = ? AND target_id = ?", Boolean.class, tenant, target)).isTrue();
 		assertThatThrownBy(() -> admissions.verify(target, "shop", "key-1", SERVICE_SECRET, entry)).isInstanceOf(IllegalStateException.class);
@@ -344,7 +348,8 @@ class AdmissionIntegrationTest
 	void anotherAuthorizedServiceCannotRecoverAnExchangeResult() throws Exception
 	{
 		String otherSecret = "synthetic-second-service-secret-for-test-only";
-		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "other-shop", "key-2", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(otherSecret.getBytes(StandardCharsets.UTF_8))));
+		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "other-shop", "key-2", HexFormat.of()
+				.formatHex(MessageDigest.getInstance("SHA-256").digest(otherSecret.getBytes(StandardCharsets.UTF_8))));
 		String code = admissions.claim(target, entry, "visitor-a", "claim-key").code();
 		admissions.exchange(target, "shop", "key-1", SERVICE_SECRET, code, "exchange-key");
 		assertThatThrownBy(() -> admissions.exchange(target, "other-shop", "key-2", otherSecret, code, "exchange-key")).isInstanceOf(IllegalStateException.class);
@@ -568,7 +573,8 @@ class AdmissionIntegrationTest
 																							 }
 																							 catch(InterruptedException exception)
 																							 {
-																								 Thread.currentThread().interrupt();
+																								 Thread.currentThread()
+									                                                                     .interrupt();
 																								 throw new IllegalStateException(exception);
 																							 }
 																						 });

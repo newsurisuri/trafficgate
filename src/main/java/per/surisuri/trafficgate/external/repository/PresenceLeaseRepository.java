@@ -82,7 +82,8 @@ public class PresenceLeaseRepository implements PresenceLeasePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean renew(String tenant, String target, UUID admissionId, long epoch, UUID connectionId, int leaseSeconds)
+	public boolean renew(String tenant, String target, UUID admissionId, long epoch, UUID connectionId,
+						 int leaseSeconds)
 	{
 		validate(tenant);
 		return mapper.renew(tenant, target, admissionId.toString(), epoch, connectionId.toString(), leaseSeconds) == 1;

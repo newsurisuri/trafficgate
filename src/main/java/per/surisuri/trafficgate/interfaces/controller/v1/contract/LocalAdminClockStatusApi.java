@@ -68,5 +68,6 @@ public interface LocalAdminClockStatusApi
 	@GetMapping("/api/v1/admin/clock-status")
 	@Operation(summary = "시각 점검 상태 조회", description = "현재 테넌트의 요청 대상 최대 20개에 대한 시각 점검 상태를 조회합니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":[],\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<List<AdminClockStatus>> list(@Parameter(description = "조회할 대상 식별자 목록; 최대 20개", required = false, example = "shop") @RequestParam(value = "targetId", required = false) List<String> targetIds);
+	ApiResult<List<AdminClockStatus>> list(
+			@Parameter(description = "조회할 대상 식별자 목록; 최대 20개", required = false, example = "shop") @RequestParam(value = "targetId", required = false) List<String> targetIds);
 }

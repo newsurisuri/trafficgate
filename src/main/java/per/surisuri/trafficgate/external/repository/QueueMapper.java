@@ -86,7 +86,8 @@ public interface QueueMapper
 	 * @param epoch   조회할 대기열 세대
 	 * @return 유효 항목 행; 없으면 null
 	 */
-	QueueItemRow live(@Param("tenant") String tenant, @Param("target") String target, @Param("visitor") String visitor, @Param("epoch") long epoch);
+	QueueItemRow live(@Param("tenant") String tenant, @Param("target") String target, @Param("visitor") String visitor,
+					  @Param("epoch") long epoch);
 
 	/**
 	 * 대기 순번이 가장 빠른 항목을 조회한다.
@@ -108,7 +109,9 @@ public interface QueueMapper
 	 * @param limit         최대 항목 수
 	 * @return 순번순 항목 행
 	 */
-	List<QueueItemRow> waitingPage(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("afterSequence") long afterSequence, @Param("limit") int limit);
+	List<QueueItemRow> waitingPage(@Param("tenant") String tenant, @Param("target") String target,
+								   @Param("epoch") long epoch, @Param("afterSequence") long afterSequence,
+								   @Param("limit") int limit);
 
 	/**
 	 * 대기 선두, 기한이 도래한 정리 작업과 승격에 사용할 빈자리를 한 번에 조회한다.
@@ -120,7 +123,8 @@ public interface QueueMapper
 	 * @param capacity 빈자리 계산에 사용할 정원; 1 이상이어야 한다
 	 * @return 선두 식별자와 기한 도래·정원 상태를 담은 행
 	 */
-	QueueHealthSnapshotRow healthSnapshot(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("capacity") int capacity);
+	QueueHealthSnapshotRow healthSnapshot(@Param("tenant") String tenant, @Param("target") String target,
+										  @Param("epoch") long epoch, @Param("capacity") int capacity);
 
 	/**
 	 * 기준 순번보다 앞선 대기 인원을 센다.
@@ -131,7 +135,8 @@ public interface QueueMapper
 	 * @param sequence 기준 대기 순번
 	 * @return 기준 순번보다 앞선 WAITING 항목 수
 	 */
-	long waitingAhead(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("sequence") long sequence);
+	long waitingAhead(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					  @Param("sequence") long sequence);
 
 	/**
 	 * 지정 세대의 대기 인원을 센다.
@@ -152,7 +157,8 @@ public interface QueueMapper
 	 * @param visitors 조회할 방문자 식별자 목록; 비어 있지 않아야 한다
 	 * @return 대기·예약·입장 항목의 상태 행 목록; 없으면 빈 목록
 	 */
-	List<QueueVisitorStatusRow> visitorStatuses(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("visitors") List<String> visitors);
+	List<QueueVisitorStatusRow> visitorStatuses(@Param("tenant") String tenant, @Param("target") String target,
+												@Param("epoch") long epoch, @Param("visitors") List<String> visitors);
 
 	/**
 	 * 최근 예약 시각부터 조회 시각까지 경과한 시간을 조회한다.
@@ -162,7 +168,8 @@ public interface QueueMapper
 	 * @param epoch  조회할 대기열 세대
 	 * @return 최근 15분 이내 예약의 경과 시간(밀리초); 최근순 최대 32개
 	 */
-	List<Long> recentPromotionAges(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch);
+	List<Long> recentPromotionAges(@Param("tenant") String tenant, @Param("target") String target,
+								   @Param("epoch") long epoch);
 
 	/**
 	 * 현재 정원, 예약 수 및 정렬된 활성 만료 분포를 SQL 문 하나로 조회한다.
@@ -172,7 +179,8 @@ public interface QueueMapper
 	 * @param epoch  현재 대기열 세대
 	 * @return 집계된 ETA 스냅샷 조회 결과 행
 	 */
-	List<QueueEtaSnapshotRow> etaSnapshot(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch);
+	List<QueueEtaSnapshotRow> etaSnapshot(@Param("tenant") String tenant, @Param("target") String target,
+										  @Param("epoch") long epoch);
 
 	/**
 	 * 지정 세대의 예약 및 입장 인원을 센다.
@@ -193,7 +201,8 @@ public interface QueueMapper
 	 * @param queueIncrement 대기 순번 증가량; 작업 순번은 별도로 1 증가한다
 	 * @return 조건에 맞아 변경된 대상 행 수
 	 */
-	int advance(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("queueIncrement") int queueIncrement);
+	int advance(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+				@Param("queueIncrement") int queueIncrement);
 
 	/**
 	 * 새 대기 항목과 최초 연결 관찰 기준 시각을 저장한다.
@@ -206,7 +215,8 @@ public interface QueueMapper
 	 * @param sequence 부여할 대기 순번
 	 * @return 생성된 대기 항목 행 수
 	 */
-	int insertEntry(@Param("tenant") String tenant, @Param("target") String target, @Param("visitor") String visitor, @Param("id") String id, @Param("epoch") long epoch, @Param("sequence") long sequence);
+	int insertEntry(@Param("tenant") String tenant, @Param("target") String target, @Param("visitor") String visitor,
+					@Param("id") String id, @Param("epoch") long epoch, @Param("sequence") long sequence);
 
 	/**
 	 * 대기 항목을 예약으로 전환하고 DB 시각 기준 15초의 claim 기한을 설정한다.
@@ -217,7 +227,8 @@ public interface QueueMapper
 	 * @param epoch  변경할 대기열 세대
 	 * @return 대기 상태에서 예약으로 변경된 행 수
 	 */
-	int reserve(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch);
+	int reserve(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+				@Param("epoch") long epoch);
 
 	/**
 	 * 건강하고 동기화된 대상을 잠근 상태에서 지정 대기 항목을 만료하고 EXPIRE outbox 작업을 기록한다.
@@ -233,7 +244,10 @@ public interface QueueMapper
 	 * @param digest                    작업 내용의 무결성 검증값
 	 * @return 생성된 EXPIRE outbox 행 수; 조건이 맞지 않으면 0
 	 */
-	int expireWaiting(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch, @Param("queueSequence") long queueSequence, @Param("previousOperationSequence") long previousOperationSequence, @Param("operationId") String operationId, @Param("digest") String digest);
+	int expireWaiting(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+					  @Param("epoch") long epoch, @Param("queueSequence") long queueSequence,
+					  @Param("previousOperationSequence") long previousOperationSequence,
+					  @Param("operationId") String operationId, @Param("digest") String digest);
 
 	/**
 	 * Redis 반영을 위한 outbox 작업을 저장한다.
@@ -248,7 +262,9 @@ public interface QueueMapper
 	 * @param digest    작업 내용의 무결성 검증값
 	 * @return 생성된 outbox 행 수
 	 */
-	int insertOperation(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("entryId") String entryId, @Param("epoch") long epoch, @Param("sequence") long sequence, @Param("operation") String operation, @Param("digest") String digest);
+	int insertOperation(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+						@Param("entryId") String entryId, @Param("epoch") long epoch, @Param("sequence") long sequence,
+						@Param("operation") String operation, @Param("digest") String digest);
 
 	/**
 	 * 지정 세대에서 작업 순번이 가장 빠른 미처리 outbox를 조회한다.
@@ -258,7 +274,8 @@ public interface QueueMapper
 	 * @param epoch  조회할 대기열 세대
 	 * @return 미처리 작업 행; 없으면 null
 	 */
-	QueueOperationRow pending(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch);
+	QueueOperationRow pending(@Param("tenant") String tenant, @Param("target") String target,
+							  @Param("epoch") long epoch);
 
 	/**
 	 * 지정한 미처리 outbox 작업을 완료 상태로 변경한다.
@@ -270,7 +287,8 @@ public interface QueueMapper
 	 * @param sequence 완료할 작업 순번
 	 * @return 완료 상태로 변경된 작업 행 수
 	 */
-	int complete(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch, @Param("sequence") long sequence);
+	int complete(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+				 @Param("epoch") long epoch, @Param("sequence") long sequence);
 
 	/**
 	 * 이전 적용 순번이 연속할 때 대상의 Redis 반영 순번을 갱신한다.
@@ -281,5 +299,6 @@ public interface QueueMapper
 	 * @param sequence 새로 적용할 작업 순번
 	 * @return 순번이 갱신된 대상 행 수; 상태나 이전 순번이 맞지 않으면 0
 	 */
-	int updateWatermark(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("sequence") long sequence);
+	int updateWatermark(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+						@Param("sequence") long sequence);
 }

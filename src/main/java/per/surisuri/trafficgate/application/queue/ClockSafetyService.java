@@ -92,7 +92,8 @@ public class ClockSafetyService
 	 * @param projection         Redis 대기열 투영 저장소
 	 * @param transactionManager 트랜잭션 관리자
 	 */
-	public ClockSafetyService(ClockSafetyPort safety, QueueStatePort state, QueueRecoveryService recovery, QueueProjectionPort projection, PlatformTransactionManager transactionManager)
+	public ClockSafetyService(ClockSafetyPort safety, QueueStatePort state, QueueRecoveryService recovery,
+							  QueueProjectionPort projection, PlatformTransactionManager transactionManager)
 	{
 		this.safety = safety;
 		this.state = state;
@@ -162,13 +163,15 @@ public class ClockSafetyService
 	 */
 	private ResumePlan prepare(String tenant, String target, UUID incidentId)
 	{
-		var incident = safety.lock(tenant, target).orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var incident = safety.lock(tenant, target)
+				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(!incident.id().equals(incidentId))
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
 		validateClock(incident);
-		var guard = state.lock(tenant, target).orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var guard = state.lock(tenant, target)
+				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(guard.state() != ETargetGuardState.TIME_BLOCKED || guard.epoch() != incident.epoch()
 				|| guard.nextOperationSequence() < guard.appliedSequence())
 		{
@@ -203,13 +206,15 @@ public class ClockSafetyService
 	 */
 	private void finish(String tenant, String target, UUID incidentId, boolean freshAndEmpty)
 	{
-		var incident = safety.lock(tenant, target).orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var incident = safety.lock(tenant, target)
+				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(!incident.id().equals(incidentId))
 		{
 			throw new AdminRequestException(AdminRequestException.EReason.CONFLICT);
 		}
 		Instant now = validateClock(incident);
-		var guard = state.lock(tenant, target).orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
+		var guard = state.lock(tenant, target)
+				.orElseThrow(() -> new AdminRequestException(AdminRequestException.EReason.CONFLICT));
 		if(guard.state() != ETargetGuardState.TIME_BLOCKED || guard.epoch() != incident.epoch()
 				|| guard.nextOperationSequence() < guard.appliedSequence() || (
 				incident.previousState() != ETargetGuardState.REDIS_BLOCKED

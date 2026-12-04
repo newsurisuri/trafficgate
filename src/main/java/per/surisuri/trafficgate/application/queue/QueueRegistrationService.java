@@ -72,7 +72,8 @@ public class QueueRegistrationService
 	 * @param maxAttempts 선행 작업 조정을 포함한 최대 등록 시도 횟수(1부터 10까지)
 	 * @throws IllegalArgumentException 최대 시도 횟수가 허용 범위를 벗어난 경우
 	 */
-	public QueueRegistrationService(QueueCoordinator queue, QueueRegistrationTurnstile turnstile, @Value("${trafficgate.public.registration-max-attempts:6}") int maxAttempts)
+	public QueueRegistrationService(QueueCoordinator queue, QueueRegistrationTurnstile turnstile,
+									@Value("${trafficgate.public.registration-max-attempts:6}") int maxAttempts)
 	{
 		if(maxAttempts < 1 || maxAttempts > 10)
 		{

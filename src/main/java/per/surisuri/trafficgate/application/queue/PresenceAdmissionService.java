@@ -81,7 +81,8 @@ public class PresenceAdmissionService
 	 * @param admissions 입장 상태 저장소
 	 * @param routes     공개 경로 서비스
 	 */
-	public PresenceAdmissionService(QueueStatePort state, QueueProjectionPort projection, AdmissionStatePort admissions, GateRouteService routes)
+	public PresenceAdmissionService(QueueStatePort state, QueueProjectionPort projection, AdmissionStatePort admissions,
+									GateRouteService routes)
 	{
 		this.state = state;
 		this.projection = projection;
@@ -105,7 +106,8 @@ public class PresenceAdmissionService
 		{
 			throw new IllegalArgumentException("invalid presence binding");
 		}
-		QueueGuard guard = state.share(route.tenantId(), route.targetId()).orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(route.tenantId(), route.targetId())
+				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
 		if(guard.state() != ETargetGuardState.RUNNING || guard.epoch() != epoch)
 		{
 			throw new IllegalStateException("presence admission is unavailable");

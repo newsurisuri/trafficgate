@@ -110,11 +110,13 @@ class WaitingIngressIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.waiting-ingress.token-hash", () -> hash);
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
 		registry.add("trafficgate.admin.token-hash", () -> hash);
-		String alternateHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(ALTERNATE.getBytes(StandardCharsets.US_ASCII)));
+		String alternateHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                                .digest(ALTERNATE.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.waiting-ingress.alternate-token-hash", () -> alternateHash);
 	}
 
@@ -214,56 +216,62 @@ class WaitingIngressIntegrationTest
 		mvc.perform(get(path + "/visitor").header(HEADER, ALTERNATE)).andExpect(status().isOk());
 		mvc.perform(get("/waiting/index.html")).andExpect(status().isOk());
 		mvc.perform(post(path + "/target/codes/exchange")).andExpect(status().isUnauthorized());
-		var response = mvc.perform(get(
-				path + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk()).andReturn().getResponse();
+		var response = mvc.perform(get(path + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk()).andReturn()
+				.getResponse();
 		var visitor = response.getCookie("__Host-trafficgate-visitor");
 		var csrfCookie = response.getCookie("__Host-trafficgate-csrf");
 		String csrf = json.readTree(response.getContentAsString()).path("data").path("csrfToken").asText();
 		assertThat(visitor).isNotNull();
 		assertThat(csrfCookie).isNotNull();
-		mvc.perform(post(path
-								 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
-		mvc.perform(post(path
-								 + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
+		mvc.perform(post(path + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777")
+				            .header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
+		mvc.perform(post(path + "/entries").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777")
+				            .header("X-XSRF-TOKEN", csrf).header(HEADER, TOKEN)).andExpect(status().isOk());
 		worker.runTenantOnce(tenant);
 		mvc.perform(get(path + "/entries/me").cookie(visitor)).andExpect(status().isForbidden());
 		mvc.perform(get(path + "/entries/me").cookie(visitor).header(HEADER, TOKEN)).andExpect(status().isOk());
-		mvc.perform(post(path + "/admissions/" + UUID.randomUUID()
-								 + "/claim").cookie(visitor, csrfCookie).header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf)).andExpect(status().isForbidden());
+		mvc.perform(post(path + "/admissions/" + UUID.randomUUID() + "/claim").cookie(visitor, csrfCookie)
+				            .header("Origin", "http://127.0.0.1:7777").header("X-XSRF-TOKEN", csrf))
+				.andExpect(status().isForbidden());
 
 		URI ws = URI.create("ws://127.0.0.1:" + port + path + "/ws");
 		String cookie = visitor.getName() + "=" + visitor.getValue();
 		var client = HttpClient.newHttpClient();
-		assertThatThrownBy(() -> client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777").header("Cookie", cookie).buildAsync(ws, new WebSocket.Listener()
-		{
-		}).get(5, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class).satisfies(error ->
-																					  {
-																						  assertThat(error.getCause()).isInstanceOf(WebSocketHandshakeException.class);
-																						  assertThat(((WebSocketHandshakeException) error.getCause()).getResponse().statusCode()).isEqualTo(403);
-																					  });
+		assertThatThrownBy(() -> client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777")
+				.header("Cookie", cookie).buildAsync(ws, new WebSocket.Listener()
+				{
+				}).get(5, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class).satisfies(error ->
+																							  {
+																								  assertThat(error.getCause()).isInstanceOf(WebSocketHandshakeException.class);
+																								  assertThat(((WebSocketHandshakeException) error.getCause()).getResponse()
+							                                                                                         .statusCode()).isEqualTo(403);
+																							  });
 		var messages = new LinkedBlockingQueue<String>();
-		WebSocket socket = client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777").header("Cookie", cookie).header(HEADER, ALTERNATE).buildAsync(ws, new WebSocket.Listener()
-		{
-			/** {@inheritDoc} */
-			@Override
-			public void onOpen(WebSocket webSocket)
-			{
-				webSocket.request(1);
-			}
+		WebSocket socket = client.newWebSocketBuilder().header("Origin", "http://127.0.0.1:7777")
+				.header("Cookie", cookie).header(HEADER, ALTERNATE).buildAsync(ws, new WebSocket.Listener()
+				{
+					/** {@inheritDoc} */
+					@Override
+					public void onOpen(WebSocket webSocket)
+					{
+						webSocket.request(1);
+					}
 
-			/** {@inheritDoc} */
-			@Override
-			public java.util.concurrent.CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last)
-			{
-				messages.add(data.toString());
-				webSocket.request(1);
-				return null;
-			}
-		}).get(5, TimeUnit.SECONDS);
+					/** {@inheritDoc} */
+					@Override
+					public java.util.concurrent.CompletionStage<?> onText(WebSocket webSocket, CharSequence data,
+					                                                      boolean last)
+					{
+						messages.add(data.toString());
+						webSocket.request(1);
+						return null;
+					}
+				}).get(5, TimeUnit.SECONDS);
 		try
 		{
 			assertThat(messages.poll(5, TimeUnit.SECONDS)).contains("QUEUE_STATUS", "WAITING");
-			await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(1));
+			await().atMost(5, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(1));
 		}
 		finally
 		{
@@ -281,8 +289,8 @@ class WaitingIngressIntegrationTest
 	{
 		String endpoint = "/api/v1/admin/waiting-ingress";
 		mvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
-		var beforeResult = mvc.perform(get(endpoint).header("Authorization",
-															"Bearer " + TOKEN)).andExpect(status().isOk()).andReturn();
+		var beforeResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN))
+				.andExpect(status().isOk()).andReturn();
 		var before = json.readTree(beforeResult.getResponse().getContentAsString()).path("data").path("metrics");
 		long primary = before.path("primaryAccepted").asLong(), alternate = before.path("alternateAccepted").asLong();
 		mvc.perform(get(path + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk());
@@ -296,8 +304,8 @@ class WaitingIngressIntegrationTest
 			jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", otherTenant, target, otherRoute);
 			String foreign = signer.issue(otherTenant, target, otherRoute, Instant.now().plusSeconds(600));
 			mvc.perform(get("/api/v1/gates/" + foreign + "/visitor").header(HEADER, TOKEN)).andExpect(status().isOk());
-			var afterResult = mvc.perform(get(endpoint).header("Authorization", "Bearer "
-					+ TOKEN)).andExpect(status().isOk()).andReturn();
+			var afterResult = mvc.perform(get(endpoint).header("Authorization", "Bearer " + TOKEN))
+					.andExpect(status().isOk()).andReturn();
 			String body = afterResult.getResponse().getContentAsString();
 			var data = json.readTree(body).path("data");
 			assertThat(data.path("available").asBoolean()).isTrue();

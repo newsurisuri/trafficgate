@@ -73,7 +73,8 @@ public interface GateQueueApi
 	@Operation(summary = "방문자 준비", description = "방문자 쿠키가 없으면 발급하고 CSRF 토큰과 등록된 대상 주소를 반환합니다.", parameters = @Parameter(name = "routeToken", in = ParameterIn.PATH, required = true, description = "관리자가 발급한 서명 경로; 예시는 실제 서명이 아닙니다.", example = "v1.demo.payload.signature"))
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "방문자 준비 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"csrfToken\":\"example-csrf\",\"landingUrl\":\"https://shop.example/landing\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "404", description = "유효하지 않거나 비활성인 경로", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"경로를 찾을 수 없습니다.\",\"details\":null,\"total\":null}")))})
 	@GetMapping("/api/v1/gates/{routeToken}/visitor")
-	ApiResult<VisitorReady> visitor(HttpServletRequest request, HttpServletResponse response, @Parameter(hidden = true) CsrfToken csrf);
+	ApiResult<VisitorReady> visitor(HttpServletRequest request, HttpServletResponse response,
+									@Parameter(hidden = true) CsrfToken csrf);
 
 	/**
 	 * 현재 방문자를 대기열에 등록하거나 기존 항목을 반환한다.
@@ -108,7 +109,9 @@ public interface GateQueueApi
 	@Operation(summary = "예약된 입장 처리", description = "현재 방문자의 예약을 자동 처리해 대상 서버에서 교환할 일회용 코드를 발급합니다. 같은 멱등 키의 재시도에는 같은 결과를 반환합니다.", parameters = {@Parameter(name = "routeToken", in = ParameterIn.PATH, required = true, description = "관리자가 발급한 서명 경로", example = "v1.demo.payload.signature"), @Parameter(name = "Cookie", in = ParameterIn.HEADER, required = true, description = "방문자 쿠키와 CSRF 쿠키", example = "__Host-trafficgate-visitor=example; __Host-trafficgate-csrf=example"), @Parameter(name = "X-XSRF-TOKEN", in = ParameterIn.HEADER, required = true, description = "방문자 준비 응답의 CSRF 토큰", example = "example-csrf")})
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "입장 코드 발급", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"code\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"exchangeUntil\":\"2030-01-01T00:00:30Z\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "409", description = "예약 상태가 아니거나 멱등 요청이 충돌함", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"현재 입장을 수락할 수 없습니다.\",\"details\":null,\"total\":null}")))})
 	@PostMapping("/api/v1/gates/{routeToken}/admissions/{admissionId}/claim")
-	ApiResult<ClaimResult> claim(HttpServletRequest request, @Parameter(description = "예약된 입장 항목 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") java.util.UUID admissionId, @Parameter(description = "동일 요청의 재시도를 식별하는 키", required = true, example = "claim-example-1") @RequestHeader("Idempotency-Key") String idempotencyKey);
+	ApiResult<ClaimResult> claim(HttpServletRequest request,
+								 @Parameter(description = "예약된 입장 항목 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") java.util.UUID admissionId,
+								 @Parameter(description = "동일 요청의 재시도를 식별하는 키", required = true, example = "claim-example-1") @RequestHeader("Idempotency-Key") String idempotencyKey);
 
 	/**
 	 * 방문자 준비 응답이다.

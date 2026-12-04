@@ -64,7 +64,9 @@ public record GateInstanceReport(UUID instanceId,
 	 * @param workerStartedAt    마지막 작업자 실행 시작 시각
 	 * @param workerFinishedAt   마지막 작업자 실행 종료 시각
 	 */
-	public GateInstanceReport(UUID instanceId, String applicationVersion, String recoveryProtocol, boolean preserveEnabled, boolean workerConfigured, Instant workerStartedAt, Instant workerFinishedAt)
+	public GateInstanceReport(UUID instanceId, String applicationVersion, String recoveryProtocol,
+							  boolean preserveEnabled, boolean workerConfigured, Instant workerStartedAt,
+							  Instant workerFinishedAt)
 	{
 		this(instanceId, applicationVersion, recoveryProtocol, preserveEnabled, workerConfigured, workerStartedAt, workerFinishedAt, null, null);
 	}

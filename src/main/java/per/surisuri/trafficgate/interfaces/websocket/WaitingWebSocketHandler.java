@@ -164,7 +164,14 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 	 * @param waitingLeasesEnabled 대기 연결 리스 사용 여부
 	 * @param leaseRenewMillis     리스 갱신 간격(밀리초)
 	 */
-	public WaitingWebSocketHandler(ObjectMapper json, WaitingStatusService queue, GateRouteService routes, GateRouteSigner signer, WaitingConnectionLeaseService leases, @Value("${trafficgate.websocket.max-sessions:1000}") int maxSessions, @Value("${trafficgate.websocket.ping-seconds:10}") int pingSeconds, @Value("${trafficgate.websocket.pong-timeout-seconds:30}") int pongTimeoutSeconds, @Value("${trafficgate.websocket.update-ms:1000}") long updateMillis, @Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled, @Value("${trafficgate.websocket.waiting-lease-renew-ms:10000}") long leaseRenewMillis)
+	public WaitingWebSocketHandler(ObjectMapper json, WaitingStatusService queue, GateRouteService routes,
+								   GateRouteSigner signer, WaitingConnectionLeaseService leases,
+								   @Value("${trafficgate.websocket.max-sessions:1000}") int maxSessions,
+								   @Value("${trafficgate.websocket.ping-seconds:10}") int pingSeconds,
+								   @Value("${trafficgate.websocket.pong-timeout-seconds:30}") int pongTimeoutSeconds,
+								   @Value("${trafficgate.websocket.update-ms:1000}") long updateMillis,
+								   @Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled,
+								   @Value("${trafficgate.websocket.waiting-lease-renew-ms:10000}") long leaseRenewMillis)
 	{
 		if(maxSessions < 1 || maxSessions > 100000)
 		{
@@ -244,7 +251,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(Exception exception)
 			{
-				LOG.warn("Waiting websocket lease open failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+				LOG.warn("Waiting websocket lease open failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName());
 				remove(session.getId(), CloseStatus.SERVER_ERROR, "lease_open_failed");
 			}
 		}
@@ -459,7 +467,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 			healthWarning.record("target_health_unavailable");
 			return;
 		}
-		LOG.warn("Waiting websocket update failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+		LOG.warn("Waiting websocket update failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+				.getSimpleName());
 	}
 
 	/**
@@ -531,7 +540,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				List<UUID> renewed;
 				try
 				{
-					renewed = leases.renew(route, epoch.getKey(), batch.stream().map(peer -> peer.lease).toList(), LEASE_SECONDS);
+					renewed = leases.renew(route, epoch.getKey(), batch.stream().map(peer -> peer.lease)
+							.toList(), LEASE_SECONDS);
 				}
 				catch(RuntimeException exception)
 				{
@@ -556,13 +566,14 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				}
 				if(!missing.isEmpty())
 				{
-					List<String> visitors = missing.stream().map(peer -> peer.connection.visitorId()).distinct().toList();
+					List<String> visitors = missing.stream().map(peer -> peer.connection.visitorId()).distinct()
+							.toList();
 					Map<String, QueueStatus> latest = queue.statuses(route.targetId(), visitors);
 					for(Peer peer : missing)
 					{
 						QueueStatus current = latest.get(peer.connection.visitorId());
-						if(current != null && current.status() == EQueueStatus.RESERVED
-								&& current.entryId().equals(peer.lease.entryId()))
+						if(current != null && current.status() == EQueueStatus.RESERVED && current.entryId()
+								.equals(peer.lease.entryId()))
 						{
 							statuses.put(peer.connection.visitorId(), current);
 						}
@@ -641,7 +652,8 @@ public class WaitingWebSocketHandler extends TextWebSocketHandler
 				}
 				catch(RuntimeException exception)
 				{
-					LOG.warn("Waiting websocket lease close failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+					LOG.warn("Waiting websocket lease close failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+							.getSimpleName());
 				}
 			}
 		}

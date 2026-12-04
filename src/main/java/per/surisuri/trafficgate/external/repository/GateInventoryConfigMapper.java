@@ -65,7 +65,8 @@ public interface GateInventoryConfigMapper
 	 * @param eventId         UUID 형식의 감사 식별자
 	 * @return 삽입된 감사 행 수; 버전 불일치 시 0
 	 */
-	int save(@Param("tenant") String tenant, @Param("expectedVersion") long expectedVersion, @Param("slots") String slots, @Param("eventId") String eventId);
+	int save(@Param("tenant") String tenant, @Param("expectedVersion") long expectedVersion,
+			 @Param("slots") String slots, @Param("eventId") String eventId);
 
 	/**
 	 * 지정 버전보다 이전의 변경 감사를 버전 내림차순으로 최대 21건 조회한다.

@@ -141,7 +141,8 @@ public class QueueStateRepository implements QueueStatePort
 		{
 			throw new IllegalArgumentException("invalid waiting page");
 		}
-		return mapper.waitingPage(tenantId, targetId, epoch, afterSequence, limit).stream().map(QueueAssembler::item).toList();
+		return mapper.waitingPage(tenantId, targetId, epoch, afterSequence, limit).stream().map(QueueAssembler::item)
+				.toList();
 	}
 
 	/**
@@ -157,7 +158,8 @@ public class QueueStateRepository implements QueueStatePort
 		}
 		var row = mapper.healthSnapshot(tenantId, targetId, epoch, capacity);
 		return new QueueHealthSnapshot(row.waitingHead() == null ? null
-																 : UUID.fromString(row.waitingHead()), row.hasDueWork(), row.hasCapacity(), row.observedAt().toInstant());
+																 : UUID.fromString(row.waitingHead()), row.hasDueWork(), row.hasCapacity(), row.observedAt()
+				                               .toInstant());
 	}
 
 	/**
@@ -191,7 +193,8 @@ public class QueueStateRepository implements QueueStatePort
 		{
 			throw new IllegalArgumentException("invalid visitor batch");
 		}
-		return mapper.visitorStatuses(tenantId, targetId, epoch, visitors).stream().map(QueueAssembler::visitorStatus).toList();
+		return mapper.visitorStatuses(tenantId, targetId, epoch, visitors).stream().map(QueueAssembler::visitorStatus)
+				.toList();
 	}
 
 	/**
@@ -221,7 +224,9 @@ public class QueueStateRepository implements QueueStatePort
 			throw new IllegalStateException("ETA snapshot target unavailable");
 		}
 		var first = rows.get(0);
-		return new QueueEtaSnapshot(first.capacity(), first.reservedCount(), first.activeCount(), rows.stream().map(QueueEtaSnapshotRow::activeUntil).filter(java.util.Objects::nonNull).map(java.sql.Timestamp::toInstant).toList(), first.observedAt().toInstant());
+		return new QueueEtaSnapshot(first.capacity(), first.reservedCount(), first.activeCount(), rows.stream()
+				.map(QueueEtaSnapshotRow::activeUntil).filter(java.util.Objects::nonNull)
+				.map(java.sql.Timestamp::toInstant).toList(), first.observedAt().toInstant());
 	}
 
 	/**
@@ -295,15 +300,17 @@ public class QueueStateRepository implements QueueStatePort
 	public Optional<QueueOperation> pending(String tenantId, String targetId, long epoch)
 	{
 		validate(tenantId);
-		return Optional.ofNullable(mapper.pending(tenantId, targetId, epoch)).map(QueueAssembler::operation).map(operation ->
-																												 {
-																													 String expected = operationDigest(operation.id(), operation.entryId(), operation.epoch(), operation.operationSequence(), operation.queueSequence(), operation.operation());
-																													 if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), operation.digest().getBytes(StandardCharsets.US_ASCII)))
-																													 {
-																														 throw new IllegalStateException("outbox payload is inconsistent");
-																													 }
-																													 return operation;
-																												 });
+		return Optional.ofNullable(mapper.pending(tenantId, targetId, epoch)).map(QueueAssembler::operation)
+				.map(operation ->
+					 {
+						 String expected = operationDigest(operation.id(), operation.entryId(), operation.epoch(), operation.operationSequence(), operation.queueSequence(), operation.operation());
+						 if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), operation.digest()
+							     .getBytes(StandardCharsets.US_ASCII)))
+						 {
+							 throw new IllegalStateException("outbox payload is inconsistent");
+						 }
+						 return operation;
+					 });
 	}
 
 	/**
@@ -327,7 +334,8 @@ public class QueueStateRepository implements QueueStatePort
 	 * @param queueSequence 대기 항목의 순번
 	 * @param operation     저장할 작업 종류
 	 */
-	private void insertOperation(String tenantId, String targetId, QueueGuard guard, String entryId, long queueSequence, EQueueOperationType operation)
+	private void insertOperation(String tenantId, String targetId, QueueGuard guard, String entryId, long queueSequence,
+								 EQueueOperationType operation)
 	{
 		UUID operationId = UUID.randomUUID();
 		long sequence = guard.nextOperationSequence() + 1;
@@ -346,7 +354,8 @@ public class QueueStateRepository implements QueueStatePort
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(NoSuchAlgorithmException exception)
 		{
@@ -365,7 +374,8 @@ public class QueueStateRepository implements QueueStatePort
 	 * @param operation         작업 종류
 	 * @return 작업 내용의 SHA-256 해시
 	 */
-	private static String operationDigest(String id, String entryId, long epoch, long operationSequence, long queueSequence, EQueueOperationType operation)
+	private static String operationDigest(String id, String entryId, long epoch, long operationSequence,
+										  long queueSequence, EQueueOperationType operation)
 	{
 		return digest(id + ":" + entryId + ":" + epoch + ":" + operationSequence + ":" + queueSequence + ":"
 							  + operation.name());

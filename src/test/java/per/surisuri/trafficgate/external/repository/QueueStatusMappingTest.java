@@ -58,7 +58,8 @@ class QueueStatusMappingTest
 		{
 			String stored = status.name();
 			assertThat(QueueAssembler.item(new QueueItemRow("entry", 1, stored)).status()).isEqualTo(status);
-			assertThat(QueueAssembler.visitorStatus(new QueueVisitorStatusRow("visitor", "entry", stored, null)).status()).isEqualTo(status);
+			assertThat(QueueAssembler.visitorStatus(new QueueVisitorStatusRow("visitor", "entry", stored, null))
+					           .status()).isEqualTo(status);
 			assertThat(AdmissionAssembler.toDomain(admissionRow(stored)).status()).isEqualTo(status);
 		}
 	}

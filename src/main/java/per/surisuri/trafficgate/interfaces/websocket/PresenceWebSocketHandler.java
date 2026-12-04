@@ -144,7 +144,14 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 	 * @param verifySeconds 입장 재검증 간격(초)
 	 * @param checkMillis   연결 상태 확인 간격(밀리초)
 	 */
-	public PresenceWebSocketHandler(ObjectMapper json, PresenceCredentialPort credentials, PresenceValidationService admissions, GateRouteSigner routes, @Value("${trafficgate.presence.max-sessions:1000}") int maxSessions, @Value("${trafficgate.presence.auth-seconds:5}") int authSeconds, @Value("${trafficgate.presence.ping-seconds:10}") int pingSeconds, @Value("${trafficgate.presence.pong-timeout-seconds:30}") int pongSeconds, @Value("${trafficgate.presence.verify-seconds:5}") int verifySeconds, @Value("${trafficgate.presence.check-ms:1000}") int checkMillis)
+	public PresenceWebSocketHandler(ObjectMapper json, PresenceCredentialPort credentials,
+									PresenceValidationService admissions, GateRouteSigner routes,
+									@Value("${trafficgate.presence.max-sessions:1000}") int maxSessions,
+									@Value("${trafficgate.presence.auth-seconds:5}") int authSeconds,
+									@Value("${trafficgate.presence.ping-seconds:10}") int pingSeconds,
+									@Value("${trafficgate.presence.pong-timeout-seconds:30}") int pongSeconds,
+									@Value("${trafficgate.presence.verify-seconds:5}") int verifySeconds,
+									@Value("${trafficgate.presence.check-ms:1000}") int checkMillis)
 	{
 		if(maxSessions < 1 || maxSessions > 100000)
 		{
@@ -225,7 +232,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 					remove(session.getId(), CloseStatus.POLICY_VIOLATION);
 					return;
 				}
-				var claims = credentials.verify(body.path("credential").asText(), peer.connection.route(), peer.connection.origin());
+				var claims = credentials.verify(body.path("credential")
+						                                .asText(), peer.connection.route(), peer.connection.origin());
 				TenantContext.set(peer.connection.route().tenantId());
 				admissions.open(peer.connection.route(), claims.admissionId(), claims.epoch(), peer.connectionId, leaseSeconds);
 				peer.epoch = claims.epoch();
@@ -360,7 +368,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(Exception exception)
 			{
-				LOG.warn("Presence validation failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass().getSimpleName(), failureCategory(exception));
+				LOG.warn("Presence validation failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName(), failureCategory(exception));
 				remove(peer.session.getId(), CloseStatus.SERVER_ERROR);
 			}
 			finally
@@ -382,7 +391,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 		if((previous == 0 || now - previous >= TimeUnit.SECONDS.toNanos(5))
 				&& lastAuthenticationFailureWarning.compareAndSet(previous, now))
 		{
-			LOG.warn("Presence authentication failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass().getSimpleName(), failureCategory(exception));
+			LOG.warn("Presence authentication failed: eventId={}, failureType={}, category={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName(), failureCategory(exception));
 		}
 	}
 
@@ -445,7 +455,8 @@ public class PresenceWebSocketHandler extends TextWebSocketHandler
 			}
 			catch(RuntimeException exception)
 			{
-				LOG.warn("Presence connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+				LOG.warn("Presence connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName());
 			}
 			finally
 			{

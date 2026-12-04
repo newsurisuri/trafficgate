@@ -182,11 +182,13 @@ class QueueCoordinatorIntegrationTest
 		coordinator.dispatchNext(targetId);
 		UUID last = coordinator.register(targetId, "visitor-c");
 		coordinator.dispatchNext(targetId);
-		QueueOperation expire = new QueueOperation(UUID.randomUUID().toString(), middle.toString(), 2, 4, 1, EQueueOperationType.EXPIRE, "test-digest");
+		QueueOperation expire = new QueueOperation(UUID.randomUUID()
+				                                           .toString(), middle.toString(), 2, 4, 1, EQueueOperationType.EXPIRE, "test-digest");
 
 		projection.apply(tenantId, targetId, expire);
 		projection.apply(tenantId, targetId, expire);
-		QueueOperation conflictingReplay = new QueueOperation(UUID.randomUUID().toString(), last.toString(), 3, 4, 1, EQueueOperationType.EXPIRE, "different-digest");
+		QueueOperation conflictingReplay = new QueueOperation(UUID.randomUUID()
+				                                                      .toString(), last.toString(), 3, 4, 1, EQueueOperationType.EXPIRE, "different-digest");
 		assertThatThrownBy(() -> projection.apply(tenantId, targetId, conflictingReplay)).isInstanceOf(IllegalStateException.class);
 
 		assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString(), last.toString());
@@ -203,10 +205,12 @@ class QueueCoordinatorIntegrationTest
 		coordinator.dispatchNext(targetId);
 		UUID second = coordinator.register(targetId, "visitor-b");
 		coordinator.dispatchNext(targetId);
-		QueueOperation wrongScore = new QueueOperation(UUID.randomUUID().toString(), second.toString(), 3, 3, 1, EQueueOperationType.EXPIRE, "test-digest");
+		QueueOperation wrongScore = new QueueOperation(UUID.randomUUID()
+				                                               .toString(), second.toString(), 3, 3, 1, EQueueOperationType.EXPIRE, "test-digest");
 		assertThatThrownBy(() -> projection.apply(tenantId, targetId, wrongScore)).isInstanceOf(IllegalStateException.class);
 		redis.opsForZSet().remove(keys.waiting(), second.toString());
-		QueueOperation missing = new QueueOperation(UUID.randomUUID().toString(), second.toString(), 2, 3, 1, EQueueOperationType.EXPIRE, "test-digest");
+		QueueOperation missing = new QueueOperation(UUID.randomUUID()
+				                                            .toString(), second.toString(), 2, 3, 1, EQueueOperationType.EXPIRE, "test-digest");
 		assertThatThrownBy(() -> projection.apply(tenantId, targetId, missing)).isInstanceOf(IllegalStateException.class);
 		assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString());
 		assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo("2");
@@ -253,7 +257,8 @@ class QueueCoordinatorIntegrationTest
 		transactions.executeWithoutResult(status ->
 										  {
 											  var guard = state.lock(tenantId, targetId).orElseThrow();
-											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch()).orElseThrow();
+											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch())
+					                                  .orElseThrow();
 											  state.expireWaiting(tenantId, targetId, item, guard);
 											  status.setRollbackOnly();
 										  });
@@ -264,7 +269,8 @@ class QueueCoordinatorIntegrationTest
 		transactions.executeWithoutResult(status ->
 										  {
 											  var guard = state.lock(tenantId, targetId).orElseThrow();
-											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch()).orElseThrow();
+											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch())
+					                                  .orElseThrow();
 											  state.expireWaiting(tenantId, targetId, item, guard);
 										  });
 		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenantId, targetId, middle)).isEqualTo("EXPIRED");
@@ -287,20 +293,26 @@ class QueueCoordinatorIntegrationTest
 	{
 		UUID entry = coordinator.register(targetId, "visitor-a");
 		coordinator.dispatchNext(targetId);
-		for(QueueItem invalid : java.util.List.of(new QueueItem(entry.toString(), 2, EQueueStatus.WAITING), new QueueItem(UUID.randomUUID().toString(), 1, EQueueStatus.WAITING)))
+		for(QueueItem invalid : java.util.List.of(new QueueItem(entry.toString(), 2, EQueueStatus.WAITING), new QueueItem(UUID.randomUUID()
+				                                                                                                                  .toString(), 1, EQueueStatus.WAITING)))
 		{
 			transactions.executeWithoutResult(status ->
 											  {
 												  var guard = state.lock(tenantId, targetId).orElseThrow();
-												  assertThatThrownBy(() -> state.expireWaiting(tenantId, targetId, invalid, guard)).isInstanceOf(org.springframework.dao.DataAccessException.class).hasRootCauseInstanceOf(IllegalStateException.class);
+												  assertThatThrownBy(() -> state.expireWaiting(tenantId, targetId, invalid, guard)).isInstanceOf(org.springframework.dao.DataAccessException.class)
+						                                  .hasRootCauseInstanceOf(IllegalStateException.class);
 											  });
 		}
 		assertThatThrownBy(() -> transactions.executeWithoutResult(status ->
 																   {
-																	   var guard = state.lock(tenantId, targetId).orElseThrow();
-																	   var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch()).orElseThrow();
-																	   state.expireWaiting(UUID.randomUUID().toString(), targetId, item, guard);
-																   })).isInstanceOf(org.springframework.dao.DataAccessException.class).hasRootCauseInstanceOf(IllegalArgumentException.class);
+																	   var guard = state.lock(tenantId, targetId)
+					                                                           .orElseThrow();
+																	   var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch())
+					                                                           .orElseThrow();
+																	   state.expireWaiting(UUID.randomUUID()
+					                                                                               .toString(), targetId, item, guard);
+																   })).isInstanceOf(org.springframework.dao.DataAccessException.class)
+				.hasRootCauseInstanceOf(IllegalArgumentException.class);
 		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
 		assertThat(jdbc.queryForObject("SELECT next_operation_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenantId, targetId)).isEqualTo(1L);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id = ? AND target_id = ? AND operation = 'EXPIRE'", Integer.class, tenantId, targetId)).isZero();
@@ -369,7 +381,8 @@ class QueueCoordinatorIntegrationTest
 		transactions.executeWithoutResult(status ->
 										  {
 											  var guard = state.lock(tenantId, targetId).orElseThrow();
-											  var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch()).orElseThrow();
+											  var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch())
+					                                  .orElseThrow();
 											  assertThatThrownBy(() -> state.expireWaiting(tenantId, targetId, item, guard)).isInstanceOf(org.springframework.dao.DataAccessException.class);
 										  });
 		coordinator.dispatchNext(targetId);
@@ -400,8 +413,10 @@ class QueueCoordinatorIntegrationTest
 
 		assertThatThrownBy(() -> transactions.executeWithoutResult(status ->
 																   {
-																	   var guard = state.lock(tenantId, targetId).orElseThrow();
-																	   var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch()).orElseThrow();
+																	   var guard = state.lock(tenantId, targetId)
+					                                                           .orElseThrow();
+																	   var item = state.findLive(tenantId, targetId, "visitor-a", guard.epoch())
+					                                                           .orElseThrow();
 																	   state.expireWaiting(tenantId, targetId, item, guard);
 																   })).isInstanceOf(org.springframework.dao.DataAccessException.class);
 		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND id = ?", String.class, tenantId, targetId, entry)).isEqualTo("WAITING");
@@ -422,7 +437,8 @@ class QueueCoordinatorIntegrationTest
 		transactions.executeWithoutResult(status ->
 										  {
 											  var guard = state.lock(tenantId, targetId).orElseThrow();
-											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch()).orElseThrow();
+											  var item = state.findLive(tenantId, targetId, "visitor-b", guard.epoch())
+					                                  .orElseThrow();
 											  state.expireWaiting(tenantId, targetId, item, guard);
 										  });
 		redis.opsForZSet().remove(keys.waiting(), missing.toString());
@@ -519,7 +535,8 @@ class QueueCoordinatorIntegrationTest
 	{
 		coordinator.register(targetId, "visitor-a");
 		jdbc.update("UPDATE queue_outbox SET operation = 'UNKNOWN' WHERE tenant_id = ? AND target_id = ?", tenantId, targetId);
-		assertThatThrownBy(() -> coordinator.dispatchNext(targetId)).isInstanceOf(org.springframework.dao.DataAccessException.class).hasMessageContaining("outbox operation is invalid");
+		assertThatThrownBy(() -> coordinator.dispatchNext(targetId)).isInstanceOf(org.springframework.dao.DataAccessException.class)
+				.hasMessageContaining("outbox operation is invalid");
 		assertThat(redis.opsForZSet().size(keys.waiting())).isZero();
 		assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id = ? AND target_id = ?", Long.class, tenantId, targetId)).isZero();
 		assertThat(jdbc.queryForObject("SELECT state FROM queue_outbox WHERE tenant_id = ? AND target_id = ?", String.class, tenantId, targetId)).isEqualTo("PENDING");
@@ -539,7 +556,8 @@ class QueueCoordinatorIntegrationTest
 										  });
 		UUID second = registrations.register(targetId, "visitor-b");
 		coordinator.dispatchNext(targetId);
-		assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet()
+				           .range(keys.waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? AND status = 'WAITING'", Integer.class, tenantId, targetId)).isEqualTo(2);
 	}
 
@@ -743,7 +761,8 @@ class QueueCoordinatorIntegrationTest
 	void twoGateInstancesCannotExceedTheWaitingLimit() throws Exception
 	{
 		jdbc.update("UPDATE target_guard SET max_waiting = 1, waiting_limit_enabled = true WHERE tenant_id = ? AND target_id = ?", tenantId, targetId);
-		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run())
+		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run())
 		{
 			QueueCoordinator second = secondContext.getBean(QueueCoordinator.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -844,7 +863,8 @@ class QueueCoordinatorIntegrationTest
 		coordinator.register(targetId, "visitor-b");
 		coordinator.dispatchNext(targetId);
 
-		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run())
+		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run())
 		{
 			QueueCoordinator second = secondContext.getBean(QueueCoordinator.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -856,7 +876,8 @@ class QueueCoordinatorIntegrationTest
 				start.countDown();
 				Optional<UUID> firstValue = resultOrPending(firstResult);
 				Optional<UUID> secondValue = resultOrPending(secondResult);
-				assertThat(java.util.stream.Stream.of(firstValue, secondValue).flatMap(Optional::stream).toList()).containsExactly(first);
+				assertThat(java.util.stream.Stream.of(firstValue, secondValue).flatMap(Optional::stream)
+						           .toList()).containsExactly(first);
 				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id = ? AND target_id = ? "
 													   + "AND status = 'RESERVED'", Integer.class, tenantId, targetId)).isEqualTo(1);
 				coordinator.dispatchNext(targetId);
@@ -894,7 +915,8 @@ class QueueCoordinatorIntegrationTest
 				}
 				catch(ExecutionException exception)
 				{
-					assertThat(exception.getCause()).isInstanceOf(IllegalStateException.class).hasMessage("queue synchronization is pending");
+					assertThat(exception.getCause()).isInstanceOf(IllegalStateException.class)
+							.hasMessage("queue synchronization is pending");
 				}
 			}
 			assertThat(successful).hasSize(1);
@@ -924,7 +946,8 @@ class QueueCoordinatorIntegrationTest
 										   + "WHERE tenant_id = ? AND target_id = ? AND operation_sequence = ?", tenantId, targetId, operationSequence);
 		assertThat(row.get("operation")).isEqualTo(type);
 		String payload = row.get("id") + ":" + entry + ":1:" + operationSequence + ":1:" + type;
-		String expected = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));
+		String expected = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                           .digest(payload.getBytes(StandardCharsets.UTF_8)));
 		assertThat(row.get("payload_digest")).isEqualTo(expected);
 	}
 
@@ -1019,7 +1042,8 @@ class QueueCoordinatorIntegrationTest
 		}
 		catch(ExecutionException exception)
 		{
-			assertThat(exception.getCause()).isInstanceOf(IllegalStateException.class).hasMessage("queue synchronization is pending");
+			assertThat(exception.getCause()).isInstanceOf(IllegalStateException.class)
+					.hasMessage("queue synchronization is pending");
 			return Optional.empty();
 		}
 	}

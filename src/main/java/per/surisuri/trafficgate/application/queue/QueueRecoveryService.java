@@ -99,7 +99,9 @@ public class QueueRecoveryService
 	 * @param healthValiditySeconds 건강 확인의 유효 시간(1~3,600초)
 	 * @throws IllegalArgumentException 건강 유효 시간이 허용 범위를 벗어난 경우
 	 */
-	public QueueRecoveryService(QueueMaintenancePort maintenance, QueueStatePort state, QueueProjectionPort projection, QueueRecoveryProjectionPort recoveryProjection, ClockSafetyPort clockSafety, @Value("${trafficgate.worker.health-validity-seconds:5}") long healthValiditySeconds)
+	public QueueRecoveryService(QueueMaintenancePort maintenance, QueueStatePort state, QueueProjectionPort projection,
+								QueueRecoveryProjectionPort recoveryProjection, ClockSafetyPort clockSafety,
+								@Value("${trafficgate.worker.health-validity-seconds:5}") long healthValiditySeconds)
 	{
 		if(healthValiditySeconds < 1 || healthValiditySeconds > 3600)
 		{
@@ -362,7 +364,8 @@ public class QueueRecoveryService
 	@Transactional(timeout = 5)
 	public Optional<RecoverySnapshot> checkClockSnapshot(String target, boolean protectRecovery)
 	{
-		return maintenance.checkClockSnapshot(TenantContext.requireTenantId(), target, UUID.randomUUID().toString(), protectRecovery);
+		return maintenance.checkClockSnapshot(TenantContext.requireTenantId(), target, UUID.randomUUID()
+				.toString(), protectRecovery);
 	}
 
 	/**
@@ -475,7 +478,8 @@ public class QueueRecoveryService
 					&& guard.appliedSequence() == 0 && state.waitingHead(tenant, target, guard.epoch()).isEmpty()
 					&& state.occupied(tenant, target, guard.epoch()) == 0)
 			{
-				maintenance.start(tenant, target, guard.epoch(), UUID.randomUUID().toString(), UUID.randomUUID().toString());
+				maintenance.start(tenant, target, guard.epoch(), UUID.randomUUID().toString(), UUID.randomUUID()
+						.toString());
 			}
 			// 유실된 자료의 복원 근거가 없으면 새 세대로 무효화하지 않는다.
 			return true;

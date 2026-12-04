@@ -93,8 +93,9 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	public Optional<AdmissionRecord> find(String tenant, String target, String id, long epoch, boolean lock)
 	{
 		validate(tenant);
-		return Optional.ofNullable(lock ? mapper.findForUpdate(tenant, target, id, epoch)
-										: mapper.find(tenant, target, id, epoch)).map(AdmissionAssembler::toDomain);
+		return Optional.ofNullable(
+						lock ? mapper.findForUpdate(tenant, target, id, epoch) : mapper.find(tenant, target, id, epoch))
+				.map(AdmissionAssembler::toDomain);
 	}
 
 	/**
@@ -104,7 +105,8 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	public Optional<AdmissionRecord> findByCode(String tenant, String target, String codeHash, long epoch)
 	{
 		validate(tenant);
-		return Optional.ofNullable(mapper.findByCode(tenant, target, codeHash, epoch)).map(AdmissionAssembler::toDomain);
+		return Optional.ofNullable(mapper.findByCode(tenant, target, codeHash, epoch))
+				.map(AdmissionAssembler::toDomain);
 	}
 
 	/**
@@ -121,7 +123,8 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean claim(String tenant, String target, String id, String visitor, long epoch, String codeHash, String ciphertext, String claimKeyHash, int exchangeSeconds)
+	public boolean claim(String tenant, String target, String id, String visitor, long epoch, String codeHash,
+						 String ciphertext, String claimKeyHash, int exchangeSeconds)
 	{
 		validate(tenant);
 		return mapper.claim(tenant, target, id, visitor, epoch, codeHash, ciphertext, claimKeyHash, exchangeSeconds)
@@ -132,7 +135,8 @@ public class AdmissionStateRepository implements AdmissionStatePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean exchange(String tenant, String target, String id, long epoch, String serviceId, String exchangeKeyHash)
+	public boolean exchange(String tenant, String target, String id, long epoch, String serviceId,
+							String exchangeKeyHash)
 	{
 		validate(tenant);
 		return mapper.exchange(tenant, target, id, epoch, serviceId, exchangeKeyHash) == 1;

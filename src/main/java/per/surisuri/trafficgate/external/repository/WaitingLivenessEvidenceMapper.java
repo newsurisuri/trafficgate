@@ -57,5 +57,6 @@ public interface WaitingLivenessEvidenceMapper
 	 * @param entries 조회할 대기 항목 식별자 목록
 	 * @return 조회된 대기 연결 관찰 근거 목록
 	 */
-	List<WaitingLivenessEvidenceRow> inspect(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("entries") List<String> entries);
+	List<WaitingLivenessEvidenceRow> inspect(@Param("tenant") String tenant, @Param("target") String target,
+											 @Param("epoch") long epoch, @Param("entries") List<String> entries);
 }

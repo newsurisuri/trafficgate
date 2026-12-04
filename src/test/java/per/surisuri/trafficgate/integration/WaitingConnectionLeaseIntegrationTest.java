@@ -220,7 +220,8 @@ class WaitingConnectionLeaseIntegrationTest
 	void twoGateContextsShareConnectionsAndCloseOnlyTheirOwnLease()
 	{
 		WaitingConnectionLease first = leases.open(route, "visitor-a", 60);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
 		{
 			WaitingConnectionLeaseService other = second.getBean(WaitingConnectionLeaseService.class);
 			WaitingConnectionLease next = other.open(route, "visitor-a", 60);
@@ -242,21 +243,27 @@ class WaitingConnectionLeaseIntegrationTest
 	{
 		jdbc.update("UPDATE queue_entry SET waiting_liveness_anchor_at=clock_timestamp()-interval '10 minutes' WHERE tenant_id=? AND target_id=? AND id=?", tenant, target, entry);
 		Duration grace = Duration.ofMinutes(5);
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 		WaitingConnectionLease first = leases.open(route, "visitor-a", 60);
 		WaitingConnectionLease second = leases.open(route, "visitor-a", 60);
 		assertThat(leases.close(route, first)).isTrue();
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_LIVE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_LIVE);
 		assertThat(leases.close(route, second)).isTrue();
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_WITHIN_GRACE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_WITHIN_GRACE);
 		jdbc.update("UPDATE waiting_connection SET lease_until=clock_timestamp()-interval '6 minutes' WHERE tenant_id=? AND target_id=? AND entry_id=?", tenant, target, entry);
 		assertThat(leases.compactWaiting(route, 10)).isEqualTo(2);
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_AT_LEAST_GRACE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_GAP_AT_LEAST_GRACE);
 		assertThat(jdbc.queryForObject("SELECT status FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", String.class, tenant, target, entry)).isEqualTo("WAITING");
 		leases.open(route, "visitor-a", 60);
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_LIVE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.RECORDED_LIVE);
 		jdbc.update("UPDATE queue_entry SET waiting_liveness_anchor_at=NULL WHERE tenant_id=? AND target_id=? AND id=?", tenant, target, entry);
-		assertThat(evidence.observe(route, List.of(entry), grace).get(0).state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
+		assertThat(evidence.observe(route, List.of(entry), grace).get(0)
+				           .state()).isEqualTo(EWaitingLivenessObservationState.INDETERMINATE);
 	}
 
 	/**
@@ -363,7 +370,8 @@ class WaitingConnectionLeaseIntegrationTest
 	void foreignTenantWrongVisitorInactiveRouteAndBadBatchesAreRejected()
 	{
 		assertThatThrownBy(() -> leases.open(route, "visitor-b", 60)).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> leases.open(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), "visitor-a", 60)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> leases.open(new GateRoute(UUID.randomUUID()
+				                                                   .toString(), target, route.routeId()), "visitor-a", 60)).isInstanceOf(IllegalArgumentException.class);
 		WaitingConnectionLease own = leases.open(route, "visitor-a", 60);
 		assertThatThrownBy(() -> leases.renew(route, own.epoch(), List.of(own, own), 60)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.renew(route, 1, List.of(), 60)).isInstanceOf(IllegalArgumentException.class);
@@ -420,7 +428,8 @@ class WaitingConnectionLeaseIntegrationTest
 		assertThat(initial.liveConnections()).isZero();
 		assertThat(initial.lastEndedAt()).isNull();
 		assertThat(coordinatorEntryAgain()).isEqualTo(entry);
-		assertThat(evidence.inspect(route, List.of(entry)).get(0).initialAnchorAt()).isEqualTo(initial.initialAnchorAt());
+		assertThat(evidence.inspect(route, List.of(entry)).get(0)
+				           .initialAnchorAt()).isEqualTo(initial.initialAnchorAt());
 
 		WaitingConnectionLease live = leases.open(route, "visitor-a", 60);
 		WaitingConnectionLease closed = leases.open(route, "visitor-a", 60);
@@ -467,7 +476,8 @@ class WaitingConnectionLeaseIntegrationTest
 			queue.dispatchNext(target);
 		}
 		var snapshots = evidence.inspect(route, entries);
-		assertThat(snapshots).hasSize(200).extracting(value -> value.entryId()).containsExactlyInAnyOrderElementsOf(entries);
+		assertThat(snapshots).hasSize(200).extracting(value -> value.entryId())
+				.containsExactlyInAnyOrderElementsOf(entries);
 		assertThat(snapshots).allSatisfy(value ->
 										 {
 											 assertThat(value.initialAnchorAt()).isNotNull();
@@ -490,7 +500,8 @@ class WaitingConnectionLeaseIntegrationTest
 		assertThat(snapshots).extracting(value -> value.entryId()).containsExactlyInAnyOrder(entry, second);
 		assertThatThrownBy(() -> evidence.inspect(route, List.of(entry, entry))).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> evidence.inspect(route, List.of(entry, UUID.randomUUID()))).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> evidence.inspect(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), List.of(entry))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> evidence.inspect(new GateRoute(UUID.randomUUID()
+				                                                        .toString(), target, route.routeId()), List.of(entry))).isInstanceOf(IllegalArgumentException.class);
 		jdbc.update("UPDATE queue_entry SET waiting_liveness_anchor_at=NULL WHERE tenant_id=? AND target_id=? AND id=?", tenant, target, entry);
 		assertThat(evidence.inspect(route, List.of(entry)).get(0).initialAnchorAt()).isNull();
 		queue.register(target, "visitor-pending");
@@ -524,7 +535,8 @@ class WaitingConnectionLeaseIntegrationTest
 	{
 		CountDownLatch evidenceRead = new CountDownLatch(1), allowExpiration = new CountDownLatch(1), connectStarted = new CountDownLatch(1);
 		var executor = Executors.newFixedThreadPool(2);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
 		{
 			WaitingConnectionLeaseService other = second.getBean(WaitingConnectionLeaseService.class);
 			var expire = executor.submit(() ->
@@ -534,7 +546,9 @@ class WaitingConnectionLeaseIntegrationTest
 											 {
 												 transactions.executeWithoutResult(status ->
 																				   {
-																					   assertThat(evidence.inspect(route, List.of(entry)).get(0).liveConnections()).isZero();
+																					   assertThat(evidence.inspect(route, List.of(entry))
+								                                                                          .get(0)
+								                                                                          .liveConnections()).isZero();
 																					   evidenceRead.countDown();
 																					   try
 																					   {
@@ -545,11 +559,14 @@ class WaitingConnectionLeaseIntegrationTest
 																					   }
 																					   catch(InterruptedException exception)
 																					   {
-																						   Thread.currentThread().interrupt();
+																						   Thread.currentThread()
+									                                                               .interrupt();
 																						   throw new IllegalStateException(exception);
 																					   }
-																					   var guard = state.lock(tenant, target).orElseThrow();
-																					   var item = state.findLive(tenant, target, "visitor-a", guard.epoch()).orElseThrow();
+																					   var guard = state.lock(tenant, target)
+								                                                               .orElseThrow();
+																					   var item = state.findLive(tenant, target, "visitor-a", guard.epoch())
+								                                                               .orElseThrow();
 																					   // 시험에서만 만료 자격을 가정한다. 제품에는 자동 만료 호출자가 아직 없다.
 																					   state.expireWaiting(tenant, target, item, guard);
 																					   assertThat(state.isHealthy(tenant, target, guard.epoch())).isTrue();
@@ -602,7 +619,8 @@ class WaitingConnectionLeaseIntegrationTest
 	{
 		CountDownLatch connectionWritten = new CountDownLatch(1), allowCommit = new CountDownLatch(1), inspectStarted = new CountDownLatch(1);
 		var executor = Executors.newFixedThreadPool(2);
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.auto-promote=false", "--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2"))
 		{
 			WaitingLivenessEvidenceService other = second.getBean(WaitingLivenessEvidenceService.class);
 			var open = executor.submit(() ->
@@ -848,12 +866,15 @@ class WaitingConnectionLeaseIntegrationTest
 		clockSafety.resume(target, incident);
 
 		Long shiftedMillis = jdbc.queryForObject("SELECT shifted_millis FROM clock_recovery_event WHERE tenant_id=? AND target_id=? AND incident_id=?", Long.class, tenant, target, incident);
-		assertThat(leaseTime(waiting.connectionId()).toInstant()).isEqualTo(beforeWaiting.toInstant().plusMillis(shiftedMillis));
-		assertThat(leaseTime(closed.connectionId()).toInstant()).isEqualTo(beforeClosed.toInstant().plusMillis(shiftedMillis));
+		assertThat(leaseTime(waiting.connectionId()).toInstant()).isEqualTo(beforeWaiting.toInstant()
+				                                                                    .plusMillis(shiftedMillis));
+		assertThat(leaseTime(closed.connectionId()).toInstant()).isEqualTo(beforeClosed.toInstant()
+				                                                                   .plusMillis(shiftedMillis));
 		assertThat(jdbc.queryForObject("SELECT closed_at FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", java.sql.Timestamp.class, tenant, target, closed.connectionId())).isEqualTo(closedAt);
 		assertThat(leaseTime(reservedLease.connectionId())).isEqualTo(beforeReserved);
 		assertThat(leaseTime(oldEpochConnection)).isEqualTo(beforeOtherEpoch);
-		assertThat(jdbc.queryForObject("SELECT waiting_liveness_anchor_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, waiting.entryId()).toInstant()).isEqualTo(waitingAnchor.toInstant().plusMillis(shiftedMillis));
+		assertThat(jdbc.queryForObject("SELECT waiting_liveness_anchor_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, waiting.entryId())
+				           .toInstant()).isEqualTo(waitingAnchor.toInstant().plusMillis(shiftedMillis));
 		assertThat(jdbc.queryForObject("SELECT waiting_liveness_anchor_at FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, reservedLease.entryId())).isEqualTo(reservedAnchor);
 		assertThat(leaseTime(closed.connectionId()).toInstant()).isBefore(java.time.Instant.now());
 	}
@@ -895,7 +916,8 @@ class WaitingConnectionLeaseIntegrationTest
 					live.epoch() + 1, stale);
 		assertThatThrownBy(() -> leases.pruneInactive(route, 0)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.pruneInactive(route, 201)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> leases.pruneInactive(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), 2)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> leases.pruneInactive(new GateRoute(UUID.randomUUID()
+				                                                            .toString(), target, route.routeId()), 2)).isInstanceOf(IllegalArgumentException.class);
 		queue.register(target, "visitor-pending");
 		assertThatThrownBy(() -> leases.pruneInactive(route, 2)).isInstanceOf(IllegalStateException.class);
 		queue.dispatchNext(target);
@@ -961,7 +983,8 @@ class WaitingConnectionLeaseIntegrationTest
 		assertThat(leases.close(route, first)).isTrue();
 		assertThat(leases.close(route, second)).isTrue();
 		assertThat(leases.close(route, third)).isTrue();
-		var latest = java.util.stream.Stream.of(leaseTime(first.connectionId()), leaseTime(second.connectionId()), leaseTime(third.connectionId())).max(java.util.Comparator.naturalOrder()).orElseThrow();
+		var latest = java.util.stream.Stream.of(leaseTime(first.connectionId()), leaseTime(second.connectionId()), leaseTime(third.connectionId()))
+				.max(java.util.Comparator.naturalOrder()).orElseThrow();
 		assertThat(leases.compactWaiting(route, 200)).isEqualTo(3);
 		assertThat(checkpointTime(entry, first.epoch())).isEqualTo(latest);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection_checkpoint WHERE tenant_id=? AND target_id=? AND entry_id=?", Integer.class, tenant, target, entry)).isEqualTo(1);
@@ -981,7 +1004,8 @@ class WaitingConnectionLeaseIntegrationTest
 					own.epoch() + 1, otherEpoch);
 		assertThatThrownBy(() -> leases.compactWaiting(route, 0)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> leases.compactWaiting(route, 201)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> leases.compactWaiting(new GateRoute(UUID.randomUUID().toString(), target, route.routeId()), 10)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> leases.compactWaiting(new GateRoute(UUID.randomUUID()
+				                                                             .toString(), target, route.routeId()), 10)).isInstanceOf(IllegalArgumentException.class);
 		assertThat(leases.compactWaiting(route, 10)).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND connection_id=?", Integer.class, tenant, target, otherEpoch)).isEqualTo(1);
 		assertThat(leases.compactWaiting(route, 10)).isZero();

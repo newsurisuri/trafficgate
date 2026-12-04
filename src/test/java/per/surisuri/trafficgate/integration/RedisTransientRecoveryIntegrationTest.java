@@ -258,7 +258,9 @@ class RedisTransientRecoveryIntegrationTest
 			Boolean preserved = transactions.execute(status ->
 													 {
 														 var guard = statePort.lock(tenant, target).orElseThrow();
-														 return statePort.findLive(tenant, target, "sentinel-failover-probe", guard.epoch()).filter(item -> item.id().equals(entry.toString())).isPresent();
+														 return statePort.findLive(tenant, target, "sentinel-failover-probe", guard.epoch())
+						                                         .filter(item -> item.id().equals(entry.toString()))
+						                                         .isPresent();
 													 });
 			assertThat(preserved).isTrue();
 		}
@@ -483,7 +485,8 @@ class RedisTransientRecoveryIntegrationTest
 			assertThat(recovery.reconcileRedisBlock(target, epoch)).isTrue();
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactlyElementsOf(ids);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, target)).isEqualTo(1001);
 		}
 		finally
@@ -630,7 +633,8 @@ class RedisTransientRecoveryIntegrationTest
 													   {
 														   if(after > 0 && mutated.compareAndSet(false, true))
 														   {
-															   String key = QueueRedisKeys.of(tenant, target, epoch).waiting();
+															   String key = QueueRedisKeys.of(tenant, target, epoch)
+								                                       .waiting();
 															   redis.opsForZSet().add(key, ids.get(0), 9999);
 															   redis.opsForZSet().add(key, ids.get(0), 1);
 														   }
@@ -673,13 +677,17 @@ class RedisTransientRecoveryIntegrationTest
 															   {
 																   redis.execute((org.springframework.data.redis.core.RedisCallback<Void>) connection ->
 																   {
-																	   var client = connection.serverCommands().getClientList().stream().filter(item -> item.getName()
-																			   != null
-																			   && item.getName().startsWith("trafficgate-proof-")).findFirst().orElseThrow();
+																	   var client = connection.serverCommands()
+										                                       .getClientList().stream()
+										                                       .filter(item -> item.getName() != null
+																					   && item.getName()
+												                                       .startsWith("trafficgate-proof-"))
+										                                       .findFirst().orElseThrow();
 																	   String address = client.getAddressPort();
 																	   int split = address.lastIndexOf(':');
-																	   connection.serverCommands().killClient(address.substring(0, split), Integer.parseInt(address.substring(
-																			   split + 1)));
+																	   connection.serverCommands()
+										                                       .killClient(address.substring(0, split), Integer.parseInt(address.substring(
+																					   split + 1)));
 																	   return null;
 																   });
 															   }
@@ -746,7 +754,8 @@ class RedisTransientRecoveryIntegrationTest
 			assertThat(recovery.reconcileRedisBlock(target, epoch)).isTrue();
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactlyElementsOf(ids);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
 		}
 		finally
 		{
@@ -772,7 +781,8 @@ class RedisTransientRecoveryIntegrationTest
 			clockSafety.resume(target, incident);
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(epoch);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactlyElementsOf(ids);
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+					                                    .waiting(), 0, -1)).containsExactlyElementsOf(ids);
 		}
 		finally
 		{
@@ -827,7 +837,8 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
 		try
@@ -867,7 +878,8 @@ class RedisTransientRecoveryIntegrationTest
 			TenantContext.clear();
 		}
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString());
 	}
 
 	/**
@@ -973,7 +985,8 @@ class RedisTransientRecoveryIntegrationTest
 		}
 		assertThat(state()).isEqualTo("TIME_BLOCKED");
 		assertThat(epoch()).isEqualTo(currentEpoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(first.toString(), third.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString(), third.toString());
 		assertThat(jdbc.queryForObject("SELECT next_operation_sequence-applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isZero();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, target)).isEqualTo(3);
 	}
@@ -1005,7 +1018,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING'", Integer.class, tenant, target)).isEqualTo(2);
 		TenantContext.set(tenant);
 		assertThat(queue.promoteNext(target)).contains(first);
@@ -1025,7 +1039,8 @@ class RedisTransientRecoveryIntegrationTest
 		queue.dispatchNext(target);
 		TenantContext.clear();
 		assertThatThrownBy(() -> jdbc.update("UPDATE target_guard SET state='RECOVERING',epoch=epoch+1 WHERE tenant_id=? AND target_id=?", tenant, target)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-		try(ConfigurableApplicationContext legacy = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=false", "--trafficgate.worker.auto-promote=false"))
+		try(ConfigurableApplicationContext legacy = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=false", "--trafficgate.worker.auto-promote=false"))
 		{
 			legacy.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}
@@ -1035,7 +1050,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString());
 	}
 
 	/**
@@ -1065,7 +1081,8 @@ class RedisTransientRecoveryIntegrationTest
 	{
 		try
 		{
-			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, tenant, UUID.randomUUID().toString())).isEqualTo("ACTIVATED");
+			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, tenant, UUID.randomUUID()
+					.toString())).isEqualTo("ACTIVATED");
 			long before = epoch();
 			TenantContext.set(tenant);
 			UUID entry = queue.register(target, "confirmed-loss");
@@ -1113,7 +1130,8 @@ class RedisTransientRecoveryIntegrationTest
 																					 }
 																					 catch(InterruptedException exception)
 																					 {
-																						 Thread.currentThread().interrupt();
+																						 Thread.currentThread()
+							                                                                     .interrupt();
 																						 throw new IllegalStateException(exception);
 																					 }
 																				 }));
@@ -1273,7 +1291,8 @@ class RedisTransientRecoveryIntegrationTest
 	void activeAdmissionAndCapacityRemainProtectedDuringTemporaryOutage() throws Exception
 	{
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                         .digest(secret.getBytes(StandardCharsets.UTF_8)));
 		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", digest);
 		TenantContext.set(tenant);
 		UUID activeId = queue.register(target, "first");
@@ -1313,7 +1332,8 @@ class RedisTransientRecoveryIntegrationTest
 		UUID second = queue.register(target, "second");
 		TenantContext.clear();
 		blockUsingDisconnectedGate();
-		try(ConfigurableApplicationContext other = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
+		try(ConfigurableApplicationContext other = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
 		{
 			QueueWorker otherWorker = other.getBean(QueueWorker.class);
 			var executor = Executors.newFixedThreadPool(2);
@@ -1345,7 +1365,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 	}
 
 	/**
@@ -1396,7 +1417,8 @@ class RedisTransientRecoveryIntegrationTest
 		worker.runTenantOnce(tenant);
 		assertThat(state()).isEqualTo("RUNNING");
 		assertThat(epoch()).isEqualTo(epoch);
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(first.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+				                                    .waiting(), 0, -1)).containsExactly(first.toString());
 	}
 
 	/**
@@ -1410,7 +1432,8 @@ class RedisTransientRecoveryIntegrationTest
 		String digest;
 		try
 		{
-			digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+			digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                  .digest(secret.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{
@@ -1478,7 +1501,8 @@ class RedisTransientRecoveryIntegrationTest
 			TenantContext.clear();
 		}
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='PENDING'", Integer.class, tenant, target)).isZero();
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch).waiting(), 0, -1)).containsExactly(second.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, currentEpoch)
+				                                    .waiting(), 0, -1)).containsExactly(second.toString());
 	}
 
 	/**
@@ -1486,7 +1510,8 @@ class RedisTransientRecoveryIntegrationTest
 	 */
 	private void blockUsingDisconnectedGate()
 	{
-		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
+		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--spring.data.redis.port=1", "--trafficgate.worker.preserve-on-redis-unavailable=true", "--trafficgate.worker.auto-promote=false"))
 		{
 			disconnected.getBean(QueueWorker.class).runTenantOnce(tenant);
 		}

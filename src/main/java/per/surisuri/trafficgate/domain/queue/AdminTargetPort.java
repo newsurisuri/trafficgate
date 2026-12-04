@@ -124,7 +124,8 @@ public interface AdminTargetPort
 	 * @param presenceGraceSeconds      연결 중단 유예 시간(초)
 	 * @throws IllegalStateException 대상 설정을 한 건 변경하지 못한 경우
 	 */
-	void setInitialLimits(String targetId, int useSeconds, int maxWaiting, boolean waitingLimitEnabled, boolean presenceDisconnectEnabled, int presenceGraceSeconds);
+	void setInitialLimits(String targetId, int useSeconds, int maxWaiting, boolean waitingLimitEnabled,
+						  boolean presenceDisconnectEnabled, int presenceGraceSeconds);
 
 	/**
 	 * 공개 경로와 대상 서버 서비스 키의 해시를 생성한다.
@@ -138,7 +139,8 @@ public interface AdminTargetPort
 	 * @param secretHash 서비스 비밀의 저장용 해시
 	 * @throws IllegalStateException 경로 또는 키를 한 건 생성하지 못한 경우
 	 */
-	void createRouteAndKey(String targetId, UUID routeId, Instant expiresAt, String landingUrl, String serviceId, String keyId, String secretHash);
+	void createRouteAndKey(String targetId, UUID routeId, Instant expiresAt, String landingUrl, String serviceId,
+						   String keyId, String secretHash);
 
 	/**
 	 * 대상 서버의 새 서비스 키 해시를 저장한다.
@@ -227,7 +229,9 @@ public interface AdminTargetPort
 	 * @return 대상 설정을 변경했으면 true; 대상이 없거나 예상 버전이 일치하지 않으면 false
 	 * @throws IllegalStateException 활성 경로를 한 건 변경하지 못한 경우
 	 */
-	boolean update(String targetId, UUID routeId, long version, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled, int presenceGraceSeconds);
+	boolean update(String targetId, UUID routeId, long version, int capacity, int maxWaiting,
+				   boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled,
+				   int presenceGraceSeconds);
 
 	/**
 	 * 대상 설정 또는 키 발급의 감사 기록을 생성한다.
@@ -245,5 +249,7 @@ public interface AdminTargetPort
 	 * @param serviceId                 관련 서비스 식별자; 해당하지 않으면 null
 	 * @param keyId                     관련 키 식별자; 해당하지 않으면 null
 	 */
-	void audit(String targetId, EAdminAuditAction action, long version, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled, int presenceGraceSeconds, String serviceId, String keyId);
+	void audit(String targetId, EAdminAuditAction action, long version, int capacity, int maxWaiting,
+			   boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled,
+			   int presenceGraceSeconds, String serviceId, String keyId);
 }

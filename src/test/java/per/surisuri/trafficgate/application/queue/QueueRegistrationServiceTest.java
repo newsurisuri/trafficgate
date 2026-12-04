@@ -105,7 +105,8 @@ class QueueRegistrationServiceTest
 	void reconcilesCommittedPendingWorkThenRetriesRegistration()
 	{
 		UUID entry = UUID.randomUUID();
-		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException()).thenReturn(entry);
+		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException())
+				.thenReturn(entry);
 		when(queue.dispatchNext("target")).thenReturn(true);
 		assertThat(service(3).register("target", "visitor")).isEqualTo(entry);
 		var order = inOrder(queue);
@@ -126,7 +127,8 @@ class QueueRegistrationServiceTest
 		verify(queue, times(2)).dispatchNext("target");
 		reset(queue);
 		when(queue.register("target", "visitor")).thenThrow(new IllegalStateException("Redis unavailable"));
-		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(IllegalStateException.class).hasMessage("Redis unavailable");
+		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(IllegalStateException.class)
+				.hasMessage("Redis unavailable");
 		verify(queue, never()).dispatchNext(anyString());
 	}
 
@@ -138,7 +140,8 @@ class QueueRegistrationServiceTest
 	{
 		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException());
 		when(queue.dispatchNext("target")).thenThrow(new IllegalStateException("Redis unavailable"));
-		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(IllegalStateException.class).hasMessage("Redis unavailable");
+		assertThatThrownBy(() -> service(3).register("target", "visitor")).isInstanceOf(IllegalStateException.class)
+				.hasMessage("Redis unavailable");
 		verify(queue, times(1)).register("target", "visitor");
 	}
 
@@ -149,7 +152,8 @@ class QueueRegistrationServiceTest
 	void sixAttemptsAllowProgressAfterThreeCompetingRegistrations()
 	{
 		UUID entry = UUID.randomUUID();
-		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException()).thenReturn(entry);
+		when(queue.register("target", "visitor")).thenThrow(new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException(), new QueueSynchronizationPendingException())
+				.thenReturn(entry);
 		assertThat(service(6).register("target", "visitor")).isEqualTo(entry);
 		verify(queue, times(3)).dispatchNext("target");
 		verify(queue, times(4)).register("target", "visitor");

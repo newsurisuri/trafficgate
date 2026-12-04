@@ -68,5 +68,6 @@ public interface LocalAdminQueueStatusApi
 	@GetMapping("/api/v1/admin/queue-status")
 	@Operation(summary = "대기열 현황 조회", description = "현재 테넌트의 요청 대상 최대 20개에 대해 대기·예약·입장 인원을 조회합니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":[],\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<List<AdminQueueStatus>> list(@Parameter(description = "조회할 대상 식별자 목록; 최대 20개", required = false, example = "shop") @RequestParam(value = "targetId", required = false) List<String> targetIds);
+	ApiResult<List<AdminQueueStatus>> list(
+			@Parameter(description = "조회할 대상 식별자 목록; 최대 20개", required = false, example = "shop") @RequestParam(value = "targetId", required = false) List<String> targetIds);
 }

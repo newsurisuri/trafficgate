@@ -110,8 +110,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	{
 		String prefixPattern = targetPrefix == null ? null :
 							   targetPrefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-		return mapper.listPage(tenant(), afterTarget, afterRoute == null ? null
-																		 : afterRoute.toString(), prefixPattern).stream().map(AdminTargetRepository::map).toList();
+		return mapper.listPage(tenant(), afterTarget, afterRoute == null ? null : afterRoute.toString(), prefixPattern)
+				.stream().map(AdminTargetRepository::map).toList();
 	}
 
 	/**
@@ -129,7 +129,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	@Override
 	public List<AdminClockStatus> listClockStatusesFor(List<String> targetIds)
 	{
-		return mapper.listClockStatusesFor(tenant(), targetIds).stream().map(AdminTargetRepository::mapClockStatus).toList();
+		return mapper.listClockStatusesFor(tenant(), targetIds).stream().map(AdminTargetRepository::mapClockStatus)
+				.toList();
 	}
 
 	/**
@@ -161,10 +162,11 @@ public class AdminTargetRepository implements AdminTargetPort
 	{
 		var row = mapper.getSessionDeadlines(tenant(), targetId,
 											 routeId == null ? null : routeId.toString(), baselineSequence);
-		return row == null ? null
-						   : new AdminSessionDeadlineStatus(row.targetId(), row.observedAt().toInstant(), row.currentEpoch(), row.currentSequence(), row.baselineReady(), row.activeCount(), row.missingDeadlineCount(),
-															row.latestActiveUntil() == null ? null
-																							: row.latestActiveUntil().toInstant());
+		return row == null ? null : new AdminSessionDeadlineStatus(row.targetId(), row.observedAt()
+				.toInstant(), row.currentEpoch(), row.currentSequence(), row.baselineReady(), row.activeCount(), row.missingDeadlineCount(),
+																   row.latestActiveUntil() == null ? null
+																								   : row.latestActiveUntil()
+				                                                           .toInstant());
 	}
 
 	/**
@@ -181,7 +183,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void setInitialLimits(String targetId, int seconds, int maxWaiting, boolean enabled, boolean presenceEnabled, int presenceGrace)
+	public void setInitialLimits(String targetId, int seconds, int maxWaiting, boolean enabled, boolean presenceEnabled,
+								 int presenceGrace)
 	{
 		one(mapper.setInitialLimits(tenant(), targetId, seconds, maxWaiting, enabled, presenceEnabled, presenceGrace));
 	}
@@ -190,7 +193,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void createRouteAndKey(String targetId, UUID routeId, Instant expiresAt, String landingUrl, String serviceId, String keyId, String hash)
+	public void createRouteAndKey(String targetId, UUID routeId, Instant expiresAt, String landingUrl, String serviceId,
+								  String keyId, String hash)
 	{
 		String tenant = tenant();
 		one(mapper.route(tenant, targetId, routeId.toString(), Timestamp.from(expiresAt), landingUrl));
@@ -221,8 +225,9 @@ public class AdminTargetRepository implements AdminTargetPort
 	@Override
 	public List<AdminServiceKeyAuditEvent> listServiceKeyAudit(String targetId, UUID before, int limit)
 	{
-		return mapper.listServiceKeyAudit(tenant(), targetId, before == null ? null
-																			 : before.toString(), limit).stream().map(row -> new AdminServiceKeyAuditEvent(UUID.fromString(row.id()), row.createdAt().toInstant(), EAdminAuditAction.valueOf(row.action()), row.serviceId(), row.keyId())).toList();
+		return mapper.listServiceKeyAudit(tenant(), targetId, before == null ? null : before.toString(), limit).stream()
+				.map(row -> new AdminServiceKeyAuditEvent(UUID.fromString(row.id()), row.createdAt()
+						.toInstant(), EAdminAuditAction.valueOf(row.action()), row.serviceId(), row.keyId())).toList();
 	}
 
 	/**
@@ -240,7 +245,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	@Override
 	public void auditKeyRevocation(String targetId, AdminTarget target, String serviceId, String keyId)
 	{
-		one(mapper.auditKeyRevocation(UUID.randomUUID().toString(), tenant(), targetId, target.routeId().toString(), serviceId, keyId));
+		one(mapper.auditKeyRevocation(UUID.randomUUID().toString(), tenant(), targetId, target.routeId()
+				.toString(), serviceId, keyId));
 	}
 
 	/**
@@ -266,7 +272,8 @@ public class AdminTargetRepository implements AdminTargetPort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean update(String targetId, UUID routeId, long version, int capacity, int maxWaiting, boolean enabled, int seconds, String landingUrl, boolean presenceEnabled, int presenceGrace)
+	public boolean update(String targetId, UUID routeId, long version, int capacity, int maxWaiting, boolean enabled,
+						  int seconds, String landingUrl, boolean presenceEnabled, int presenceGrace)
 	{
 		String tenant = tenant();
 		if(mapper.updateGuard(tenant, targetId, version, capacity, maxWaiting, enabled, seconds, presenceEnabled, presenceGrace)
@@ -282,7 +289,9 @@ public class AdminTargetRepository implements AdminTargetPort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void audit(String targetId, EAdminAuditAction action, long version, int capacity, int maxWaiting, boolean enabled, int seconds, String landingUrl, boolean presenceEnabled, int presenceGrace, String serviceId, String keyId)
+	public void audit(String targetId, EAdminAuditAction action, long version, int capacity, int maxWaiting,
+					  boolean enabled, int seconds, String landingUrl, boolean presenceEnabled, int presenceGrace,
+					  String serviceId, String keyId)
 	{
 		entityManager.persist(new AdminConfigAuditEntity(UUID.randomUUID(), tenant(), targetId, action, version, capacity, maxWaiting, enabled, seconds, landingUrl, presenceEnabled, presenceGrace, serviceId, keyId));
 		entityManager.flush();
@@ -297,12 +306,12 @@ public class AdminTargetRepository implements AdminTargetPort
 	private static AdminTarget map(AdminTargetRow row)
 	{
 		return new AdminTarget(row.targetId(), row.capacity(), row.maxWaiting(), row.waitingLimitEnabled(), row.useSeconds(), row.configVersion(), ETargetGuardState.valueOf(row.state()), row.healthy(), row.landingUrl(), UUID.fromString(row.routeId()),
-							   row.expiresAt() == null ? null
-													   : row.expiresAt().toInstant(), row.presenceDisconnectEnabled(), row.presenceGraceSeconds(), row.connectedAdmissions(), row.connectedConnections(),
+							   row.expiresAt() == null ? null : row.expiresAt()
+				                       .toInstant(), row.presenceDisconnectEnabled(), row.presenceGraceSeconds(), row.connectedAdmissions(), row.connectedConnections(),
 							   row.clockIncidentId() == null ? null : UUID.fromString(row.clockIncidentId()),
 							   row.clockCheckedAt() == null ? null : row.clockCheckedAt().toInstant(),
-							   row.clockBlockedAt() == null ? null
-															: row.clockBlockedAt().toInstant(), row.clockCheckAgeMillis(), row.recoveryRecheckRequired());
+							   row.clockBlockedAt() == null ? null : row.clockBlockedAt()
+				                       .toInstant(), row.clockCheckAgeMillis(), row.recoveryRecheckRequired());
 	}
 
 	/**

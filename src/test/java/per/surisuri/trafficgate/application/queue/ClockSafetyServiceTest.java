@@ -136,8 +136,10 @@ class ClockSafetyServiceTest
 		var recoveryProjection = mock(QueueRecoveryProjectionPort.class);
 		UUID incident = UUID.randomUUID();
 		Instant now = Instant.now();
-		var first = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, 1, 1, EQueueOperationType.ENQUEUE, "digest-one");
-		var second = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 2, 2, 1, EQueueOperationType.ENQUEUE, "digest-two");
+		var first = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID()
+				.toString(), 1, 1, 1, EQueueOperationType.ENQUEUE, "digest-one");
+		var second = new QueueOperation(UUID.randomUUID().toString(), UUID.randomUUID()
+				.toString(), 2, 2, 1, EQueueOperationType.ENQUEUE, "digest-two");
 		when(port.lock("tenant", "target")).thenReturn(Optional.of(new ClockIncident(incident, ETargetGuardState.RUNNING, 1, now.minusSeconds(120), now.minusSeconds(60))));
 		when(state.lock("tenant", "target")).thenReturn(Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 0, false)), Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 1, false)), Optional.of(new QueueGuard(ETargetGuardState.TIME_BLOCKED, 1, 2, 0, false, 2, 2, 2, false)));
 		when(state.pending("tenant", "target", 1)).thenReturn(Optional.of(first), Optional.of(second), Optional.empty());

@@ -55,7 +55,8 @@ public interface AdmissionMapper
 	 * @param epoch  대기열 세대
 	 * @return 입장 항목 행; 없으면 null
 	 */
-	AdmissionRow find(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch);
+	AdmissionRow find(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+					  @Param("epoch") long epoch);
 
 	/**
 	 * 지정 세대의 입장 항목을 배타적으로 잠그고 조회한다.
@@ -66,7 +67,8 @@ public interface AdmissionMapper
 	 * @param epoch  대기열 세대
 	 * @return 잠긴 입장 항목 행; 없으면 null
 	 */
-	AdmissionRow findForUpdate(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch);
+	AdmissionRow findForUpdate(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+							   @Param("epoch") long epoch);
 
 	/**
 	 * 코드 해시로 입장 항목을 찾아 배타적으로 잠근다.
@@ -77,7 +79,8 @@ public interface AdmissionMapper
 	 * @param epoch    대기열 세대
 	 * @return 잠긴 입장 항목 행; 없으면 null
 	 */
-	AdmissionRow findByCode(@Param("tenant") String tenant, @Param("target") String target, @Param("codeHash") String codeHash, @Param("epoch") long epoch);
+	AdmissionRow findByCode(@Param("tenant") String tenant, @Param("target") String target,
+							@Param("codeHash") String codeHash, @Param("epoch") long epoch);
 
 	/**
 	 * 활성 서비스 키를 공유 잠금으로 조회한다.
@@ -88,7 +91,8 @@ public interface AdmissionMapper
 	 * @param keyId     서비스 키 식별자
 	 * @return 서비스 비밀 해시; 활성 키가 없으면 null
 	 */
-	String serviceSecretHash(@Param("tenant") String tenant, @Param("target") String target, @Param("serviceId") String serviceId, @Param("keyId") String keyId);
+	String serviceSecretHash(@Param("tenant") String tenant, @Param("target") String target,
+							 @Param("serviceId") String serviceId, @Param("keyId") String keyId);
 
 	/**
 	 * 방문자가 소유한 유효 예약에 최초 입장 코드와 교환 기한을 기록한다.
@@ -104,7 +108,10 @@ public interface AdmissionMapper
 	 * @param exchangeSeconds 코드 교환 허용 시간(초)
 	 * @return 코드 발급 정보를 기록한 행 수
 	 */
-	int claim(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("visitor") String visitor, @Param("epoch") long epoch, @Param("codeHash") String codeHash, @Param("ciphertext") String ciphertext, @Param("claimKeyHash") String claimKeyHash, @Param("exchangeSeconds") int exchangeSeconds);
+	int claim(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+			  @Param("visitor") String visitor, @Param("epoch") long epoch, @Param("codeHash") String codeHash,
+			  @Param("ciphertext") String ciphertext, @Param("claimKeyHash") String claimKeyHash,
+			  @Param("exchangeSeconds") int exchangeSeconds);
 
 	/**
 	 * 코드 교환 기한 내 예약을 입장으로 변경하고 절대 이용 기한을 설정한다.
@@ -117,7 +124,9 @@ public interface AdmissionMapper
 	 * @param exchangeKeyHash 교환 요청 멱등 키의 해시
 	 * @return 입장으로 전환된 행 수
 	 */
-	int exchange(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch, @Param("serviceId") String serviceId, @Param("exchangeKeyHash") String exchangeKeyHash);
+	int exchange(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+				 @Param("epoch") long epoch, @Param("serviceId") String serviceId,
+				 @Param("exchangeKeyHash") String exchangeKeyHash);
 
 	/**
 	 * 대상의 건강·동기화 상태와 요청 종류별 입장 자격을 검사한다.
@@ -129,7 +138,8 @@ public interface AdmissionMapper
 	 * @param eligibility 검사할 자격 종류 이름
 	 * @return 해당 자격을 만족하면 true; 항목이 없거나 조건이 맞지 않으면 false
 	 */
-	boolean eligible(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch, @Param("eligibility") String eligibility);
+	boolean eligible(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+					 @Param("epoch") long epoch, @Param("eligibility") String eligibility);
 
 	/**
 	 * 활성 입장을 종료 상태로 변경하고 코드 암호문을 제거한다.
@@ -140,7 +150,8 @@ public interface AdmissionMapper
 	 * @param epoch  대기열 세대
 	 * @return 종료 상태로 변경된 행 수
 	 */
-	int release(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id, @Param("epoch") long epoch);
+	int release(@Param("tenant") String tenant, @Param("target") String target, @Param("id") String id,
+				@Param("epoch") long epoch);
 
 	/**
 	 * 건강한 대상의 기한이 지난 예약·입장을 만료한다.

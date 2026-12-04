@@ -87,7 +87,8 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	public ResponseEntity<ApiResult<List<AdminTargetService.TargetView>>> list()
 	{
 		var result = service.listForDisplay();
-		return ResponseEntity.ok().header("X-TrafficGate-Targets-Truncated", Boolean.toString(result.truncated())).body(ApiResult.success(result.targets()));
+		return ResponseEntity.ok().header("X-TrafficGate-Targets-Truncated", Boolean.toString(result.truncated()))
+				.body(ApiResult.success(result.targets()));
 	}
 
 	/**
@@ -112,7 +113,8 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	 */
 	@Override
 	@PutMapping("/{targetId}")
-	public ApiResult<AdminTargetService.TargetView> update(@PathVariable String targetId, @RequestBody UpdateRequest request)
+	public ApiResult<AdminTargetService.TargetView> update(@PathVariable String targetId,
+														   @RequestBody UpdateRequest request)
 	{
 		return ApiResult.success(service.update(targetId, request.routeId(), request.expectedVersion(), new AdminTargetService.Settings(request.capacity(), request.maxWaiting(), request.waitingLimitEnabled(), request.useSeconds(), request.landingUrl(), request.presenceDisconnectEnabled(), request.presenceGraceSeconds())));
 	}
@@ -126,7 +128,8 @@ public class LocalAdminTargetController implements LocalAdminTargetApi
 	 */
 	@Override
 	@PostMapping("/{targetId}/service-keys")
-	public ApiResult<AdminTargetService.IssuedKey> issueKey(@PathVariable String targetId, @RequestBody KeyRequest request)
+	public ApiResult<AdminTargetService.IssuedKey> issueKey(@PathVariable String targetId,
+															@RequestBody KeyRequest request)
 	{
 		return ApiResult.success(service.issueKey(targetId, request.routeId(), request.serviceId()));
 	}

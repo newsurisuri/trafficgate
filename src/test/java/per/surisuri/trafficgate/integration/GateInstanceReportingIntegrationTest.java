@@ -95,7 +95,8 @@ class GateInstanceReportingIntegrationTest
 	static void properties(DynamicPropertyRegistry registry) throws Exception
 	{
 		registry.add("trafficgate.admin.tenant", () -> TENANT);
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
+		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                       .digest(TOKEN.getBytes(StandardCharsets.US_ASCII)));
 		registry.add("trafficgate.admin.token-hash", () -> hash);
 	}
 
@@ -147,8 +148,10 @@ class GateInstanceReportingIntegrationTest
 	@Test
 	void emptyExpectedConfigurationIsExplicitlyUnconfigured() throws Exception
 	{
-		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer "
-				+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.configured").value(false)).andExpect(jsonPath("$.data.slots.length()").value(0)).andExpect(jsonPath("$.data.unexpectedRecentReports").doesNotExist());
+		mvc.perform(get("/api/v1/admin/gate-inventory").header("Authorization", "Bearer " + TOKEN))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.configured").value(false))
+				.andExpect(jsonPath("$.data.slots.length()").value(0))
+				.andExpect(jsonPath("$.data.unexpectedRecentReports").doesNotExist());
 	}
 
 	/**
@@ -170,8 +173,10 @@ class GateInstanceReportingIntegrationTest
 			jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()-interval '2 minutes' WHERE instance_id=?", old);
 			jdbc.update("UPDATE gate_instance_report SET last_seen_at=clock_timestamp()+interval '2 minutes' WHERE instance_id=?", future);
 			mvc.perform(get(URL)).andExpect(status().isUnauthorized());
-			String body = mvc.perform(get(URL).header("Authorization", "Bearer "
-					+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.truncated").value(false)).andExpect(jsonPath("$.data.instances.length()").value(3)).andReturn().getResponse().getContentAsString();
+			String body = mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+					.andExpect(jsonPath("$.data.truncated").value(false))
+					.andExpect(jsonPath("$.data.instances.length()").value(3)).andReturn().getResponse()
+					.getContentAsString();
 			var tree = new tools.jackson.databind.ObjectMapper().readTree(body).path("data").path("instances");
 			for(var node : tree)
 			{
@@ -201,8 +206,9 @@ class GateInstanceReportingIntegrationTest
 	void limitsResultsAndSignalsThatMoreReportsExist() throws Exception
 	{
 		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',false,false FROM generate_series(1,51)", TENANT);
-		mvc.perform(get(URL).header("Authorization", "Bearer "
-				+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.truncated").value(true)).andExpect(jsonPath("$.data.instances.length()").value(50));
+		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.truncated").value(true))
+				.andExpect(jsonPath("$.data.instances.length()").value(50));
 	}
 
 	/**
@@ -228,7 +234,8 @@ class GateInstanceReportingIntegrationTest
 			assertThat(entry.workerConfigured()).isFalse();
 			assertThat(entry.waitingLeasesEnabled()).isFalse();
 			reports.publish(TENANT, new GateInstanceReport(old, "v1", "blocked-recheck-v1", false, false, null, null));
-			assertThat(reports.list(TENANT)).filteredOn(item -> item.instanceId().equals(old)).singleElement().extracting("waitingLeasesEnabled").isNull();
+			assertThat(reports.list(TENANT)).filteredOn(item -> item.instanceId().equals(old)).singleElement()
+					.extracting("waitingLeasesEnabled").isNull();
 			TenantContext.set(foreign);
 			reports.publish(foreign, new GateInstanceReport(foreignId, "v1", "blocked-recheck-v1", false, false, null, null));
 			TenantContext.set(TENANT);

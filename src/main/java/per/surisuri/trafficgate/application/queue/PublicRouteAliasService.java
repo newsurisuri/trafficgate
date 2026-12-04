@@ -125,6 +125,7 @@ public class PublicRouteAliasService
 	 */
 	private static boolean reserved(String value)
 	{
-		return List.of("api", "admin", "waiting", "actuator", "error", "favicon.ico", "robots.txt").contains(value.toLowerCase(java.util.Locale.ROOT));
+		return List.of("api", "admin", "waiting", "actuator", "error", "favicon.ico", "robots.txt")
+				.contains(value.toLowerCase(java.util.Locale.ROOT));
 	}
 }

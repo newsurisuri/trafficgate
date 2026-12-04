@@ -70,7 +70,8 @@ class WaitingIngressGuardTest
 	 */
 	private static String hash(String token) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII)));
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                .digest(token.getBytes(StandardCharsets.US_ASCII)));
 	}
 
 	/**

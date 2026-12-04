@@ -402,8 +402,8 @@ class QueueHealthMonitorTest
 	{
 		var recovery = mock(QueueRecoveryService.class);
 		Set<String> scanned = ConcurrentHashMap.newKeySet();
-		String tenants = java.util.stream.IntStream.range(0, 50).mapToObj(i -> "tenant-"
-				+ i).collect(java.util.stream.Collectors.joining(","));
+		String tenants = java.util.stream.IntStream.range(0, 50).mapToObj(i -> "tenant-" + i)
+				.collect(java.util.stream.Collectors.joining(","));
 		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenAnswer(call ->
 																					{
 																						scanned.add(TenantContext.requireTenantId());
@@ -460,7 +460,8 @@ class QueueHealthMonitorTest
 	void failedChecksAndFailedCandidateQueriesAreCountedSeparately()
 	{
 		var recovery = mock(QueueRecoveryService.class);
-		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target")).thenThrow(new IllegalStateException("synthetic query failure"));
+		when(recovery.healthCandidates(anyString(), anyInt(), anyInt())).thenReturn(List.of("target"))
+				.thenThrow(new IllegalStateException("synthetic query failure"));
 		when(recovery.checkClockSnapshot("target", true)).thenThrow(new IllegalStateException("synthetic check failure"));
 		var monitor = new QueueHealthMonitor(recovery, "tenant", false, 1, 2, 1, 2000, 200);
 		try
@@ -532,7 +533,8 @@ class QueueHealthMonitorTest
 																							  TenantContext.set("tenant");
 																							  try
 																							  {
-																								  var snapshot = monitor.forCurrentAdmin().metrics();
+																								  var snapshot = monitor.forCurrentAdmin()
+							                                                                              .metrics();
 																								  assertThat(snapshot.pending()).isZero();
 																								  assertThat(snapshot.runningTasks()).isZero();
 																								  assertThat(snapshot.cancelled()).isEqualTo(1);

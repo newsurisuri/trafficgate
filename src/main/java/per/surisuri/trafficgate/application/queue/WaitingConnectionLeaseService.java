@@ -86,7 +86,8 @@ public class WaitingConnectionLeaseService
 	 * @param routes     경로의 활성 상태를 확인하는 포트
 	 * @param leases     연결 리스를 저장하는 포트
 	 */
-	public WaitingConnectionLeaseService(QueueStatePort state, QueueProjectionPort projection, GateRoutePort routes, WaitingConnectionLeasePort leases)
+	public WaitingConnectionLeaseService(QueueStatePort state, QueueProjectionPort projection, GateRoutePort routes,
+										 WaitingConnectionLeasePort leases)
 	{
 		this.state = state;
 		this.projection = projection;
@@ -136,7 +137,8 @@ public class WaitingConnectionLeaseService
 	 * @param allowReserved 예약 상태 허용 여부
 	 * @return 열린 리스 또는 빈 결과
 	 */
-	private Optional<WaitingConnectionLease> openConnection(GateRoute route, String visitor, int seconds, boolean allowReserved)
+	private Optional<WaitingConnectionLease> openConnection(GateRoute route, String visitor, int seconds,
+															boolean allowReserved)
 	{
 		validateSeconds(seconds);
 		if(visitor == null || visitor.isBlank() || visitor.length() > 128)
@@ -144,7 +146,8 @@ public class WaitingConnectionLeaseService
 			throw new IllegalArgumentException("invalid connection");
 		}
 		QueueGuard guard = lock(route, null);
-		var item = state.findLive(route.tenantId(), route.targetId(), visitor, guard.epoch()).orElseThrow(() -> new IllegalStateException("waiting entry is unavailable"));
+		var item = state.findLive(route.tenantId(), route.targetId(), visitor, guard.epoch())
+				.orElseThrow(() -> new IllegalStateException("waiting entry is unavailable"));
 		if(item.status() == EQueueStatus.RESERVED && allowReserved)
 		{
 			requireHealthy(route, guard.epoch());
@@ -325,7 +328,8 @@ public class WaitingConnectionLeaseService
 	 */
 	private QueueGuard lockTarget(String tenant, String target, Long expectedEpoch)
 	{
-		QueueGuard guard = state.lock(tenant, target).orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.lock(tenant, target)
+				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
 		if(guard.state() != ETargetGuardState.RUNNING || !guard.healthy()
 				|| guard.nextOperationSequence() != guard.appliedSequence() || (expectedEpoch != null
 				&& guard.epoch() != expectedEpoch))

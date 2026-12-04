@@ -155,7 +155,8 @@ class QueueAutoPromotionIntegrationTest
 			coordinator.dispatchNext(target);
 		}
 		TenantContext.clear();
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=true"))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.worker.auto-promote=true"))
 		{
 			QueueWorker secondWorker = second.getBean(QueueWorker.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -218,15 +219,16 @@ class QueueAutoPromotionIntegrationTest
 		worker.runTenantOnce(tenant);
 
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                       .digest(secret.getBytes(StandardCharsets.UTF_8)));
 		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", hash);
 		TenantContext.set(tenant);
 		try
 		{
 			for(int index = 0; index < 10; index++)
 			{
-				String code = admissions.claim(target, visitors.get(index),
-											   "visitor-" + index, "claim-" + index).code();
+				String code = admissions.claim(target, visitors.get(index), "visitor-" + index, "claim-" + index)
+						.code();
 				admissions.exchange(target, "shop", "key-1", secret, code, "exchange-" + index);
 			}
 		}
@@ -269,7 +271,8 @@ class QueueAutoPromotionIntegrationTest
 		TenantContext.clear();
 		worker.runTenantOnce(tenant);
 		String secret = "synthetic-service-secret-for-test-only-123456";
-		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)));
+		String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                       .digest(secret.getBytes(StandardCharsets.UTF_8)));
 		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", hash);
 		TenantContext.set(tenant);
 		String code = admissions.claim(target, first, "visitor-a", "claim-key").code();

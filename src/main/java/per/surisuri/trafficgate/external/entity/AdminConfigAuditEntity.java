@@ -167,7 +167,10 @@ public class AdminConfigAuditEntity
 	 * @param serviceId                 관련 서비스 식별자; 해당하지 않으면 null
 	 * @param keyId                     관련 키 식별자; 해당하지 않으면 null
 	 */
-	public AdminConfigAuditEntity(UUID id, String tenantId, String targetId, EAdminAuditAction action, long configVersion, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled, int presenceGraceSeconds, String serviceId, String keyId)
+	public AdminConfigAuditEntity(UUID id, String tenantId, String targetId, EAdminAuditAction action,
+								  long configVersion, int capacity, int maxWaiting, boolean waitingLimitEnabled,
+								  int useSeconds, String landingUrl, boolean presenceDisconnectEnabled,
+								  int presenceGraceSeconds, String serviceId, String keyId)
 	{
 		this(id, tenantId, targetId, action, configVersion, capacity, maxWaiting, waitingLimitEnabled, useSeconds, landingUrl, presenceDisconnectEnabled, presenceGraceSeconds, serviceId, keyId, null, null, null);
 	}
@@ -193,7 +196,11 @@ public class AdminConfigAuditEntity
 	 * @param oldExpiresAt              기존 경로 만료 시각; 해당하지 않으면 null
 	 * @param newExpiresAt              변경된 경로 만료 시각; 해당하지 않으면 null
 	 */
-	public AdminConfigAuditEntity(UUID id, String tenantId, String targetId, EAdminAuditAction action, long configVersion, int capacity, int maxWaiting, boolean waitingLimitEnabled, int useSeconds, String landingUrl, boolean presenceDisconnectEnabled, int presenceGraceSeconds, String serviceId, String keyId, UUID routeId, Instant oldExpiresAt, Instant newExpiresAt)
+	public AdminConfigAuditEntity(UUID id, String tenantId, String targetId, EAdminAuditAction action,
+								  long configVersion, int capacity, int maxWaiting, boolean waitingLimitEnabled,
+								  int useSeconds, String landingUrl, boolean presenceDisconnectEnabled,
+								  int presenceGraceSeconds, String serviceId, String keyId, UUID routeId,
+								  Instant oldExpiresAt, Instant newExpiresAt)
 	{
 		this.id = id;
 		this.tenantId = tenantId;

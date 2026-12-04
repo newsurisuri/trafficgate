@@ -185,7 +185,8 @@ class PresenceLeaseIntegrationTest
 		route = new GateRoute(tenant, target, routeId);
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,presence_disconnect_enabled,presence_grace_seconds) VALUES (?,?,1,true,30)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, routeId, "https://shop.example/landing");
-		String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+		String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+				                                                 .digest(SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		jdbc.update("INSERT INTO target_service_key (tenant_id,target_id,service_id,key_id,secret_hash) VALUES (?,?,?,?,?)", tenant, target, "shop", "key-1", hash);
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
@@ -404,12 +405,14 @@ class PresenceLeaseIntegrationTest
 			var mine = transactions.execute(status -> targets.list()).get(0);
 			assertThat(mine.connectedAdmissions()).isZero();
 			assertThat(mine.connectedConnections()).isZero();
-			assertThat(transactions.execute(status -> targets.listPage(null, null, null)).get(0).connectedConnections()).isZero();
+			assertThat(transactions.execute(status -> targets.listPage(null, null, null)).get(0)
+					           .connectedConnections()).isZero();
 			TenantContext.set(otherTenant);
 			var other = transactions.execute(status -> targets.list()).get(0);
 			assertThat(other.connectedAdmissions()).isEqualTo(1);
 			assertThat(other.connectedConnections()).isEqualTo(1);
-			assertThat(transactions.execute(status -> targets.listPage(null, null, null)).get(0).connectedConnections()).isEqualTo(1);
+			assertThat(transactions.execute(status -> targets.listPage(null, null, null)).get(0)
+					           .connectedConnections()).isEqualTo(1);
 			assertThatThrownBy(() -> presence.open(route, first, epoch, UUID.randomUUID(), 45)).isInstanceOf(IllegalArgumentException.class);
 		}
 		finally
@@ -656,7 +659,8 @@ class PresenceLeaseIntegrationTest
 		assertThat(status(first)).isEqualTo("ACTIVE");
 		assertThat(status(next)).isEqualTo("WAITING");
 		assertThat(status(third)).isEqualTo("WAITING");
-		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch).waiting(), 0, -1)).containsExactly(next.toString(), third.toString());
+		assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, epoch)
+				                                    .waiting(), 0, -1)).containsExactly(next.toString(), third.toString());
 	}
 
 	/**
@@ -664,7 +668,8 @@ class PresenceLeaseIntegrationTest
 	 */
 	private ConfigurableApplicationContext secondGate()
 	{
-		return new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.worker.tenants=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+		return new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.maximum-pool-size=2", "--trafficgate.worker.tenants=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
 	}
 
 	/**

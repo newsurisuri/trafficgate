@@ -261,7 +261,8 @@ class StorageIntegrationTest
 
 												  TenantContext.set(otherTenantId);
 												  assertThat(guardRepository.findForUpdate(targetId)).isEmpty();
-												  assertThatThrownBy(() -> guardRepository.create(new TargetGuard(tenantId, UUID.randomUUID().toString(), ETargetGuardState.RUNNING, 1, 10))).hasRootCauseInstanceOf(IllegalArgumentException.class);
+												  assertThatThrownBy(() -> guardRepository.create(new TargetGuard(tenantId, UUID.randomUUID()
+						                                  .toString(), ETargetGuardState.RUNNING, 1, 10))).hasRootCauseInstanceOf(IllegalArgumentException.class);
 												  TenantContext.clear();
 												  assertThatThrownBy(() -> guardRepository.findForUpdate(targetId)).hasRootCauseInstanceOf(IllegalStateException.class);
 											  }
@@ -298,7 +299,8 @@ class StorageIntegrationTest
 				}
 				insertEntry(connection, tenantId, targetId, visitorId, "WAITING", 1);
 				Savepoint savepoint = connection.setSavepoint();
-				assertThatThrownBy(() -> insertEntry(connection, tenantId, targetId, visitorId, "RESERVED", 2)).isInstanceOf(SQLException.class).satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23505"));
+				assertThatThrownBy(() -> insertEntry(connection, tenantId, targetId, visitorId, "RESERVED", 2)).isInstanceOf(SQLException.class)
+						.satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23505"));
 				connection.rollback(savepoint);
 				insertEntry(connection, tenantId, targetId, visitorId, "EXPIRED", 3);
 			}
@@ -352,7 +354,8 @@ class StorageIntegrationTest
 					statement.setString(4, targetId);
 					statement.executeUpdate();
 				}
-				UUID entryId = insertEntry(connection, firstTenant, targetId, UUID.randomUUID().toString(), "WAITING", 1);
+				UUID entryId = insertEntry(connection, firstTenant, targetId, UUID.randomUUID()
+						.toString(), "WAITING", 1);
 				Savepoint savepoint = connection.setSavepoint();
 				assertThatThrownBy(() ->
 								   {
@@ -366,7 +369,8 @@ class StorageIntegrationTest
 										   statement.setObject(4, entryId);
 										   statement.executeUpdate();
 									   }
-								   }).isInstanceOf(SQLException.class).satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23503"));
+								   }).isInstanceOf(SQLException.class)
+						.satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("23503"));
 				connection.rollback(savepoint);
 			}
 			finally
@@ -421,7 +425,8 @@ class StorageIntegrationTest
 																						 statement.setString(2, targetId);
 																						 statement.executeQuery();
 																					 }
-																				 }).isInstanceOf(SQLException.class).satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("55P03"));
+																				 }).isInstanceOf(SQLException.class)
+									                                  .satisfies(error -> assertThat(((SQLException) error).getSQLState()).isEqualTo("55P03"));
 														  }
 														  finally
 														  {
@@ -467,8 +472,8 @@ class StorageIntegrationTest
 	 * @return 삽입된 대기 항목 식별자
 	 * @throws SQLException DB 삽입에 실패했을 때
 	 */
-	private static UUID insertEntry(Connection connection, String tenantId, String targetId, String visitorId, String status, long sequence)
-			throws SQLException
+	private static UUID insertEntry(Connection connection, String tenantId, String targetId, String visitorId,
+									String status, long sequence) throws SQLException
 	{
 		UUID entryId = UUID.randomUUID();
 		try(PreparedStatement statement = connection.prepareStatement(

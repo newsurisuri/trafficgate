@@ -126,7 +126,8 @@ class QueueMultiprocessIntegrationTest
 	@DynamicPropertySource
 	static void localDependencies(DynamicPropertyRegistry registry)
 	{
-		String url = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String url = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String host = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		String port = System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379");
 		if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !host.equals("127.0.0.1")
@@ -327,7 +328,8 @@ class QueueMultiprocessIntegrationTest
 	void administratorReadsDuringRegistrationAcrossTwoGateProcesses() throws Exception
 	{
 		final int waiting = 5000, active = 10, visitorCount = 100;
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String adminToken = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 		var targets = new ArrayList<String>();
 		var routes = new ArrayList<String>();
@@ -349,7 +351,8 @@ class QueueMultiprocessIntegrationTest
 							+ "CASE WHEN n<=? THEN clock_timestamp()+interval '1 hour' ELSE NULL END FROM generate_series(1,?) n", tenant, current, active, active,
 					waiting + active);
 			var keys = QueueRedisKeys.of(tenant, current, 1);
-			redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "0"));
+			redis.opsForHash()
+					.putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "0"));
 			List<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> queue = jdbc.query("SELECT id::text,queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING' ORDER BY queue_sequence", (rs, row) -> new org.springframework.data.redis.core.DefaultTypedTuple<>(rs.getString(1), rs.getDouble(2)), tenant, current);
 			assertThat(redis.opsForZSet().add(keys.waiting(), new LinkedHashSet<>(queue))).isEqualTo(waiting);
 			if(i < 4)
@@ -423,8 +426,9 @@ class QueueMultiprocessIntegrationTest
 	 * @return 다중 Gate 측정 결과
 	 * @throws Exception 시험 실행에 실패했을 때
 	 */
-	private Map<String, Object> adminMultiRound(int first, int second, String origin, String token, List<String> targets, String current, String route, List<Visitor> visitors, boolean withAdmin)
-			throws Exception
+	private Map<String, Object> adminMultiRound(int first, int second, String origin, String token,
+												List<String> targets, String current, String route,
+												List<Visitor> visitors, boolean withAdmin) throws Exception
 	{
 		int count = visitors.size();
 		var pool = Executors.newFixedThreadPool(count + (withAdmin ? 1 : 0));
@@ -447,10 +451,10 @@ class QueueMultiprocessIntegrationTest
 											}
 											try
 											{
-												var request = uri(gate, route, "/entries").header("Origin", origin).header("Cookie",
-																														   v.cookie()
-																																   + "; "
-																																   + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+												var request = uri(gate, route, "/entries").header("Origin", origin)
+								                        .header("Cookie", v.cookie() + "; " + v.csrfCookie())
+								                        .header("X-XSRF-TOKEN", v.csrf())
+								                        .POST(HttpRequest.BodyPublishers.noBody()).build();
 												long begun = System.nanoTime();
 												var response = send(request);
 												return new AdminMultiSample(gate == first ? 1
@@ -470,32 +474,40 @@ class QueueMultiprocessIntegrationTest
 																				   throw new IllegalStateException("start timeout");
 																			   }
 																			   var samples = new ArrayList<AdminMultiSample>();
-																			   String query = String.join("&", targets.stream().map(id -> "targetId="
-																					   + id).toList());
+																			   String query = String.join("&", targets.stream()
+						                                                               .map(id -> "targetId=" + id)
+						                                                               .toList());
 																			   do
 																			   {
 																				   int port = samples.size() % 2 == 0
 																							  ? first : second;
 																				   var request = HttpRequest.newBuilder(URI.create(
-																						   "http://127.0.0.1:" + port
-																								   + "/api/v1/admin/queue-status?"
-																								   + query)).timeout(Duration.ofSeconds(4)).header("Authorization",
-																																				   "Bearer "
-																																						   + token).GET().build();
+																								   "http://127.0.0.1:" + port
+																										   + "/api/v1/admin/queue-status?"
+																										   + query))
+							                                                               .timeout(Duration.ofSeconds(4))
+							                                                               .header("Authorization",
+																								   "Bearer " + token)
+							                                                               .GET().build();
 																				   long begun = System.nanoTime();
 																				   var response = send(request);
 																				   long ended = System.nanoTime();
 																				   if(response.statusCode() == 200)
 																				   {
-																					   var rows = json.readTree(response.body()).path("data");
+																					   var rows = json.readTree(response.body())
+								                                                               .path("data");
 																					   assertThat(rows.size()).isEqualTo(targets.size());
 																					   var seen = new HashSet<String>();
 																					   for(var row : rows)
 																					   {
-																						   assertThat(seen.add(row.path("targetId").asText())).isTrue();
-																						   assertThat(row.path("waiting").asLong()).isBetween(5000L, 5100L);
-																						   assertThat(row.path("active").asLong()).isEqualTo(10);
-																						   assertThat(row.path("reserved").asLong()).isZero();
+																						   assertThat(seen.add(row.path("targetId")
+									                                                                                   .asText())).isTrue();
+																						   assertThat(row.path("waiting")
+									                                                                          .asLong()).isBetween(5000L, 5100L);
+																						   assertThat(row.path("active")
+									                                                                          .asLong()).isEqualTo(10);
+																						   assertThat(row.path("reserved")
+									                                                                          .asLong()).isZero();
 																					   }
 																					   assertThat(seen).containsExactlyInAnyOrderElementsOf(targets);
 																				   }
@@ -533,15 +545,17 @@ class QueueMultiprocessIntegrationTest
 			{
 				assertThat(reads).isNotEmpty().allSatisfy(sample -> assertThat(sample.status()).isEqualTo(200));
 			}
-			long overlaps = reads.stream().filter(read -> registrations.stream().anyMatch(registration -> read.start()
-					< registration.end() && registration.start() < read.end())).count();
+			long overlaps = reads.stream().filter(read -> registrations.stream()
+							.anyMatch(registration -> read.start() < registration.end() && registration.start() < read.end()))
+					.count();
 			if(withAdmin)
 			{
 				for(int gate : List.of(1, 2))
 				{
-					assertThat(reads.stream().filter(read -> read.gate()
-							== gate).anyMatch(read -> registrations.stream().anyMatch(registration -> read.start()
-							< registration.end() && registration.start() < read.end()))).isTrue();
+					assertThat(reads.stream().filter(read -> read.gate() == gate)
+							           .anyMatch(read -> registrations.stream()
+									           .anyMatch(registration -> read.start() < registration.end()
+											           && registration.start() < read.end()))).isTrue();
 				}
 			}
 			var retries = new ArrayList<AdminMultiSample>();
@@ -555,10 +569,10 @@ class QueueMultiprocessIntegrationTest
 					retryFutures.add(pool.submit(() ->
 												 {
 													 Thread.sleep(250);
-													 var request = uri(gate, route, "/entries").header("Origin", origin).header("Cookie",
-																																v.cookie()
-																																		+ "; "
-																																		+ v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+													 var request = uri(gate, route, "/entries").header("Origin", origin)
+								                             .header("Cookie", v.cookie() + "; " + v.csrfCookie())
+								                             .header("X-XSRF-TOKEN", v.csrf())
+								                             .POST(HttpRequest.BodyPublishers.noBody()).build();
 													 long begun = System.nanoTime();
 													 var response = send(request);
 													 return new AdminMultiSample(gate == first ? 1
@@ -572,7 +586,8 @@ class QueueMultiprocessIntegrationTest
 			}
 			assertThat(retries).allSatisfy(sample -> assertThat(sample.status()).isIn(200, 429, 503));
 			accepted += retries.stream().filter(sample -> sample.status() == 200).count();
-			await().atMost(20, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT state='RUNNING' AND epoch=1 AND next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, current)).isTrue());
+			await().atMost(20, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT state='RUNNING' AND epoch=1 AND next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, current)).isTrue());
 			var database = jdbc.queryForList("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=1 AND status='WAITING' ORDER BY queue_sequence", String.class, tenant, current);
 			assertThat(database).hasSize((int) (5000 + accepted));
 			var projection = redis.opsForZSet().range(QueueRedisKeys.of(tenant, current, 1).waiting(), 0, -1);
@@ -616,7 +631,8 @@ class QueueMultiprocessIntegrationTest
 	 */
 	private static Map<Integer, Long> adminMultiStatuses(List<AdminMultiSample> samples)
 	{
-		return samples.stream().collect(java.util.stream.Collectors.groupingBy(AdminMultiSample::status, TreeMap::new, java.util.stream.Collectors.counting()));
+		return samples.stream()
+				.collect(java.util.stream.Collectors.groupingBy(AdminMultiSample::status, TreeMap::new, java.util.stream.Collectors.counting()));
 	}
 
 	/**
@@ -645,7 +661,8 @@ class QueueMultiprocessIntegrationTest
 																						}
 																						try
 																						{
-																							Instant timestamp = java.time.OffsetDateTime.parse(line.substring(0, end)).toInstant();
+																							Instant timestamp = java.time.OffsetDateTime.parse(line.substring(0, end))
+										                                                            .toInstant();
 																							var matcher = type.matcher(line);
 																							if(!timestamp.isBefore(from)
 																									&& !timestamp.isAfter(until)
@@ -671,7 +688,8 @@ class QueueMultiprocessIntegrationTest
 	 */
 	private static Map<Integer, Map<Integer, Long>> adminMultiStatusesByGate(List<AdminMultiSample> samples)
 	{
-		return samples.stream().collect(java.util.stream.Collectors.groupingBy(AdminMultiSample::gate, TreeMap::new, java.util.stream.Collectors.groupingBy(AdminMultiSample::status, TreeMap::new, java.util.stream.Collectors.counting())));
+		return samples.stream()
+				.collect(java.util.stream.Collectors.groupingBy(AdminMultiSample::gate, TreeMap::new, java.util.stream.Collectors.groupingBy(AdminMultiSample::status, TreeMap::new, java.util.stream.Collectors.counting())));
 	}
 
 	/**
@@ -712,7 +730,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void renewedRouteIsAcceptedAcrossBothGateProcesses() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String adminToken = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
@@ -741,17 +760,18 @@ class QueueMultiprocessIntegrationTest
 				assertThat(send(uri(port, expiredToken, "/visitor").GET().build()).statusCode()).isEqualTo(404);
 			}
 			String body = json.writeValueAsString(Map.of("routeId", routeId));
-			var renewed = send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/admin/targets/" + target
-																		 + "/routes/renew")).timeout(Duration.ofSeconds(4)).header("Authorization",
-																																   "Bearer "
-																																		   + adminToken).header("Origin", origin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build());
+			var renewed = send(HttpRequest.newBuilder(URI.create(
+							origin + "/api/v1/admin/targets/" + target + "/routes/renew")).timeout(Duration.ofSeconds(4))
+					                   .header("Authorization", "Bearer " + adminToken).header("Origin", origin)
+					                   .header("Content-Type", "application/json")
+					                   .POST(HttpRequest.BodyPublishers.ofString(body)).build());
 			assertThat(renewed.statusCode()).isEqualTo(200);
 			var data = json.readTree(renewed.body()).path("data");
 			assertThat(data.path("extended").asBoolean()).isTrue();
 			String aliasUrl = data.path("target").path("waitingUrl").asText();
 			assertThat(aliasUrl).isEqualTo(origin + "/" + target);
-			var resolved = send(HttpRequest.newBuilder(URI.create(
-					origin + "/api/v1/public-routes/" + target)).timeout(Duration.ofSeconds(4)).GET().build());
+			var resolved = send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/public-routes/" + target))
+					                    .timeout(Duration.ofSeconds(4)).GET().build());
 			assertThat(resolved.statusCode()).isEqualTo(200);
 			String newToken = json.readTree(resolved.body()).path("data").asText();
 			for(int port : List.of(first, second))
@@ -772,7 +792,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void serviceKeyRotationIsSharedByBothGateProcesses() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String adminToken = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
@@ -801,7 +822,8 @@ class QueueMultiprocessIntegrationTest
 																									});
 			Visitor firstVisitor = visitor(secondPort, route);
 			UUID firstAdmission = registerEventually(secondPort, route, firstVisitor);
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(firstAdmission));
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(firstAdmission));
 			String code = claimAndExchange(secondPort, route, firstVisitor, firstAdmission);
 			Visitor waitingVisitor = visitor(secondPort, route);
 			UUID waitingAdmission = registerEventually(secondPort, route, waitingVisitor);
@@ -814,18 +836,21 @@ class QueueMultiprocessIntegrationTest
 																	   assertThat(send(service(uri(port, route,
 																								   "/target/admissions/"
 																										   + firstAdmission
-																										   + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
+																										   + "/verify")).POST(HttpRequest.BodyPublishers.noBody())
+							                                                                   .build()).statusCode()).isEqualTo(200);
 																   }
 															   });
 			var oldPresenceResponse = send(service(uri(firstPort, route, "/target/admissions/" + firstAdmission
 					+ "/presence-credential")).POST(HttpRequest.BodyPublishers.noBody()).build());
 			assertThat(oldPresenceResponse.statusCode()).isEqualTo(200);
-			String oldPresenceCredential = json.readTree(oldPresenceResponse.body()).path("data").path("credential").asText();
+			String oldPresenceCredential = json.readTree(oldPresenceResponse.body()).path("data").path("credential")
+					.asText();
 			String adminPath = adminOrigin + "/api/v1/admin/targets/" + target + "/service-keys";
 			String request = json.writeValueAsString(Map.of("routeId", routeId, "serviceId", "load-service"));
-			var issued = send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(4)).header("Authorization",
-																												  "Bearer "
-																														  + adminToken).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build());
+			var issued = send(HttpRequest.newBuilder(URI.create(adminPath)).timeout(Duration.ofSeconds(4))
+					                  .header("Authorization", "Bearer " + adminToken).header("Origin", adminOrigin)
+					                  .header("Content-Type", "application/json")
+					                  .POST(HttpRequest.BodyPublishers.ofString(request)).build());
 			assertThat(issued.statusCode()).isEqualTo(200);
 			var replacement = json.readTree(issued.body()).path("data");
 			String newKeyId = replacement.path("keyId").asText();
@@ -836,35 +861,43 @@ class QueueMultiprocessIntegrationTest
 						+ "/verify"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody()).build());
 				assertThat(response.statusCode()).isEqualTo(200);
 			}
-			var revoked = send(HttpRequest.newBuilder(URI.create(
-					adminPath + "/load-key/revoke")).timeout(Duration.ofSeconds(4)).header("Authorization", "Bearer "
-					+ adminToken).header("Origin", adminOrigin).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(request)).build());
+			var revoked = send(HttpRequest.newBuilder(URI.create(adminPath + "/load-key/revoke"))
+					                   .timeout(Duration.ofSeconds(4)).header("Authorization", "Bearer " + adminToken)
+					                   .header("Origin", adminOrigin).header("Content-Type", "application/json")
+					                   .POST(HttpRequest.BodyPublishers.ofString(request)).build());
 			assertThat(revoked.statusCode()).isEqualTo(200);
 			for(int port : List.of(firstPort, secondPort))
 			{
 				assertThat(send(service(uri(port, route, "/target/admissions/" + firstAdmission
 						+ "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(401);
 				assertThat(send(service(uri(port, route, "/target/admissions/" + firstAdmission
-						+ "/verify"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
+						+ "/verify"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody())
+						                .build()).statusCode()).isEqualTo(200);
 				assertThat(send(service(uri(port, route, "/target/admissions/" + firstAdmission
-						+ "/presence-credential")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(401);
+						+ "/presence-credential")).POST(HttpRequest.BodyPublishers.noBody())
+						                .build()).statusCode()).isEqualTo(401);
 				assertThat(send(service(uri(port, route, "/target/admissions/" + firstAdmission
-						+ "/presence-credential"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
-				var rejectedRetry = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json").header("Idempotency-Key",
-																																			   "exchange-"
-																																					   + firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+						+ "/presence-credential"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody())
+						                .build()).statusCode()).isEqualTo(200);
+				var rejectedRetry = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json")
+						                         .header("Idempotency-Key", "exchange-" + firstAdmission)
+						                         .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code))))
+						                         .build());
 				assertThat(rejectedRetry.statusCode()).isEqualTo(401);
-				var retry = send(service(uri(port, route, "/target/codes/exchange"), newKeyId, newSecret).header("Content-Type", "application/json").header("Idempotency-Key",
-																																							"exchange-"
-																																									+ firstAdmission).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+				var retry = send(service(uri(port, route, "/target/codes/exchange"), newKeyId, newSecret).header("Content-Type", "application/json")
+						                 .header("Idempotency-Key", "exchange-" + firstAdmission)
+						                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code))))
+						                 .build());
 				assertThat(retry.statusCode()).isEqualTo(200);
-				assertThat(json.readTree(retry.body()).path("data").path("admissionId").asText()).isEqualTo(firstAdmission.toString());
+				assertThat(json.readTree(retry.body()).path("data").path("admissionId")
+						           .asText()).isEqualTo(firstAdmission.toString());
 			}
 			var presence = new PresenceProbe();
 			WebSocket socket = presenceSocket(secondPort, route, presence);
 			try
 			{
-				socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", oldPresenceCredential)), true).get(5, TimeUnit.SECONDS);
+				socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", oldPresenceCredential)), true)
+						.get(5, TimeUnit.SECONDS);
 				assertThat(presence.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 			}
 			finally
@@ -876,13 +909,15 @@ class QueueMultiprocessIntegrationTest
 			assertThat(statusIds("ACTIVE")).containsExactly(firstAdmission);
 			assertThat(statusIds("WAITING")).containsExactly(waitingAdmission);
 			assertThat(send(service(uri(firstPort, route, "/target/admissions/" + firstAdmission
-					+ "/release"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(waitingAdmission));
-			var audit = send(HttpRequest.newBuilder(URI.create(
-					adminPath + "/audit")).timeout(Duration.ofSeconds(4)).header("Authorization",
-																				 "Bearer " + adminToken).GET().build());
+					+ "/release"), newKeyId, newSecret).POST(HttpRequest.BodyPublishers.noBody())
+					                .build()).statusCode()).isEqualTo(200);
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(waitingAdmission));
+			var audit = send(HttpRequest.newBuilder(URI.create(adminPath + "/audit")).timeout(Duration.ofSeconds(4))
+					                 .header("Authorization", "Bearer " + adminToken).GET().build());
 			assertThat(audit.statusCode()).isEqualTo(200);
-			assertThat(audit.body()).contains("KEY_ISSUE", "KEY_REVOKE", newKeyId, "load-key").doesNotContain(newSecret, SECRET);
+			assertThat(audit.body()).contains("KEY_ISSUE", "KEY_REVOKE", newKeyId, "load-key")
+					.doesNotContain(newSecret, SECRET);
 		}
 	}
 
@@ -895,7 +930,8 @@ class QueueMultiprocessIntegrationTest
 	void gateCrashAfterRedisApplyReplaysCommittedOutboxWithoutDuplicates() throws Exception
 	{
 		assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("4s");
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -935,32 +971,40 @@ class QueueMultiprocessIntegrationTest
 						assertThat(rows.next()).isTrue();
 					}
 				}
-				var pending = http.sendAsync(uri(firstPort, route, "/entries").header("Origin", "https://gate.test").header("Cookie",
-																															secondVisitor.cookie()
-																																	+ "; "
-																																	+ secondVisitor.csrfCookie()).header("X-XSRF-TOKEN", secondVisitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+				var pending = http.sendAsync(uri(firstPort, route, "/entries").header("Origin", "https://gate.test")
+						                             .header("Cookie",
+															 secondVisitor.cookie() + "; " + secondVisitor.csrfCookie())
+						                             .header("X-XSRF-TOKEN", secondVisitor.csrf())
+						                             .POST(HttpRequest.BodyPublishers.noBody())
+						                             .build(), HttpResponse.BodyHandlers.ofString());
 				await().atMost(4, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25)).untilAsserted(() ->
 																									  {
-																										  assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo("1");
+																										  assertThat(redis.opsForHash()
+							                                                                                                 .get(keys.metadata(), "applied_sequence")).isEqualTo("1");
 																										  assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name=? AND wait_event_type='Lock' AND query ILIKE '%UPDATE queue_outbox%'", Integer.class, "trafficgate-outbox-crash-1")).isEqualTo(1);
 																									  });
 				assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isZero();
 				assertThat(jdbc.queryForObject("SELECT state FROM queue_outbox WHERE id=?", String.class, operationId)).isEqualTo("PENDING");
-				assertThat(redis.opsForHash().get(keys.metadata(), "last_operation_id")).isEqualTo(operationId.toString());
-				assertThat(redis.opsForHash().get(keys.metadata(), "last_digest")).isEqualTo(operation.get("payload_digest"));
+				assertThat(redis.opsForHash()
+						           .get(keys.metadata(), "last_operation_id")).isEqualTo(operationId.toString());
+				assertThat(redis.opsForHash()
+						           .get(keys.metadata(), "last_digest")).isEqualTo(operation.get("payload_digest"));
 				assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString());
 				long killStarted = System.nanoTime();
 				assertThat(processes.get(0).destroyForcibly().waitFor(5, TimeUnit.SECONDS)).isTrue();
-				assertThat(pending.handle((response, error) -> response == null ? -1
-																				: response.statusCode()).get(5, TimeUnit.SECONDS)).isNotEqualTo(200);
-				var blockedStatus = http.sendAsync(uri(secondPort, route, "/entries/me").timeout(Duration.ofSeconds(10)).header("Cookie", firstVisitor.cookie()).GET().build(), HttpResponse.BodyHandlers.ofString());
-				await().atMost(2, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25)).until(() -> blockedStatus.isDone()
-						||
-						jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name=? AND wait_event_type='Lock'", Integer.class, "trafficgate-outbox-crash-2")
-								> 0);
+				assertThat(pending.handle((response, error) -> response == null ? -1 : response.statusCode())
+						           .get(5, TimeUnit.SECONDS)).isNotEqualTo(200);
+				var blockedStatus = http.sendAsync(uri(secondPort, route, "/entries/me").timeout(Duration.ofSeconds(10))
+						                                   .header("Cookie", firstVisitor.cookie()).GET()
+						                                   .build(), HttpResponse.BodyHandlers.ofString());
+				await().atMost(2, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25))
+						.until(() -> blockedStatus.isDone() ||
+								jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name=? AND wait_event_type='Lock'", Integer.class, "trafficgate-outbox-crash-2")
+										> 0);
 				boolean survivorWaited = !blockedStatus.isDone();
 				// Gate가 죽어도 PostgreSQL 자체가 잠금 대기를 제한해 행 잠금을 반환해야 한다.
-				await().atMost(8, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(100)).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name=?", Integer.class, "trafficgate-outbox-crash-1")).isZero());
+				await().atMost(8, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(100))
+						.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name=?", Integer.class, "trafficgate-outbox-crash-1")).isZero());
 				long cleanupMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - killStarted);
 				assertThat(blockedStatus.get(5, TimeUnit.SECONDS).statusCode()).isEqualTo(503);
 				outboxLock.rollback();
@@ -972,7 +1016,8 @@ class QueueMultiprocessIntegrationTest
 			}
 			var secondRegistration = register(secondPort, route, secondVisitor);
 			assertThat(secondRegistration.statusCode()).isEqualTo(200);
-			UUID second = UUID.fromString(json.readTree(secondRegistration.body()).path("data").path("entryId").asText());
+			UUID second = UUID.fromString(json.readTree(secondRegistration.body()).path("data").path("entryId")
+					                              .asText());
 			TenantContext.set(tenant);
 			try
 			{
@@ -986,7 +1031,8 @@ class QueueMultiprocessIntegrationTest
 			assertThat(jdbc.queryForObject("SELECT applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, tenant, target)).isEqualTo(2L);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_outbox WHERE tenant_id=? AND target_id=? AND state='COMPLETED'", Integer.class, tenant, target)).isEqualTo(2);
 			assertThat(statusIds("WAITING")).containsExactly(first, second);
-			assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+			assertThat(redis.opsForZSet()
+					           .range(keys.waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 			var retry = register(secondPort, route, secondVisitor);
 			assertThat(retry.statusCode()).isEqualTo(200);
 			assertThat(json.readTree(retry.body()).path("data").path("entryId").asText()).isEqualTo(second.toString());
@@ -1045,7 +1091,9 @@ class QueueMultiprocessIntegrationTest
 				}
 			}
 			var processing = executor.submit(() -> localWorker.runTenantOnce(tenant));
-			await().atMost(4, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25)).untilAsserted(() -> assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo("1"));
+			await().atMost(4, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(25))
+					.untilAsserted(() -> assertThat(redis.opsForHash()
+							                                .get(keys.metadata(), "applied_sequence")).isEqualTo("1"));
 			processing.get(8, TimeUnit.SECONDS);
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(originalEpoch);
@@ -1084,7 +1132,8 @@ class QueueMultiprocessIntegrationTest
 			assertThat(jar.getEntry("BOOT-INF/classes/db/migration/V25__redis_blocked_guard.sql")).isNotNull();
 			assertThat(jar.getEntry("BOOT-INF/classes/db/migration/V26__protect_recovery_transition.sql")).isNull();
 		}
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -1106,18 +1155,21 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(20, TimeUnit.SECONDS).untilAsserted(() -> assertThat(ready(legacyPort, route)).isTrue());
 			Visitor first = visitor(currentPort, route), second = visitor(currentPort, route);
 			UUID firstEntry = registerEventually(currentPort, route, first), secondEntry = registerEventually(currentPort, route, second);
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
 			long originalEpoch = epoch();
 			int originalRecoveryEvents = jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target);
 			legacyRedis.block();
 			Path legacyLog = Path.of("build/reports/trafficgate-load/protected-v25.log");
-			await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200)).untilAsserted(() -> assertThat(Files.readString(legacyLog)).contains("failureType=DataIntegrityViolationException"));
+			await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200))
+					.untilAsserted(() -> assertThat(Files.readString(legacyLog)).contains("failureType=DataIntegrityViolationException"));
 			assertThat(processes).allMatch(Process::isAlive);
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(originalEpoch);
 			assertThat(statusIds("WAITING")).containsExactly(firstEntry, secondEntry);
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(originalRecoveryEvents);
-			assertThat(send(uri(currentPort, route, "/entries/me").header("Cookie", first.cookie()).GET().build()).statusCode()).isEqualTo(200);
+			assertThat(send(uri(currentPort, route, "/entries/me").header("Cookie", first.cookie()).GET()
+					                .build()).statusCode()).isEqualTo(200);
 			currentRedis.block();
 			await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
 			assertThat(epoch()).isEqualTo(originalEpoch);
@@ -1129,8 +1181,12 @@ class QueueMultiprocessIntegrationTest
 																   assertThat(state()).isEqualTo("RUNNING");
 																   assertThat(epoch()).isEqualTo(originalEpoch);
 																   assertThat(statusIds("WAITING")).containsExactly(firstEntry, secondEntry);
-																   assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, originalEpoch).waiting(), 0, -1)).containsExactly(firstEntry.toString(), secondEntry.toString());
-																   assertThat(send(uri(currentPort, route, "/entries/me").header("Cookie", first.cookie()).GET().build()).statusCode()).isEqualTo(200);
+																   assertThat(redis.opsForZSet()
+						                                                              .range(QueueRedisKeys.of(tenant, target, originalEpoch)
+								                                                                     .waiting(), 0, -1)).containsExactly(firstEntry.toString(), secondEntry.toString());
+																   assertThat(send(uri(currentPort, route, "/entries/me").header("Cookie", first.cookie())
+						                                                                   .GET()
+						                                                                   .build()).statusCode()).isEqualTo(200);
 															   });
 		}
 	}
@@ -1150,7 +1206,8 @@ class QueueMultiprocessIntegrationTest
 			assertThat(jar.getEntry("BOOT-INF/classes/db/migration/V25__redis_blocked_guard.sql")).isNotNull();
 			assertThat(jar.getEntry("BOOT-INF/classes/db/migration/V26__protect_recovery_transition.sql")).isNull();
 		}
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -1163,13 +1220,16 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(30, TimeUnit.SECONDS).untilAsserted(() -> assertThat(ready(port, route)).isTrue());
 			UUID first = registerEventually(port, route, visitor(port, route));
 			UUID second = registerEventually(port, route, visitor(port, route));
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT next_operation_sequence=applied_sequence FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
 			long originalEpoch = epoch();
 			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isFalse();
-			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, tenant, UUID.randomUUID().toString())).isEqualTo("ACTIVATED");
+			assertThat(jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?,CAST(? AS uuid))", String.class, tenant, UUID.randomUUID()
+					.toString())).isEqualTo("ACTIVATED");
 			proxy.block();
 			Path log = Path.of("build/reports/trafficgate-load/barrier-v25.log");
-			await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200)).untilAsserted(() -> assertThat(Files.readString(log)).contains("failureType=DataIntegrityViolationException"));
+			await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200))
+					.untilAsserted(() -> assertThat(Files.readString(log)).contains("failureType=DataIntegrityViolationException"));
 			assertThat(epoch()).isEqualTo(originalEpoch);
 			assertThat(statusIds("WAITING")).containsExactly(first, second);
 			assertThat(jdbc.queryForObject("SELECT recovery_requires_recheck FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isFalse();
@@ -1177,7 +1237,9 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(20, TimeUnit.SECONDS).untilAsserted(() ->
 															   {
 																   assertThat(ready(port, route)).isTrue();
-																   assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, originalEpoch).waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
+																   assertThat(redis.opsForZSet()
+						                                                              .range(QueueRedisKeys.of(tenant, target, originalEpoch)
+								                                                                     .waiting(), 0, -1)).containsExactly(first.toString(), second.toString());
 															   });
 		}
 		finally
@@ -1200,7 +1262,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void ingressObservationsRemainLocalToEachGateAndResetOnRestart() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String primary = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", alternate = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
@@ -1230,32 +1293,35 @@ class QueueMultiprocessIntegrationTest
 			processes.add(startGate(second, proxy.port(), db, "ingress-metrics-b", 500, 4, true, tenant, secondOrigin, digest(primary), options));
 			awaitGatePort(processes.get(0), "ingress-metrics-a");
 			awaitGatePort(processes.get(1), "ingress-metrics-b");
-			assertThat(send(uri(first, route, "/visitor").header("X-TrafficGate-Ingress-Token", primary).GET().build()).statusCode()).isEqualTo(200);
+			assertThat(send(uri(first, route, "/visitor").header("X-TrafficGate-Ingress-Token", primary).GET()
+					                .build()).statusCode()).isEqualTo(200);
 			for(int i = 0; i < 2; i++)
 			{
-				assertThat(send(uri(second, route, "/visitor").header("X-TrafficGate-Ingress-Token", alternate).GET().build()).statusCode()).isEqualTo(200);
+				assertThat(send(uri(second, route, "/visitor").header("X-TrafficGate-Ingress-Token", alternate).GET()
+						                .build()).statusCode()).isEqualTo(200);
 			}
 			var firstData = json.readTree(send(HttpRequest.newBuilder(URI.create(
-					firstOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer "
-					+ primary).GET().build()).body()).path("data").path("metrics");
+							firstOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer " + primary).GET()
+					                                   .build()).body()).path("data").path("metrics");
 			var secondData = json.readTree(send(HttpRequest.newBuilder(URI.create(
-					secondOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer "
-					+ primary).GET().build()).body()).path("data").path("metrics");
+							secondOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer " + primary).GET()
+					                                    .build()).body()).path("data").path("metrics");
 			assertThat(firstData.path("primaryAccepted").asLong()).isEqualTo(1);
 			assertThat(firstData.path("alternateAccepted").asLong()).isZero();
 			assertThat(secondData.path("primaryAccepted").asLong()).isZero();
 			assertThat(secondData.path("alternateAccepted").asLong()).isEqualTo(2);
-			assertThat(firstData.path("observationId").asText()).isNotEqualTo(secondData.path("observationId").asText());
+			assertThat(firstData.path("observationId").asText()).isNotEqualTo(secondData.path("observationId")
+					                                                                  .asText());
 			processes.get(0).destroyForcibly();
 			assertThat(processes.get(0).waitFor(5, TimeUnit.SECONDS)).isTrue();
 			processes.add(startGate(first, proxy.port(), db, "ingress-metrics-restart", 500, 4, true, tenant, firstOrigin, digest(primary), options));
 			awaitGatePort(processes.get(2), "ingress-metrics-restart");
 			var restarted = json.readTree(send(HttpRequest.newBuilder(URI.create(
-					firstOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer "
-					+ primary).GET().build()).body()).path("data").path("metrics");
+							firstOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer " + primary).GET()
+					                                   .build()).body()).path("data").path("metrics");
 			var untouched = json.readTree(send(HttpRequest.newBuilder(URI.create(
-					secondOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer "
-					+ primary).GET().build()).body()).path("data").path("metrics");
+							secondOrigin + "/api/v1/admin/waiting-ingress")).header("Authorization", "Bearer " + primary).GET()
+					                                   .build()).body()).path("data").path("metrics");
 			assertThat(restarted.path("observationId").asText()).isNotEqualTo(firstData.path("observationId").asText());
 			assertThat(restarted.path("primaryAccepted").asLong()).isZero();
 			assertThat(restarted.path("alternateAccepted").asLong()).isZero();
@@ -1272,7 +1338,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void twoGatesAcceptOverlappingIngressKeysDuringAStagedRotation() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String old = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", next = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
@@ -1293,10 +1360,13 @@ class QueueMultiprocessIntegrationTest
 			int oldPort = awaitGatePort(processes.get(0), "ingress-old"), bothA = awaitGatePort(processes.get(1), "ingress-both-a");
 			for(int port : List.of(oldPort, bothA))
 			{
-				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET().build()).statusCode()).isEqualTo(200);
+				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET()
+						                .build()).statusCode()).isEqualTo(200);
 			}
-			assertThat(send(uri(oldPort, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET().build()).statusCode()).isEqualTo(403);
-			assertThat(send(uri(bothA, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET().build()).statusCode()).isEqualTo(200);
+			assertThat(send(uri(oldPort, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET()
+					                .build()).statusCode()).isEqualTo(403);
+			assertThat(send(uri(bothA, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET()
+					                .build()).statusCode()).isEqualTo(200);
 			processes.get(0).destroyForcibly();
 			assertThat(processes.get(0).waitFor(5, TimeUnit.SECONDS)).isTrue();
 			processes.add(startGate(0, proxy.port(), db, "ingress-both-b", 500, 4, true, tenant, null, null, both));
@@ -1305,23 +1375,28 @@ class QueueMultiprocessIntegrationTest
 			{
 				for(String token : List.of(old, next))
 				{
-					assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", token).GET().build()).statusCode()).isEqualTo(200);
+					assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", token).GET()
+							                .build()).statusCode()).isEqualTo(200);
 				}
 			}
 			processes.get(1).destroyForcibly();
 			assertThat(processes.get(1).waitFor(5, TimeUnit.SECONDS)).isTrue();
 			processes.add(startGate(0, proxy.port(), db, "ingress-new-a", 500, 4, true, tenant, null, null, newOnly));
 			int newA = awaitGatePort(processes.get(3), "ingress-new-a");
-			assertThat(send(uri(bothB, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET().build()).statusCode()).isEqualTo(200);
-			assertThat(send(uri(newA, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET().build()).statusCode()).isEqualTo(403);
+			assertThat(send(uri(bothB, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET()
+					                .build()).statusCode()).isEqualTo(200);
+			assertThat(send(uri(newA, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET()
+					                .build()).statusCode()).isEqualTo(403);
 			processes.get(2).destroyForcibly();
 			assertThat(processes.get(2).waitFor(5, TimeUnit.SECONDS)).isTrue();
 			processes.add(startGate(0, proxy.port(), db, "ingress-new-b", 500, 4, true, tenant, null, null, newOnly));
 			int newB = awaitGatePort(processes.get(4), "ingress-new-b");
 			for(int port : List.of(newA, newB))
 			{
-				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET().build()).statusCode()).isEqualTo(200);
-				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET().build()).statusCode()).isEqualTo(403);
+				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", next).GET()
+						                .build()).statusCode()).isEqualTo(200);
+				assertThat(send(uri(port, route, "/visitor").header("X-TrafficGate-Ingress-Token", old).GET()
+						                .build()).statusCode()).isEqualTo(403);
 			}
 		}
 	}
@@ -1334,7 +1409,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void independentlyReportingGatesExposeSettingsAndStoppedGateBecomesStale() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String adminToken = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 		int adminPort, firstAdminPort;
 		try(ServerSocket reserved = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")))
@@ -1366,16 +1442,18 @@ class QueueMultiprocessIntegrationTest
 			var firstConfig = send(HttpRequest.newBuilder(URI.create(
 					firstOrigin + "/api/v1/admin/gate-inventory/config")).header("Authorization",
 																				 "Bearer " + adminToken).GET().build());
-			assertThat(json.readTree(firstConfig.body()).path("data").path("slots").get(0).asText()).isEqualTo("old-setting");
-			var save = send(HttpRequest.newBuilder(URI.create(
-					origin + "/api/v1/admin/gate-inventory/config")).header("Authorization", "Bearer "
-					+ adminToken).header("Origin", origin).header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString("{\"expectedVersion\":0,\"slots\":[\"gate-a\",\"gate-b\"]}")).build());
+			assertThat(json.readTree(firstConfig.body()).path("data").path("slots").get(0)
+					           .asText()).isEqualTo("old-setting");
+			var save = send(HttpRequest.newBuilder(URI.create(origin + "/api/v1/admin/gate-inventory/config"))
+					                .header("Authorization", "Bearer " + adminToken).header("Origin", origin)
+					                .header("Content-Type", "application/json")
+					                .PUT(HttpRequest.BodyPublishers.ofString("{\"expectedVersion\":0,\"slots\":[\"gate-a\",\"gate-b\"]}"))
+					                .build());
 			assertThat(save.statusCode()).isEqualTo(200);
 			for(String endpoint : List.of(firstOrigin, origin))
 			{
-				var config = send(HttpRequest.newBuilder(URI.create(
-						endpoint + "/api/v1/admin/gate-inventory/config")).header("Authorization", "Bearer "
-						+ adminToken).GET().build());
+				var config = send(HttpRequest.newBuilder(URI.create(endpoint + "/api/v1/admin/gate-inventory/config"))
+						                  .header("Authorization", "Bearer " + adminToken).GET().build());
 				assertThat(config.statusCode()).isEqualTo(200);
 				var shared = json.readTree(config.body()).path("data");
 				assertThat(shared.path("source").asText()).isEqualTo("DATABASE");
@@ -1391,56 +1469,91 @@ class QueueMultiprocessIntegrationTest
 																   assertThat(jdbc.queryForObject("SELECT waiting_leases_enabled FROM gate_instance_report WHERE tenant_id=? AND deployment_slot='gate-b'", Boolean.class, tenant)).isFalse();
 																   assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=? AND application_version='0.0.1-SNAPSHOT'", Integer.class, tenant)).isEqualTo(2);
 																   var request = HttpRequest.newBuilder(URI.create(
-																		   origin
-																				   + "/api/v1/admin/gate-inventory")).header("Authorization",
-																															 "Bearer "
-																																	 + adminToken).GET().build();
+																				   origin + "/api/v1/admin/gate-inventory"))
+						                                                   .header("Authorization",
+																				   "Bearer " + adminToken).GET()
+						                                                   .build();
 																   var response = send(request);
 																   assertThat(response.statusCode()).isEqualTo(200);
-																   var comparison = json.readTree(response.body()).path("data");
-																   assertThat(comparison.path("unexpectedRecentReports").asInt()).isZero();
-																   assertThat(comparison.path("slots").get(0).path("recentReports").asInt()).isEqualTo(1);
-																   assertThat(comparison.path("slots").get(1).path("recentReports").asInt()).isEqualTo(1);
-																   assertThat(comparison.path("slots").get(0).path("recentWaitingLeasesDisabled").asInt()).isZero();
-																   assertThat(comparison.path("slots").get(1).path("recentWaitingLeasesDisabled").asInt()).isEqualTo(1);
-																   assertThat(comparison.path("slots").get(0).path("recentWaitingLeasesUnknown").asInt()).isZero();
-																   assertThat(comparison.path("slots").get(1).path("recentWaitingLeasesUnknown").asInt()).isZero();
+																   var comparison = json.readTree(response.body())
+						                                                   .path("data");
+																   assertThat(comparison.path("unexpectedRecentReports")
+						                                                              .asInt()).isZero();
+																   assertThat(comparison.path("slots").get(0)
+						                                                              .path("recentReports")
+						                                                              .asInt()).isEqualTo(1);
+																   assertThat(comparison.path("slots").get(1)
+						                                                              .path("recentReports")
+						                                                              .asInt()).isEqualTo(1);
+																   assertThat(comparison.path("slots").get(0)
+						                                                              .path("recentWaitingLeasesDisabled")
+						                                                              .asInt()).isZero();
+																   assertThat(comparison.path("slots").get(1)
+						                                                              .path("recentWaitingLeasesDisabled")
+						                                                              .asInt()).isEqualTo(1);
+																   assertThat(comparison.path("slots").get(0)
+						                                                              .path("recentWaitingLeasesUnknown")
+						                                                              .asInt()).isZero();
+																   assertThat(comparison.path("slots").get(1)
+						                                                              .path("recentWaitingLeasesUnknown")
+						                                                              .asInt()).isZero();
 															   });
 			processes.get(0).destroyForcibly();
 			assertThat(processes.get(0).waitFor(5, TimeUnit.SECONDS)).isTrue();
 			await().atMost(45, TimeUnit.SECONDS).pollInterval(Duration.ofSeconds(1)).untilAsserted(() ->
 																								   {
 																									   var request = HttpRequest.newBuilder(URI.create(
-																											   origin
-																													   + "/api/v1/admin/gate-instances")).header("Authorization",
-																																								 "Bearer "
-																																										 + adminToken).GET().build();
+																													   origin
+																															   + "/api/v1/admin/gate-instances"))
+						                                                                                       .header("Authorization",
+																													   "Bearer "
+																															   + adminToken)
+						                                                                                       .GET()
+						                                                                                       .build();
 																									   var response = send(request);
 																									   assertThat(response.statusCode()).isEqualTo(200);
-																									   var list = json.readTree(response.body()).path("data").path("instances");
+																									   var list = json.readTree(response.body())
+						                                                                                       .path("data")
+						                                                                                       .path("instances");
 																									   assertThat(list.size()).isEqualTo(2);
 																									   for(var instance : list)
 																									   {
-																										   if(instance.path("preserveEnabled").asBoolean())
+																										   if(instance.path("preserveEnabled")
+							                                                                                       .asBoolean())
 																										   {
-																											   assertThat(instance.path("recent").asBoolean()).isFalse();
+																											   assertThat(instance.path("recent")
+								                                                                                                  .asBoolean()).isFalse();
 																										   }
 																										   else
 																										   {
-																											   assertThat(instance.path("recent").asBoolean()).isTrue();
+																											   assertThat(instance.path("recent")
+								                                                                                                  .asBoolean()).isTrue();
 																										   }
 																									   }
 																									   var inventory = send(HttpRequest.newBuilder(URI.create(
-																											   origin
-																													   + "/api/v1/admin/gate-inventory")).header("Authorization",
-																																								 "Bearer "
-																																										 + adminToken).GET().build());
+																													   origin
+																															   + "/api/v1/admin/gate-inventory"))
+						                                                                                                            .header("Authorization",
+																																			"Bearer "
+																																					+ adminToken)
+						                                                                                                            .GET()
+						                                                                                                            .build());
 																									   assertThat(inventory.statusCode()).isEqualTo(200);
-																									   var slots = json.readTree(inventory.body()).path("data").path("slots");
-																									   assertThat(slots.get(0).path("slot").asText()).isEqualTo("gate-a");
-																									   assertThat(slots.get(0).path("recentReports").asInt()).isZero();
-																									   assertThat(slots.get(1).path("recentReports").asInt()).isEqualTo(1);
-																									   assertThat(slots.get(1).path("recentWaitingLeasesDisabled").asInt()).isEqualTo(1);
+																									   var slots = json.readTree(inventory.body())
+						                                                                                       .path("data")
+						                                                                                       .path("slots");
+																									   assertThat(slots.get(0)
+						                                                                                                  .path("slot")
+						                                                                                                  .asText()).isEqualTo("gate-a");
+																									   assertThat(slots.get(0)
+						                                                                                                  .path("recentReports")
+						                                                                                                  .asInt()).isZero();
+																									   assertThat(slots.get(1)
+						                                                                                                  .path("recentReports")
+						                                                                                                  .asInt()).isEqualTo(1);
+																									   assertThat(slots.get(1)
+						                                                                                                  .path("recentWaitingLeasesDisabled")
+						                                                                                                  .asInt()).isEqualTo(1);
 																								   });
 		}
 	}
@@ -1453,7 +1566,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void redisOutageBlocksBothGatesThenKeepsWaitingOrderWhenProjectionIsIntact() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -1471,7 +1585,8 @@ class QueueMultiprocessIntegrationTest
 															   });
 			Visitor first = visitor(firstPort, route), second = visitor(secondPort, route);
 			UUID firstEntry = registerEventually(firstPort, route, first), secondEntry = registerEventually(secondPort, route, second);
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT state='RUNNING' AND next_operation_sequence=applied_sequence AND health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT state='RUNNING' AND next_operation_sequence=applied_sequence AND health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue());
 			long originalEpoch = epoch();
 			List<WebSocket> sockets = new ArrayList<>();
 			try
@@ -1479,21 +1594,24 @@ class QueueMultiprocessIntegrationTest
 				for(int gatePort : List.of(firstPort, secondPort))
 				{
 					PresenceProbe probe = new PresenceProbe();
-					WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", first.cookie()).buildAsync(URI.create(
-							"ws://127.0.0.1:" + gatePort + "/api/v1/gates/" + route
-									+ "/ws"), probe).get(5, TimeUnit.SECONDS);
+					WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+							.header("Cookie", first.cookie()).buildAsync(URI.create(
+									"ws://127.0.0.1:" + gatePort + "/api/v1/gates/" + route + "/ws"), probe)
+							.get(5, TimeUnit.SECONDS);
 					sockets.add(socket);
 					assertThat(probe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING");
 				}
 				proxy.block();
-				await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
+				await().atMost(10, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
 				Thread.sleep(6000);
 				assertThat(state()).isEqualTo("REDIS_BLOCKED");
 				assertThat(epoch()).isEqualTo(originalEpoch);
 				assertThat(statusIds("WAITING")).containsExactly(firstEntry, secondEntry);
 				for(int gatePort : List.of(firstPort, secondPort))
 				{
-					var response = send(uri(gatePort, route, "/entries/me").header("Cookie", first.cookie()).GET().build());
+					var response = send(uri(gatePort, route, "/entries/me").header("Cookie", first.cookie()).GET()
+							                    .build());
 					assertThat(response.statusCode()).isEqualTo(503);
 				}
 				proxy.unblock();
@@ -1502,9 +1620,15 @@ class QueueMultiprocessIntegrationTest
 																	   assertThat(state()).isEqualTo("RUNNING");
 																	   assertThat(epoch()).isEqualTo(originalEpoch);
 																	   assertThat(statusIds("WAITING")).containsExactly(firstEntry, secondEntry);
-																	   assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, originalEpoch).waiting(), 0, -1)).containsExactly(firstEntry.toString(), secondEntry.toString());
-																	   assertThat(send(uri(firstPort, route, "/entries/me").header("Cookie", first.cookie()).GET().build()).statusCode()).isEqualTo(200);
-																	   assertThat(send(uri(secondPort, route, "/entries/me").header("Cookie", second.cookie()).GET().build()).statusCode()).isEqualTo(200);
+																	   assertThat(redis.opsForZSet()
+							                                                              .range(QueueRedisKeys.of(tenant, target, originalEpoch)
+									                                                                     .waiting(), 0, -1)).containsExactly(firstEntry.toString(), secondEntry.toString());
+																	   assertThat(send(uri(firstPort, route, "/entries/me").header("Cookie", first.cookie())
+							                                                                   .GET()
+							                                                                   .build()).statusCode()).isEqualTo(200);
+																	   assertThat(send(uri(secondPort, route, "/entries/me").header("Cookie", second.cookie())
+							                                                                   .GET()
+							                                                                   .build()).statusCode()).isEqualTo(200);
 																   });
 			}
 			finally
@@ -1522,7 +1646,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void waitingSocketReceivesOneOutageEventPerIncidentAndAResumedStatus() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -1551,9 +1676,12 @@ class QueueMultiprocessIntegrationTest
 			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
 															   {
 																   assertThat(jdbc.queryForObject("SELECT state='RUNNING' AND next_operation_sequence=applied_sequence AND health_valid_until>clock_timestamp() FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, tenant, target)).isTrue();
-																   var status = send(uri(port, route, "/entries/me").header("Cookie", visitors.get(0).cookie()).GET().build());
+																   var status = send(uri(port, route, "/entries/me").header("Cookie", visitors.get(0)
+						                                                   .cookie()).GET().build());
 																   assertThat(status.statusCode()).isEqualTo(200);
-																   assertThat(json.readTree(status.body()).path("data").path("status").asText()).isEqualTo("WAITING");
+																   assertThat(json.readTree(status.body()).path("data")
+						                                                              .path("status")
+						                                                              .asText()).isEqualTo("WAITING");
 															   });
 			List<QueueEventProbe> probes = new ArrayList<>();
 			List<WebSocket> sockets = new ArrayList<>();
@@ -1565,9 +1693,10 @@ class QueueMultiprocessIntegrationTest
 					int socketPort = i % 2 == 0 ? port : otherPort;
 					var probe = new QueueEventProbe();
 					probes.add(probe);
-					sockets.add(http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", visitor.cookie()).buildAsync(URI.create(
-							"ws://127.0.0.1:" + socketPort + "/api/v1/gates/" + route
-									+ "/ws"), probe).get(5, TimeUnit.SECONDS));
+					sockets.add(http.newWebSocketBuilder().header("Origin", "https://gate.test")
+							            .header("Cookie", visitor.cookie()).buildAsync(URI.create(
+									"ws://127.0.0.1:" + socketPort + "/api/v1/gates/" + route + "/ws"), probe)
+							            .get(5, TimeUnit.SECONDS));
 				}
 				for(int i = 0; i < probes.size(); i++)
 				{
@@ -1585,7 +1714,8 @@ class QueueMultiprocessIntegrationTest
 					{
 						assertThat(json.readTree(probe.next(15)).path("type").asText()).isEqualTo("UNAVAILABLE");
 					}
-					await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
+					await().atMost(15, TimeUnit.SECONDS)
+							.untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
 					Thread.sleep(1500);
 					for(var probe : probes)
 					{
@@ -1607,11 +1737,15 @@ class QueueMultiprocessIntegrationTest
 				for(String logName : List.of("waiting-outage-1.log", "waiting-outage-2.log"))
 				{
 					var lines = Files.readAllLines(Path.of("build/reports/trafficgate-load/" + logName));
-					var warnings = lines.stream().filter(line -> line.contains("Waiting websocket update temporarily unavailable")).toList();
+					var warnings = lines.stream()
+							.filter(line -> line.contains("Waiting websocket update temporarily unavailable")).toList();
 					assertThat(warnings).isNotEmpty();
-					assertThat(warnings.stream().filter(line -> line.contains("reason=redis_unavailable")).count()).isLessThanOrEqualTo(maxWarnings);
-					assertThat(warnings.stream().filter(line -> line.contains("reason=target_health_unavailable")).count()).isLessThanOrEqualTo(maxWarnings);
-					assertThat(warnings).allSatisfy(line -> assertThat(line).doesNotContain(tenant, target, SECRET, entries.get(0).toString()));
+					assertThat(warnings.stream().filter(line -> line.contains("reason=redis_unavailable"))
+							           .count()).isLessThanOrEqualTo(maxWarnings);
+					assertThat(warnings.stream().filter(line -> line.contains("reason=target_health_unavailable"))
+							           .count()).isLessThanOrEqualTo(maxWarnings);
+					assertThat(warnings).allSatisfy(line -> assertThat(line).doesNotContain(tenant, target, SECRET, entries.get(0)
+							.toString()));
 				}
 				TenantContext.set(tenant);
 				try
@@ -1626,7 +1760,8 @@ class QueueMultiprocessIntegrationTest
 				var reserved = json.readTree(probes.get(0).next(10));
 				assertThat(reserved.path("data").path("status").asText()).isEqualTo("RESERVED");
 				claimAndExchange(port, route, visitors.get(0), entries.get(0));
-				await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("ACTIVE")).containsExactly(entries.get(0)));
+				await().atMost(10, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(statusIds("ACTIVE")).containsExactly(entries.get(0)));
 			}
 			finally
 			{
@@ -1700,7 +1835,8 @@ class QueueMultiprocessIntegrationTest
 	{
 		boolean expiresDuringOutage = scenario == EBlockedRestartScenario.EXPIRED;
 		boolean metadataLost = scenario == EBlockedRestartScenario.METADATA_LOST;
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String name = switch(scenario)
 		{
 			case UNEXPIRED -> "restart-active";
@@ -1727,7 +1863,8 @@ class QueueMultiprocessIntegrationTest
 															   });
 			Visitor activeVisitor = visitor(firstPort, route), firstWaitingVisitor = visitor(firstPort, route), secondWaitingVisitor = visitor(secondPort, route);
 			UUID active = registerEventually(firstPort, route, activeVisitor);
-			await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(active));
+			await().atMost(10, TimeUnit.SECONDS)
+					.untilAsserted(() -> assertThat(statusIds("RESERVED")).containsExactly(active));
 			claimAndExchange(firstPort, route, activeVisitor, active);
 			UUID firstWaiting = registerEventually(firstPort, route, firstWaitingVisitor);
 			UUID secondWaiting = registerEventually(secondPort, route, secondWaitingVisitor);
@@ -1741,11 +1878,13 @@ class QueueMultiprocessIntegrationTest
 			var deadline = jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active);
 			int initialRecoveries = jdbc.queryForObject("SELECT count(*) FROM queue_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target);
 			QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, initialEpoch);
-			assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
+			assertThat(redis.opsForZSet()
+					           .range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
 			WaitingProbe originalProbe = new WaitingProbe();
-			WebSocket originalSocket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", firstWaitingVisitor.cookie()).buildAsync(URI.create(
-					"ws://127.0.0.1:" + firstPort + "/api/v1/gates/" + route
-							+ "/ws"), originalProbe).get(5, TimeUnit.SECONDS);
+			WebSocket originalSocket = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+					.header("Cookie", firstWaitingVisitor.cookie()).buildAsync(URI.create(
+							"ws://127.0.0.1:" + firstPort + "/api/v1/gates/" + route + "/ws"), originalProbe)
+					.get(5, TimeUnit.SECONDS);
 			WebSocket replacementSocket = null;
 			try
 			{
@@ -1754,12 +1893,15 @@ class QueueMultiprocessIntegrationTest
 				assertThat(firstEvent.path("data").path("position").asLong()).isEqualTo(1);
 				assertThat(jdbc.queryForObject("SELECT clock_timestamp() < active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Boolean.class, tenant, target, active)).isTrue();
 				proxy.block();
-				await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
+				await().atMost(15, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
 				for(int port : List.of(firstPort, secondPort))
 				{
-					assertThat(send(uri(port, route, "/entries/me").header("Cookie", firstWaitingVisitor.cookie()).GET().build()).statusCode()).isEqualTo(503);
+					assertThat(send(uri(port, route, "/entries/me").header("Cookie", firstWaitingVisitor.cookie()).GET()
+							                .build()).statusCode()).isEqualTo(503);
 					assertThat(send(service(uri(port, route, "/target/admissions/" + active
-							+ "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(503);
+							+ "/verify")).POST(HttpRequest.BodyPublishers.noBody())
+							                .build()).statusCode()).isEqualTo(503);
 				}
 				assertThat(processes.get(0).destroyForcibly().waitFor(5, TimeUnit.SECONDS)).isTrue();
 				assertThat(processes.get(1).destroyForcibly().waitFor(5, TimeUnit.SECONDS)).isTrue();
@@ -1776,7 +1918,8 @@ class QueueMultiprocessIntegrationTest
 				processes.add(startGate(0, proxy.port(), db,
 										name + "-replacement", 500, 4, true, tenant, null, null, options));
 				int replacementPort = awaitGatePort(processes.get(2), name + "-replacement");
-				assertThat(send(uri(replacementPort, route, "/entries/me").header("Cookie", firstWaitingVisitor.cookie()).GET().build()).statusCode()).isEqualTo(503);
+				assertThat(send(uri(replacementPort, route, "/entries/me").header("Cookie", firstWaitingVisitor.cookie())
+						                .GET().build()).statusCode()).isEqualTo(503);
 				assertThat(send(service(uri(replacementPort, route, "/target/admissions/" + active
 						+ "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(503);
 				String replacementState = state();
@@ -1791,15 +1934,19 @@ class QueueMultiprocessIntegrationTest
 				assertThat(epoch()).isEqualTo(initialEpoch);
 				if(expiresDuringOutage)
 				{
-					await().atMost(30, TimeUnit.SECONDS).until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT clock_timestamp() >= active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Boolean.class, tenant, target, active)));
+					await().atMost(30, TimeUnit.SECONDS)
+							.until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT clock_timestamp() >= active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", Boolean.class, tenant, target, active)));
 					assertThat(statusIds("ACTIVE")).containsExactly(active);
 					assertThat(statusIds("WAITING")).containsExactly(firstWaiting, secondWaiting);
 				}
 				assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(deadline);
-				assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
+				assertThat(redis.opsForZSet()
+						           .range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
 				Path replacementLog = Path.of("build/reports/trafficgate-load/" + name + "-replacement.log");
-				await().atMost(8, TimeUnit.SECONDS).untilAsserted(() -> assertThat(Files.readString(replacementLog)).contains("Queue blocked reconciliation unavailable"));
-				long warningCount = Files.readAllLines(replacementLog).stream().filter(line -> line.contains("Queue blocked reconciliation unavailable")).count();
+				await().atMost(8, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(Files.readString(replacementLog)).contains("Queue blocked reconciliation unavailable"));
+				long warningCount = Files.readAllLines(replacementLog).stream()
+						.filter(line -> line.contains("Queue blocked reconciliation unavailable")).count();
 				long maxWarnings = 1 + TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - replacementStarted) / 30;
 				assertThat(warningCount).isBetween(1L, maxWarnings);
 				assertThat(Files.readAllLines(replacementLog)).noneMatch(line -> line.contains("Queue worker target processing failed")
@@ -1815,12 +1962,15 @@ class QueueMultiprocessIntegrationTest
 																		   assertThat(statusIds("ACTIVE")).containsExactly(active);
 																		   assertThat(statusIds("WAITING")).containsExactly(firstWaiting, secondWaiting);
 																		   assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(deadline);
-																		   assertThat(redis.opsForZSet().range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
-																		   assertThat(redis.opsForHash().entries(keys.metadata())).isEmpty();
+																		   assertThat(redis.opsForZSet()
+								                                                              .range(keys.waiting(), 0, -1)).containsExactly(firstWaiting.toString(), secondWaiting.toString());
+																		   assertThat(redis.opsForHash()
+								                                                              .entries(keys.metadata())).isEmpty();
 																		   assertThat(send(service(uri(replacementPort, route,
 																									   "/target/admissions/"
 																											   + active
-																											   + "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(503);
+																											   + "/verify")).POST(HttpRequest.BodyPublishers.noBody())
+								                                                                   .build()).statusCode()).isEqualTo(503);
 																	   });
 					return;
 				}
@@ -1833,18 +1983,21 @@ class QueueMultiprocessIntegrationTest
 				if(!expiresDuringOutage)
 				{
 					assertThat(send(service(uri(replacementPort, route, "/target/admissions/" + active
-							+ "/verify")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
+							+ "/verify")).POST(HttpRequest.BodyPublishers.noBody())
+							                .build()).statusCode()).isEqualTo(200);
 					assertThat(jdbc.queryForObject("SELECT active_until FROM queue_entry WHERE tenant_id=? AND target_id=? AND id=?", java.sql.Timestamp.class, tenant, target, active)).isEqualTo(deadline);
 					assertThat(statusIds("WAITING")).containsExactly(firstWaiting, secondWaiting);
 					WaitingProbe replacementProbe = new WaitingProbe();
-					replacementSocket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", firstWaitingVisitor.cookie()).buildAsync(URI.create(
-							"ws://127.0.0.1:" + replacementPort + "/api/v1/gates/" + route
-									+ "/ws"), replacementProbe).get(5, TimeUnit.SECONDS);
+					replacementSocket = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+							.header("Cookie", firstWaitingVisitor.cookie()).buildAsync(URI.create(
+									"ws://127.0.0.1:" + replacementPort + "/api/v1/gates/" + route
+											+ "/ws"), replacementProbe).get(5, TimeUnit.SECONDS);
 					var event = json.readTree(replacementProbe.ready.get(8, TimeUnit.SECONDS));
 					assertThat(event.path("data").path("entryId").asText()).isEqualTo(firstWaiting.toString());
 					assertThat(event.path("data").path("position").asLong()).isEqualTo(1);
 					assertThat(send(service(uri(replacementPort, route, "/target/admissions/" + active
-							+ "/release")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
+							+ "/release")).POST(HttpRequest.BodyPublishers.noBody())
+							                .build()).statusCode()).isEqualTo(200);
 				}
 				await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
 																   {
@@ -1875,7 +2028,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void waitingLeaseCleanupSurvivesOneGateProcessTerminating() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -1902,20 +2056,23 @@ class QueueMultiprocessIntegrationTest
 																										assertThat(statusIds("WAITING")).containsExactly(entry);
 																									});
 			PresenceProbe firstProbe = new PresenceProbe();
-			WebSocket first = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", owner.cookie()).buildAsync(URI.create(
-					"ws://127.0.0.1:" + firstPort + "/api/v1/gates/" + route
-							+ "/ws"), firstProbe).get(5, TimeUnit.SECONDS);
+			WebSocket first = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+					.header("Cookie", owner.cookie()).buildAsync(URI.create(
+							"ws://127.0.0.1:" + firstPort + "/api/v1/gates/" + route + "/ws"), firstProbe)
+					.get(5, TimeUnit.SECONDS);
 			WebSocket second = null;
 			try
 			{
 				assertThat(firstProbe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING");
 				UUID firstId = jdbc.queryForObject("SELECT connection_id FROM waiting_connection WHERE tenant_id=? AND target_id=?", UUID.class, tenant, target);
 				PresenceProbe otherProbe = new PresenceProbe();
-				second = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", owner.cookie()).buildAsync(URI.create(
-						"ws://127.0.0.1:" + secondPort + "/api/v1/gates/" + route
-								+ "/ws"), otherProbe).get(5, TimeUnit.SECONDS);
+				second = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+						.header("Cookie", owner.cookie()).buildAsync(URI.create(
+								"ws://127.0.0.1:" + secondPort + "/api/v1/gates/" + route + "/ws"), otherProbe)
+						.get(5, TimeUnit.SECONDS);
 				assertThat(otherProbe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING");
-				await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(2));
+				await().atMost(5, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM waiting_connection WHERE tenant_id=? AND target_id=? AND closed_at IS NULL", Integer.class, tenant, target)).isEqualTo(2));
 				processes.get(0).destroyForcibly().waitFor(5, TimeUnit.SECONDS);
 				assertThat(processes.get(1).isAlive()).isTrue();
 				// 실제 60초 경과를 기다리는 대신 종료된 프로세스의 리스만 기한이 지난 상태로 만든다.
@@ -1953,7 +2110,8 @@ class QueueMultiprocessIntegrationTest
 		int socketCount = boundedEnvironment("TRAFFICGATE_CLEANUP_LOAD_SOCKETS", 10, 1, 100);
 		int outageSeconds = boundedEnvironment("TRAFFICGATE_CLEANUP_OUTAGE_SECONDS", 10, 8, 120);
 		boolean preserve = "true".equals(System.getenv("TRAFFICGATE_PRESERVE_ON_REDIS_UNAVAILABLE"));
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		var identity = new VisitorIdentity("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=");
 		String token = identity.create();
@@ -2016,7 +2174,9 @@ class QueueMultiprocessIntegrationTest
 			for(String name : targets)
 			{
 				QueueRedisKeys keys = QueueRedisKeys.of(tenant, name, 1);
-				redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "1", "recovery_id", UUID.randomUUID().toString()));
+				redis.opsForHash()
+						.putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "1", "recovery_id", UUID.randomUUID()
+								.toString()));
 				redis.opsForZSet().add(keys.waiting(), entries.get(name).toString(), 1);
 			}
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()+interval '5 minutes' WHERE tenant_id=?", tenant);
@@ -2040,9 +2200,10 @@ class QueueMultiprocessIntegrationTest
 					waitingProbes.add(probe);
 					WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie",
 																											   "__Host-trafficgate-visitor="
-																													   + token).buildAsync(URI.create(
-							"ws://127.0.0.1:" + (i % 2 == 0 ? first : second) + "/api/v1/gates/" + route
-									+ "/ws"), probe).get(5, TimeUnit.SECONDS);
+																													   + token)
+							.buildAsync(URI.create(
+									"ws://127.0.0.1:" + (i % 2 == 0 ? first : second) + "/api/v1/gates/" + route
+											+ "/ws"), probe).get(5, TimeUnit.SECONDS);
 					sockets.add(socket);
 					assertThat(probe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING");
 				}
@@ -2064,7 +2225,8 @@ class QueueMultiprocessIntegrationTest
 																										});
 				report.put("cleanup_elapsed_ms", elapsed(started));
 				report.put("maximum_sampled_lock_waiters", maxLockWaiters.get());
-				report.put("open_websockets_before_outage", sockets.stream().filter(socket -> !socket.isInputClosed()).count());
+				report.put("open_websockets_before_outage", sockets.stream().filter(socket -> !socket.isInputClosed())
+						.count());
 				assertThat(sockets.stream().filter(socket -> !socket.isInputClosed()).count()).isEqualTo(socketCount);
 				assertThat(jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='WAITING'", Integer.class, tenant)).isEqualTo(targetCount);
 				int healthyBeforeOutage = jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND state='RUNNING' AND health_valid_until>clock_timestamp()", Integer.class, tenant);
@@ -2093,11 +2255,12 @@ class QueueMultiprocessIntegrationTest
 				report.put("waiting_after_recovery", jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='WAITING'", Integer.class, tenant));
 				report.put("expired_after_recovery", jdbc.queryForObject("SELECT count(*) FROM queue_entry WHERE tenant_id=? AND status='EXPIRED'", Integer.class, tenant));
 				report.put("targets_with_new_epoch", jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND epoch>1", Integer.class, tenant));
-				report.put("websockets_closed_after_recovery", sockets.stream().filter(WebSocket::isInputClosed).count());
-				report.put("websocket_close_codes", waitingProbes.stream().filter(probe -> probe.closeCode
-						!= null).collect(java.util.stream.Collectors.groupingBy(probe -> probe.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
-				report.put("websocket_errors", waitingProbes.stream().filter(probe -> probe.errorType
-						!= null).collect(java.util.stream.Collectors.groupingBy(probe -> probe.errorType, TreeMap::new, java.util.stream.Collectors.counting())));
+				report.put("websockets_closed_after_recovery", sockets.stream().filter(WebSocket::isInputClosed)
+						.count());
+				report.put("websocket_close_codes", waitingProbes.stream().filter(probe -> probe.closeCode != null)
+						.collect(java.util.stream.Collectors.groupingBy(probe -> probe.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
+				report.put("websocket_errors", waitingProbes.stream().filter(probe -> probe.errorType != null)
+						.collect(java.util.stream.Collectors.groupingBy(probe -> probe.errorType, TreeMap::new, java.util.stream.Collectors.counting())));
 				report.put("server_close_causes_before_test_disconnect", waitingCloseCauses("cleanup-load-1", "cleanup-load-2"));
 				if(preserve)
 				{
@@ -2108,7 +2271,9 @@ class QueueMultiprocessIntegrationTest
 					assertThat(protectedTargets).isEqualTo(targetCount);
 					for(String name : targets)
 					{
-						assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, name, 1).waiting(), 0, -1)).containsExactly(entries.get(name).toString());
+						assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, name, 1)
+								                                    .waiting(), 0, -1)).containsExactly(entries.get(name)
+										                                                                        .toString());
 					}
 					List<Integer> reconnectIndexes = new ArrayList<>();
 					for(int i = 0; i < sockets.size(); i++)
@@ -2128,13 +2293,13 @@ class QueueMultiprocessIntegrationTest
 					{
 						var probe = new WaitingProbe();
 						int gatePort = index % 2 == 0 ? first : second;
-						WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie",
-																												   "__Host-trafficgate-visitor="
-																														   + token).buildAsync(URI.create(
-								"ws://127.0.0.1:" + gatePort + "/api/v1/gates/" + route
-										+ "/ws"), probe).get(5, TimeUnit.SECONDS);
+						WebSocket socket = http.newWebSocketBuilder().header("Origin", "https://gate.test")
+								.header("Cookie", "__Host-trafficgate-visitor=" + token).buildAsync(URI.create(
+										"ws://127.0.0.1:" + gatePort + "/api/v1/gates/" + route + "/ws"), probe)
+								.get(5, TimeUnit.SECONDS);
 						replacements.add(socket);
-						assertThat(probe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING", entries.get(target).toString(), "\"position\":1");
+						assertThat(probe.ready.get(5, TimeUnit.SECONDS)).contains("WAITING", entries.get(target)
+								.toString(), "\"position\":1");
 					}
 					sockets.addAll(replacements);
 					report.put("reconnected_websockets", replacements.size());
@@ -2168,10 +2333,12 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void twoProcessesPromoteDuringArrivalsAndRecoverFromRedisDisconnect() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		assertThat(db).matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+");
 		assertThat(System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1")).isEqualTo("127.0.0.1");
-		assertThat(Integer.parseInt(System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"))).isBetween(1, 65535);
+		assertThat(Integer.parseInt(System.getenv()
+				                            .getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"))).isBetween(1, 65535);
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,10)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id) VALUES (?,?,?)", tenant, target, routeId);
@@ -2241,9 +2408,8 @@ class QueueMultiprocessIntegrationTest
 													 {
 														 try
 														 {
-															 long sleep =
-																	 started + TimeUnit.MILLISECONDS.toNanos(i * 200L)
-																			 - System.nanoTime();
+															 long sleep = started + TimeUnit.MILLISECONDS.toNanos(
+									                                 i * 200L) - System.nanoTime();
 															 if(sleep > 0)
 															 {
 																 TimeUnit.NANOSECONDS.sleep(sleep);
@@ -2267,7 +2433,8 @@ class QueueMultiprocessIntegrationTest
 				assertThat(send(service(uri(otherPort, route, "/target/admissions/" + first.get(0)
 						+ "/release")).POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode()).isEqualTo(200);
 				UUID next = idsBySequence().get(10);
-				await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).contains(next));
+				await().atMost(10, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(statusIds("RESERVED")).contains(next));
 				assertThat(statusIds("RESERVED")).containsExactly(next);
 				long remaining = TimeUnit.SECONDS.toMillis(8) - elapsed(started);
 				if(remaining > 0)
@@ -2276,7 +2443,8 @@ class QueueMultiprocessIntegrationTest
 				}
 				long faultAt = elapsed(started);
 				proxy.block();
-				await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
+				await().atMost(15, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(state()).isEqualTo("REDIS_BLOCKED"));
 				assertThat(register(port1, route, incoming.get(0)).statusCode()).isEqualTo(503);
 				assertThat(register(otherPort, route, incoming.get(1)).statusCode()).isEqualTo(503);
 				assertThat(send(service(uri(port1, route, "/target/admissions/" + first.get(1)
@@ -2308,10 +2476,12 @@ class QueueMultiprocessIntegrationTest
 																			   "SELECT id,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? "
 																					   + "AND status IN ('WAITING','RESERVED') ORDER BY queue_sequence LIMIT 1", tenant, target, oldEpoch);
 																	   UUID fifoHead = eligibleHeads.isEmpty() ? null
-																											   : (UUID) eligibleHeads.get(0).get("id");
+																											   : (UUID) eligibleHeads.get(0)
+							                                                                                           .get("id");
 																	   String fifoHeadStatus =
 																			   eligibleHeads.isEmpty() ? null
-																									   : (String) eligibleHeads.get(0).get("status");
+																									   : (String) eligibleHeads.get(0)
+									                                                                           .get("status");
 																	   if(reserved.size() != 1
 																			   || !reserved.contains(fifoHead)
 																			   || !"RESERVED".equals(fifoHeadStatus))
@@ -2348,11 +2518,13 @@ class QueueMultiprocessIntegrationTest
 				await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
 																   {
 																	   List<String> waiting = jdbc.queryForList("SELECT id::text FROM queue_entry WHERE tenant_id=? AND target_id=? AND epoch=? AND status='WAITING' ORDER BY queue_sequence", String.class, tenant, target, newEpoch);
-																	   Set<String> projected = redis.opsForZSet().range(keys.waiting(), 0, -1);
+																	   Set<String> projected = redis.opsForZSet()
+							                                                   .range(keys.waiting(), 0, -1);
 																	   assertThat(projected).isNotNull();
 																	   assertThat(new ArrayList<>(projected)).containsExactlyElementsOf(waiting);
 																   });
-				Map<Integer, Long> statuses = results.stream().collect(java.util.stream.Collectors.groupingBy(Sample::status, TreeMap::new, java.util.stream.Collectors.counting()));
+				Map<Integer, Long> statuses = results.stream()
+						.collect(java.util.stream.Collectors.groupingBy(Sample::status, TreeMap::new, java.util.stream.Collectors.counting()));
 				Map<String, Object> report = Map.ofEntries(Map.entry("scenario", "two-process-arrivals-auto-promotion-redis-disconnect"), Map.entry("processes", 2), Map.entry("arrivals", 175), Map.entry("interval_ms", 200), Map.entry("elapsed_ms", elapsed(started)), Map.entry("responses", statuses), Map.entry("fault_at_ms", faultAt), Map.entry("restored_at_ms", restoreAt), Map.entry("recovered_at_ms", recoveredAt), Map.entry("maximum_occupied_sampled", maxOccupied.get()), Map.entry("capacity_samples", samples.get()), Map.entry("capacity", 10));
 				Path file = Path.of("build/reports/trafficgate-load/multiprocess-latest.json");
 				Files.createDirectories(file.getParent());
@@ -2375,7 +2547,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void twoProcessesShareConnectionsAndRecoverAfterOneGateStops() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,presence_disconnect_enabled,presence_grace_seconds) VALUES (?,?,1,true,8)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, routeId, "https://shop.example/landing");
@@ -2436,7 +2609,8 @@ class QueueMultiprocessIntegrationTest
 				assertThat(statusIds("ACTIVE")).contains(first);
 				assertThat(statusIds("WAITING")).contains(next);
 				b.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS);
-				await().atMost(8, TimeUnit.SECONDS).untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", Integer.class, tenant, target, first, secondConnection)).isZero());
+				await().atMost(8, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", Integer.class, tenant, target, first, secondConnection)).isZero());
 				await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
 																   {
 																	   assertThat(statusIds("EXPIRED")).contains(first);
@@ -2462,7 +2636,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void crashedGateKeepsLeaseUntilActualDeadlineAndSurvivorPreservesReconnectedAdmission() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity,presence_disconnect_enabled,presence_grace_seconds) VALUES (?,?,2,true,12)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, routeId, "https://shop.example/landing");
@@ -2493,23 +2668,27 @@ class QueueMultiprocessIntegrationTest
 			WebSocket abandonedSocket = null, reconnectedSocket = null;
 			try
 			{
-				firstSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(firstCredential.body()).path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
+				firstSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(firstCredential.body())
+						.path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
 				assertThat(firstProbe.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 				Visitor secondVisitor = visitor(firstPort, route);
 				UUID second = registerEventually(firstPort, route, secondVisitor);
-				await().atMost(8, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("RESERVED")).contains(second));
+				await().atMost(8, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(statusIds("RESERVED")).contains(second));
 				claimAndExchange(firstPort, route, secondVisitor, second);
 				var secondCredential = send(service(uri(firstPort, route, "/target/admissions/" + second
 						+ "/presence-credential")).POST(HttpRequest.BodyPublishers.noBody()).build());
 				assertThat(secondCredential.statusCode()).isEqualTo(200);
 				var abandonedProbe = new PresenceProbe();
 				abandonedSocket = presenceSocket(firstPort, route, abandonedProbe);
-				abandonedSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(secondCredential.body()).path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
+				abandonedSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(secondCredential.body())
+						.path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
 				assertThat(abandonedProbe.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 				Visitor waitingVisitor = visitor(secondPort, route), laterVisitor = visitor(secondPort, route);
 				UUID next = registerEventually(secondPort, route, waitingVisitor);
 				UUID later = registerEventually(secondPort, route, laterVisitor);
-				await().atMost(8, TimeUnit.SECONDS).untilAsserted(() -> assertThat(statusIds("WAITING")).containsExactly(next, later));
+				await().atMost(8, TimeUnit.SECONDS)
+						.untilAsserted(() -> assertThat(statusIds("WAITING")).containsExactly(next, later));
 				// DB 대기 등록만으로 Redis 반영 완료를 뜻하지 않으므로 장애 직전 동기화가 끝날 때까지 기다린다.
 				await().atMost(10, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(100)).untilAsserted(() ->
 																										{
@@ -2519,14 +2698,17 @@ class QueueMultiprocessIntegrationTest
 																											assertThat(guard.get("healthy")).isEqualTo(true);
 																											assertThat(((Number) guard.get("next_operation_sequence")).longValue()).isEqualTo(applied);
 																											QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, currentEpoch);
-																											assertThat(redis.opsForHash().get(keys.metadata(), "applied_sequence")).isEqualTo(Long.toString(applied));
+																											assertThat(redis.opsForHash()
+							                                                                                                   .get(keys.metadata(), "applied_sequence")).isEqualTo(Long.toString(applied));
 																										});
 				UUID oldFirstConnection = jdbc.queryForObject("SELECT connection_id FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?", UUID.class, tenant, target, first);
 				UUID abandonedConnection = jdbc.queryForObject("SELECT connection_id FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=?", UUID.class, tenant, target, second);
 				assertThat(processes.get(0).destroyForcibly().waitFor(5, TimeUnit.SECONDS)).isTrue();
 				var stoppedAt = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).toInstant();
-				var firstLeaseUntil = jdbc.queryForObject("SELECT lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", java.sql.Timestamp.class, tenant, target, first, oldFirstConnection).toInstant();
-				var leaseUntil = jdbc.queryForObject("SELECT lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", java.sql.Timestamp.class, tenant, target, second, abandonedConnection).toInstant();
+				var firstLeaseUntil = jdbc.queryForObject("SELECT lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", java.sql.Timestamp.class, tenant, target, first, oldFirstConnection)
+						.toInstant();
+				var leaseUntil = jdbc.queryForObject("SELECT lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id=?", java.sql.Timestamp.class, tenant, target, second, abandonedConnection)
+						.toInstant();
 				Instant cutoff = leaseUntil.plusSeconds(12);
 				assertThat(cutoff).isAfter(stoppedAt.plusSeconds(1));
 				var replacementCredential = send(service(uri(secondPort, route, "/target/admissions/" + first
@@ -2541,15 +2723,16 @@ class QueueMultiprocessIntegrationTest
 					QueueRedisKeys keys = QueueRedisKeys.of(tenant, target, currentEpoch);
 					System.out.println(
 							"TRAFFICGATE_FAILOVER_DIAGNOSTIC response=" + replacementCredential.statusCode() + " db="
-									+ diagnostic + " redis_initialized="
-									+ redis.opsForHash().get(keys.metadata(), "initialized") + " redis_epoch="
-									+ redis.opsForHash().get(keys.metadata(), "epoch") + " redis_applied="
-									+ redis.opsForHash().get(keys.metadata(), "applied_sequence"));
+									+ diagnostic + " redis_initialized=" + redis.opsForHash()
+									.get(keys.metadata(), "initialized") + " redis_epoch=" + redis.opsForHash()
+									.get(keys.metadata(), "epoch") + " redis_applied=" + redis.opsForHash()
+									.get(keys.metadata(), "applied_sequence"));
 				}
 				assertThat(replacementCredential.statusCode()).isEqualTo(200);
 				var resumedProbe = new PresenceProbe();
 				reconnectedSocket = presenceSocket(secondPort, route, resumedProbe);
-				reconnectedSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(replacementCredential.body()).path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
+				reconnectedSocket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", json.readTree(replacementCredential.body())
+						.path("data").path("credential").asText())), true).get(5, TimeUnit.SECONDS);
 				assertThat(resumedProbe.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 				int samples = 0;
 				long observationStarted = System.nanoTime();
@@ -2576,20 +2759,20 @@ class QueueMultiprocessIntegrationTest
 																											assertThat(statusIds("WAITING")).containsExactly(later);
 																										});
 				Instant firstCutoff = firstLeaseUntil.plusSeconds(12);
-				await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200)).until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT clock_timestamp() >= CAST(? AS timestamptz)", Boolean.class, java.sql.Timestamp.from(firstCutoff))));
+				await().atMost(15, TimeUnit.SECONDS).pollInterval(Duration.ofMillis(200))
+						.until(() -> Boolean.TRUE.equals(jdbc.queryForObject("SELECT clock_timestamp() >= CAST(? AS timestamptz)", Boolean.class, java.sql.Timestamp.from(firstCutoff))));
 				assertThat(statusIds("ACTIVE")).contains(first);
 				assertThat(statusIds("RESERVED")).containsExactly(next);
 				assertThat(statusIds("WAITING")).containsExactly(later);
 				assertThat(jdbc.queryForObject("SELECT count(*) FROM presence_connection WHERE tenant_id=? AND target_id=? AND entry_id=? AND connection_id<>? AND lease_until>clock_timestamp()", Integer.class, tenant, target, first, oldFirstConnection)).isEqualTo(1);
 				assertThat(occupied()).isEqualTo(2);
 				var observedAt = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).toInstant();
-				System.out.println("TRAFFICGATE_CRASH_LEASE_RESULT lease_remaining_ms="
-										   + Duration.between(stoppedAt, leaseUntil).toMillis()
-										   + " first_lease_remaining_ms="
-										   + Duration.between(stoppedAt, firstLeaseUntil).toMillis()
-										   + " grace_ms=12000 after_cutoff_ms="
-										   + Duration.between(cutoff, observedAt).toMillis() + " pre_cutoff_samples="
-										   + samples);
+				System.out.println(
+						"TRAFFICGATE_CRASH_LEASE_RESULT lease_remaining_ms=" + Duration.between(stoppedAt, leaseUntil)
+								.toMillis() + " first_lease_remaining_ms="
+								+ Duration.between(stoppedAt, firstLeaseUntil).toMillis()
+								+ " grace_ms=12000 after_cutoff_ms=" + Duration.between(cutoff, observedAt).toMillis()
+								+ " pre_cutoff_samples=" + samples);
 			}
 			finally
 			{
@@ -2614,7 +2797,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void followerLossRemainsBlockedAcrossTwoGatesAndRestart() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		localWorker.runTenantOnce(tenant);
 		long before = epoch();
@@ -2658,7 +2842,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void clockResumeCommitsPendingOperationAcrossGateRestart() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		localWorker.runTenantOnce(tenant);
 		long before = epoch();
@@ -2703,7 +2888,8 @@ class QueueMultiprocessIntegrationTest
 			awaitGatePort(processes.get(2), "clock-pending-restart");
 			assertThat(state()).isEqualTo("RUNNING");
 			assertThat(epoch()).isEqualTo(before);
-			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, before).waiting(), 0, -1)).containsExactly(first.toString());
+			assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenant, target, before)
+					                                    .waiting(), 0, -1)).containsExactly(first.toString());
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM clock_recovery_event WHERE tenant_id=? AND target_id=?", Integer.class, tenant, target)).isEqualTo(1);
 		}
 	}
@@ -2716,7 +2902,8 @@ class QueueMultiprocessIntegrationTest
 	@Test
 	void twoGateProcessesBlockAndResumeTheSameClockIncidentWithoutLosingTheQueue() throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		UUID routeId = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id,target_id,route_id,landing_url) VALUES (?,?,?,?)", tenant, target, routeId, "https://shop.example/landing");
@@ -2839,7 +3026,9 @@ class QueueMultiprocessIntegrationTest
 		TenantContext.set(tenant);
 		try
 		{
-			org.assertj.core.api.Assertions.assertThatThrownBy(() -> resumeClockWithDiagnostics(incident)).isInstanceOf(AssertionError.class).hasMessageContaining("TIME_BLOCKED").hasMessageContaining("db_now").hasMessageContaining("host_now");
+			org.assertj.core.api.Assertions.assertThatThrownBy(() -> resumeClockWithDiagnostics(incident))
+					.isInstanceOf(AssertionError.class).hasMessageContaining("TIME_BLOCKED")
+					.hasMessageContaining("db_now").hasMessageContaining("host_now");
 		}
 		finally
 		{
@@ -2944,14 +3133,16 @@ class QueueMultiprocessIntegrationTest
 				QueueRedisKeys keys = QueueRedisKeys.of(tenant, name, 1);
 				redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence",
 																  name.equals(target) ? "2" : fillTargets ? "3"
-																										  : "0", "recovery_id", UUID.randomUUID().toString()));
+																										  : "0", "recovery_id", UUID.randomUUID()
+						                                                  .toString()));
 				if(fillTargets && !name.equals(target))
 				{
 					redis.opsForZSet().add(keys.waiting(), waitingIds.get(name).toString(), 2);
 				}
 			}
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?", tenant);
-			String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+			String db = System.getenv()
+					.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 			String route = signer.issue(tenant, target, routeId, Instant.now().plusSeconds(900));
 			try(RedisProxy proxy = new RedisProxy())
 			{
@@ -2974,8 +3165,10 @@ class QueueMultiprocessIntegrationTest
 					probes.add(probe);
 					WebSocket socket = presenceSocket(i % 2 == 0 ? first : other, route, probe);
 					sockets.add(socket);
-					String credential = credentials.issue(gateRoute, entries.get(i), 1, "https://shop.example", Instant.now().plusSeconds(900)).credential();
-					socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", credential)), true).get(8, TimeUnit.SECONDS);
+					String credential = credentials.issue(gateRoute, entries.get(i), 1, "https://shop.example", Instant.now()
+							.plusSeconds(900)).credential();
+					socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", credential)), true)
+							.get(8, TimeUnit.SECONDS);
 					assertThat(probe.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 					report.put("connections_ready", sockets.size());
 				}
@@ -3000,8 +3193,8 @@ class QueueMultiprocessIntegrationTest
 					long nowElapsed = elapsed(started), queryMs = elapsed(queryStarted);
 					if(previousDb != null)
 					{
-						long elapsedGap = nowElapsed
-								- previousElapsed, dbGap = Duration.between(previousDb, dbNow).toMillis(), hostGap = Duration.between(previousHost, hostNow).toMillis();
+						long elapsedGap = nowElapsed - previousElapsed, dbGap = Duration.between(previousDb, dbNow)
+								.toMillis(), hostGap = Duration.between(previousHost, hostNow).toMillis();
 						if(PresenceLoadClock.hasDiscontinuity(elapsedGap, dbGap, hostGap))
 						{
 							clockEvents.add(Map.of("elapsed_gap_ms", elapsedGap, "db_gap_ms", dbGap, "host_gap_ms", hostGap, "query_ms", queryMs));
@@ -3015,7 +3208,8 @@ class QueueMultiprocessIntegrationTest
 					previousDb = dbNow;
 					previousHost = hostNow;
 					previousElapsed = nowElapsed;
-					var leases = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()), tenant, target);
+					var leases = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2)
+							.toInstant()), tenant, target);
 					minLive = Math.min(minLive, leases.size());
 					for(var lease : leases)
 					{
@@ -3030,7 +3224,8 @@ class QueueMultiprocessIntegrationTest
 					maxGap = Math.max(maxGap, ((Number) sample.get("gap")).longValue());
 					Map<String, Object> hot = jdbc.queryForMap("SELECT state, epoch, COALESCE(health_valid_until > clock_timestamp(), false) AS healthy, COALESCE(EXTRACT(EPOCH FROM (clock_timestamp()-clock_checked_at))*1000,0)::bigint AS clock_gap_ms, (SELECT count(*) FROM queue_entry e WHERE e.tenant_id=g.tenant_id AND e.target_id=g.target_id AND e.status='ACTIVE') AS active FROM target_guard g WHERE tenant_id=? AND target_id=?", tenant, target);
 					int lockWaiters = jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE application_name IN ('trafficgate-multi-load-gate-1','trafficgate-multi-load-gate-2') AND wait_event_type='Lock'", Integer.class);
-					timeline.add(Map.of("elapsed_ms", nowElapsed, "hot_state", hot.get("state"), "hot_epoch", hot.get("epoch"), "hot_healthy", hot.get("healthy"), "hot_clock_gap_ms", hot.get("clock_gap_ms"), "active", hot.get("active"), "live_leases", leases.size(), "lock_waiters", lockWaiters, "closed", probes.stream().filter(p -> p.closed.isDone()).count()));
+					timeline.add(Map.of("elapsed_ms", nowElapsed, "hot_state", hot.get("state"), "hot_epoch", hot.get("epoch"), "hot_healthy", hot.get("healthy"), "hot_clock_gap_ms", hot.get("clock_gap_ms"), "active", hot.get("active"), "live_leases", leases.size(), "lock_waiters", lockWaiters, "closed", probes.stream()
+							.filter(p -> p.closed.isDone()).count()));
 					report.put("samples", ++samples);
 					report.put("min_live_leases", minLive);
 					report.put("renewed_connections", renewed.size());
@@ -3084,10 +3279,10 @@ class QueueMultiprocessIntegrationTest
 		finally
 		{
 			report.put("connections_opened", sockets.size());
-			report.put("close_codes", probes.stream().filter(p -> p.closeCode
-					!= null).collect(java.util.stream.Collectors.groupingBy(p -> p.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
-			report.put("socket_errors", probes.stream().filter(p -> p.errorType
-					!= null).collect(java.util.stream.Collectors.groupingBy(p -> p.errorType, TreeMap::new, java.util.stream.Collectors.counting())));
+			report.put("close_codes", probes.stream().filter(p -> p.closeCode != null)
+					.collect(java.util.stream.Collectors.groupingBy(p -> p.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
+			report.put("socket_errors", probes.stream().filter(p -> p.errorType != null)
+					.collect(java.util.stream.Collectors.groupingBy(p -> p.errorType, TreeMap::new, java.util.stream.Collectors.counting())));
 			sockets.forEach(WebSocket::abort);
 			Path output = Path.of("build/reports/trafficgate-multiprocess-presence-load/latest.json");
 			Files.createDirectories(output.getParent());
@@ -3183,18 +3378,23 @@ class QueueMultiprocessIntegrationTest
 				statement.setString(3, item.target());
 			});
 			QueueRedisKeys rootKeys = QueueRedisKeys.of(tenant, target, 1);
-			redis.opsForHash().putAll(rootKeys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "2", "recovery_id", UUID.randomUUID().toString()));
+			redis.opsForHash()
+					.putAll(rootKeys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "2", "recovery_id", UUID.randomUUID()
+							.toString()));
 			for(LoadTarget item : fixtures)
 			{
 				QueueRedisKeys keys = QueueRedisKeys.of(item.owner(), item.target(), 1);
-				redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "3", "recovery_id", UUID.randomUUID().toString()));
+				redis.opsForHash()
+						.putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "1", "applied_sequence", "3", "recovery_id", UUID.randomUUID()
+								.toString()));
 				redis.opsForZSet().add(keys.waiting(), item.waiting().toString(), 2);
 			}
 			for(String owner : owners)
 			{
 				jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=?", owner);
 			}
-			String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+			String db = System.getenv()
+					.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 			String route = signer.issue(tenant, target, routeId, Instant.now().plusSeconds(900));
 			try(RedisProxy proxy = new RedisProxy())
 			{
@@ -3219,8 +3419,10 @@ class QueueMultiprocessIntegrationTest
 					probes.add(probe);
 					WebSocket socket = presenceSocket(i % 2 == 0 ? first : other, route, probe);
 					sockets.add(socket);
-					String credential = credentials.issue(gateRoute, entries.get(i), 1, "https://shop.example", Instant.now().plusSeconds(900)).credential();
-					socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", credential)), true).get(8, TimeUnit.SECONDS);
+					String credential = credentials.issue(gateRoute, entries.get(i), 1, "https://shop.example", Instant.now()
+							.plusSeconds(900)).credential();
+					socket.sendText(json.writeValueAsString(Map.of("type", "AUTH", "credential", credential)), true)
+							.get(8, TimeUnit.SECONDS);
 					assertThat(probe.ready.get(8, TimeUnit.SECONDS)).contains("READY");
 					report.put("connections_ready", sockets.size());
 				}
@@ -3267,8 +3469,9 @@ class QueueMultiprocessIntegrationTest
 						long currentElapsed = elapsed(started), queryMs = elapsed(sampleStarted);
 						if(previousDb != null)
 						{
-							long elapsedGap = currentElapsed
-									- previousElapsed, dbGap = Duration.between(previousDb, dbTime).toMillis(), hostGap = Duration.between(previousHost, hostTime).toMillis();
+							long elapsedGap =
+									currentElapsed - previousElapsed, dbGap = Duration.between(previousDb, dbTime)
+									.toMillis(), hostGap = Duration.between(previousHost, hostTime).toMillis();
 							if(PresenceLoadClock.hasDiscontinuity(elapsedGap, dbGap, hostGap))
 							{
 								clockEvents.add(Map.of("elapsed_gap_ms", elapsedGap, "db_gap_ms", dbGap, "host_gap_ms", hostGap, "query_ms", queryMs));
@@ -3298,7 +3501,8 @@ class QueueMultiprocessIntegrationTest
 						maxUnhealthy = Math.max(maxUnhealthy, unhealthy);
 						maxOtherUnhealthy = Math.max(maxOtherUnhealthy, otherUnhealthy);
 						maxChanged = Math.max(maxChanged, changed);
-						var leases = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()), tenant, target);
+						var leases = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2)
+								.toInstant()), tenant, target);
 						minLive = Math.min(minLive, leases.size());
 						for(var lease : leases)
 						{
@@ -3344,13 +3548,15 @@ class QueueMultiprocessIntegrationTest
 				}
 				for(LoadTarget item : fixtures)
 				{
-					var actual = redis.opsForZSet().range(QueueRedisKeys.of(item.owner(), item.target(), 1).waiting(), 0, -1);
+					var actual = redis.opsForZSet().range(QueueRedisKeys.of(item.owner(), item.target(), 1)
+							                                      .waiting(), 0, -1);
 					if(!Set.of(item.waiting().toString()).equals(actual))
 					{
 						redisMismatch++;
 					}
 				}
-				boolean lockedRecovered = Boolean.TRUE.equals(jdbc.queryForObject("SELECT state='RUNNING' AND health_valid_until>clock_timestamp() AND clock_checked_at>? FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, java.sql.Timestamp.from(observedFrom.toInstant().plusSeconds(8)), locked.owner(), locked.target()));
+				boolean lockedRecovered = Boolean.TRUE.equals(jdbc.queryForObject("SELECT state='RUNNING' AND health_valid_until>clock_timestamp() AND clock_checked_at>? FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, java.sql.Timestamp.from(observedFrom.toInstant()
+						                                                                                                                                                                                                                                                       .plusSeconds(8)), locked.owner(), locked.target()));
 				report.put("final_active", active);
 				report.put("final_waiting", waiting);
 				report.put("redis_mismatches", redisMismatch);
@@ -3382,10 +3588,10 @@ class QueueMultiprocessIntegrationTest
 		finally
 		{
 			report.put("connections_opened", sockets.size());
-			report.put("gate_process_states", processes.stream().map(process -> process.isAlive() ? "running" : "exit_"
-					+ process.exitValue()).toList());
-			report.put("close_codes", probes.stream().filter(probe -> probe.closeCode
-					!= null).collect(java.util.stream.Collectors.groupingBy(probe -> probe.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
+			report.put("gate_process_states", processes.stream()
+					.map(process -> process.isAlive() ? "running" : "exit_" + process.exitValue()).toList());
+			report.put("close_codes", probes.stream().filter(probe -> probe.closeCode != null)
+					.collect(java.util.stream.Collectors.groupingBy(probe -> probe.closeCode.toString(), TreeMap::new, java.util.stream.Collectors.counting())));
 			sockets.forEach(WebSocket::abort);
 			Path output = Path.of("build/reports/trafficgate-multitenant-load/latest.json");
 			Files.createDirectories(output.getParent());
@@ -3416,7 +3622,8 @@ class QueueMultiprocessIntegrationTest
 							  statement.setString(2, locked.target());
 							  statement.setArray(3, connection.createArrayOf("text", owners.toArray()));
 							  return statement;
-						  }, (rs, row) -> new TenantSample(rs.getString("tenant_id"), rs.getTimestamp("db_now").toInstant(), rs.getInt("unhealthy"), rs.getInt("changed"), rs.getLong("gap")));
+						  }, (rs, row) -> new TenantSample(rs.getString("tenant_id"), rs.getTimestamp("db_now")
+				.toInstant(), rs.getInt("unhealthy"), rs.getInt("changed"), rs.getLong("gap")));
 	}
 
 	/**
@@ -3474,7 +3681,8 @@ class QueueMultiprocessIntegrationTest
 																							{
 																								return false;
 																							}
-																							var match = java.util.regex.Pattern.compile("Tomcat started on port ([0-9]+) \\(http\\)").matcher(Files.readString(log));
+																							var match = java.util.regex.Pattern.compile("Tomcat started on port ([0-9]+) \\(http\\)")
+					                                                                                .matcher(Files.readString(log));
 																							if(!match.find())
 																							{
 																								return false;
@@ -3538,7 +3746,8 @@ class QueueMultiprocessIntegrationTest
 																				}
 																				try
 																				{
-																					Instant instant = java.time.OffsetDateTime.parse(line.substring(0, end)).toInstant();
+																					Instant instant = java.time.OffsetDateTime.parse(line.substring(0, end))
+								                                                            .toInstant();
 																					return !instant.isBefore(from)
 																							&& !instant.isAfter(until);
 																				}
@@ -3579,7 +3788,8 @@ class QueueMultiprocessIntegrationTest
 																										  }
 																										  try
 																										  {
-																											  Instant time = java.time.OffsetDateTime.parse(line.substring(0, end)).toInstant();
+																											  Instant time = java.time.OffsetDateTime.parse(line.substring(0, end))
+								                                                                                      .toInstant();
 																											  if(time.isBefore(from)
 																													  || time.isAfter(until))
 																											  {
@@ -3651,8 +3861,8 @@ class QueueMultiprocessIntegrationTest
 	 * @return 시작된 Gate 프로세스
 	 * @throws Exception 프로세스를 시작하지 못했을 때
 	 */
-	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads, boolean healthMonitor)
-			throws Exception
+	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads,
+							  boolean healthMonitor) throws Exception
 	{
 		return startGate(port, redisPort, db, name, delayMs, schedulerThreads, healthMonitor, tenant);
 	}
@@ -3671,8 +3881,8 @@ class QueueMultiprocessIntegrationTest
 	 * @return 시작된 Gate 프로세스
 	 * @throws Exception 프로세스를 시작하지 못했을 때
 	 */
-	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads, boolean healthMonitor, String configuredTenants)
-			throws Exception
+	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads,
+							  boolean healthMonitor, String configuredTenants) throws Exception
 	{
 		return startGate(port, redisPort, db, name, delayMs, schedulerThreads, healthMonitor, configuredTenants, null, null);
 	}
@@ -3693,8 +3903,9 @@ class QueueMultiprocessIntegrationTest
 	 * @return 시작된 Gate 프로세스
 	 * @throws Exception 프로세스를 시작하지 못했을 때
 	 */
-	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads, boolean healthMonitor, String configuredTenants, String adminOrigin, String adminTokenHash)
-			throws Exception
+	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads,
+							  boolean healthMonitor, String configuredTenants, String adminOrigin,
+							  String adminTokenHash) throws Exception
 	{
 		return startGate(port, redisPort, db, name, delayMs, schedulerThreads, healthMonitor, configuredTenants, adminOrigin, adminTokenHash, List.of());
 	}
@@ -3716,8 +3927,9 @@ class QueueMultiprocessIntegrationTest
 	 * @return 시작된 Gate 프로세스
 	 * @throws Exception 프로세스를 시작하지 못했을 때
 	 */
-	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads, boolean healthMonitor, String configuredTenants, String adminOrigin, String adminTokenHash, List<String> options)
-			throws Exception
+	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads,
+							  boolean healthMonitor, String configuredTenants, String adminOrigin,
+							  String adminTokenHash, List<String> options) throws Exception
 	{
 		return startGate(port, redisPort, db, name, delayMs, schedulerThreads, healthMonitor, configuredTenants, adminOrigin, adminTokenHash, options, null);
 	}
@@ -3740,15 +3952,17 @@ class QueueMultiprocessIntegrationTest
 	 * @return 시작된 Gate 프로세스
 	 * @throws Exception 프로세스를 시작하지 못했을 때
 	 */
-	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads, boolean healthMonitor, String configuredTenants, String adminOrigin, String adminTokenHash, List<String> options, Path legacyJar)
-			throws Exception
+	private Process startGate(int port, int redisPort, String db, String name, int delayMs, int schedulerThreads,
+							  boolean healthMonitor, String configuredTenants, String adminOrigin,
+							  String adminTokenHash, List<String> options, Path legacyJar) throws Exception
 	{
 		Path jar = legacyJar == null ? Path.of("build/libs/trafficgate-0.0.1-SNAPSHOT.jar").toAbsolutePath()
 									 : legacyJar.toAbsolutePath();
 		assertThat(jar).exists();
 		Path logs = Path.of("build/reports/trafficgate-load");
 		Files.createDirectories(logs);
-		List<String> args = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-jar", jar.toString(),
+		List<String> args = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java")
+				                                            .toString(), "-jar", jar.toString(),
 													"--server.port=" + port, "--server.address=127.0.0.1",
 													"--spring.datasource.url="
 															+ db, "--spring.data.redis.host=127.0.0.1",
@@ -3809,8 +4023,10 @@ class QueueMultiprocessIntegrationTest
 	{
 		var r = send(uri(port, route, "/visitor").GET().build());
 		assertThat(r.statusCode()).isEqualTo(200);
-		String cookie = r.headers().allValues("Set-Cookie").stream().filter(v -> v.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow().split(";", 2)[0];
-		String csrf = r.headers().allValues("Set-Cookie").stream().filter(v -> v.startsWith("__Host-trafficgate-csrf=")).findFirst().orElseThrow().split(";", 2)[0];
+		String cookie = r.headers().allValues("Set-Cookie").stream()
+				.filter(v -> v.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow().split(";", 2)[0];
+		String csrf = r.headers().allValues("Set-Cookie").stream().filter(v -> v.startsWith("__Host-trafficgate-csrf="))
+				.findFirst().orElseThrow().split(";", 2)[0];
 		return new Visitor(cookie, csrf, json.readTree(r.body()).path("data").path("csrfToken").asText());
 	}
 
@@ -3856,7 +4072,8 @@ class QueueMultiprocessIntegrationTest
 	{
 		return send(uri(port, route, "/entries").header("Origin", "https://gate.test").header("Cookie",
 																							  v.cookie() + "; "
-																									  + v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
+																									  + v.csrfCookie())
+				            .header("X-XSRF-TOKEN", v.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -3874,13 +4091,10 @@ class QueueMultiprocessIntegrationTest
 		HttpResponse<String> claimed = null;
 		for(int i = 0; i < 20; i++)
 		{
-			claimed = send(uri(port, route,
-							   "/admissions/" + id + "/claim").header("Origin", "https://gate.test").header("Cookie",
-																											v.cookie()
-																													+ "; "
-																													+ v.csrfCookie()).header("X-XSRF-TOKEN", v.csrf()).header("Idempotency-Key",
-																																											  "claim-"
-																																													  + id).POST(HttpRequest.BodyPublishers.noBody()).build());
+			claimed = send(uri(port, route, "/admissions/" + id + "/claim").header("Origin", "https://gate.test")
+					               .header("Cookie", v.cookie() + "; " + v.csrfCookie())
+					               .header("X-XSRF-TOKEN", v.csrf()).header("Idempotency-Key", "claim-" + id)
+					               .POST(HttpRequest.BodyPublishers.noBody()).build());
 			if(claimed.statusCode() == 200)
 			{
 				break;
@@ -3889,9 +4103,10 @@ class QueueMultiprocessIntegrationTest
 		}
 		assertThat(claimed.statusCode()).isEqualTo(200);
 		String code = json.readTree(claimed.body()).path("data").path("code").asText();
-		var response = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json").header("Idempotency-Key",
-																																  "exchange-"
-																																		  + id).POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code)))).build());
+		var response = send(service(uri(port, route, "/target/codes/exchange")).header("Content-Type", "application/json")
+				                    .header("Idempotency-Key", "exchange-" + id)
+				                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", code))))
+				                    .build());
 		assertThat(response.statusCode()).isEqualTo(200);
 		return code;
 	}
@@ -3906,8 +4121,8 @@ class QueueMultiprocessIntegrationTest
 	 */
 	private HttpRequest.Builder uri(int port, String route, String suffix)
 	{
-		return HttpRequest.newBuilder(URI.create(
-				"http://127.0.0.1:" + port + "/api/v1/gates/" + route + suffix)).timeout(Duration.ofSeconds(4));
+		return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/gates/" + route + suffix))
+				.timeout(Duration.ofSeconds(4));
 	}
 
 	/**
@@ -3931,8 +4146,8 @@ class QueueMultiprocessIntegrationTest
 	 */
 	private HttpRequest.Builder service(HttpRequest.Builder b, String keyId, String secret)
 	{
-		return b.header("Authorization", "Bearer "
-				+ secret).header("X-TrafficGate-Service", "load-service").header("X-TrafficGate-Key-Id", keyId);
+		return b.header("Authorization", "Bearer " + secret).header("X-TrafficGate-Service", "load-service")
+				.header("X-TrafficGate-Key-Id", keyId);
 	}
 
 	/**
@@ -4031,7 +4246,8 @@ class QueueMultiprocessIntegrationTest
 	 */
 	private static String digest(String s) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                .digest(s.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	/**
@@ -4418,7 +4634,8 @@ class QueueMultiprocessIntegrationTest
 										   incoming.close();
 										   continue;
 									   }
-									   Socket outgoing = new Socket("127.0.0.1", Integer.parseInt(System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379")));
+									   Socket outgoing = new Socket("127.0.0.1", Integer.parseInt(System.getenv()
+								                                                                          .getOrDefault("TRAFFICGATE_REDIS_PORT", "6379")));
 									   sockets.add(incoming);
 									   sockets.add(outgoing);
 									   if(blocked.get())

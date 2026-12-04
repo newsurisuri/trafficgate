@@ -78,8 +78,8 @@ public class ClockSafetyRepository implements ClockSafetyPort
 	 */
 	private static void validate(String tenant)
 	{
-		if(!TransactionSynchronizationManager.isActualTransactionActive()
-				|| !TenantContext.requireTenantId().equals(tenant))
+		if(!TransactionSynchronizationManager.isActualTransactionActive() || !TenantContext.requireTenantId()
+				.equals(tenant))
 		{
 			throw new IllegalStateException("clock transaction unavailable");
 		}
@@ -92,7 +92,9 @@ public class ClockSafetyRepository implements ClockSafetyPort
 	public Optional<ClockIncident> lock(String tenant, String target)
 	{
 		validate(tenant);
-		return Optional.ofNullable(mapper.lock(tenant, target)).map(row -> new ClockIncident(UUID.fromString(row.id()), ETargetGuardState.valueOf(row.previousState()), row.epoch(), row.checkedAt().toInstant(), row.blockedAt().toInstant()));
+		return Optional.ofNullable(mapper.lock(tenant, target))
+				.map(row -> new ClockIncident(UUID.fromString(row.id()), ETargetGuardState.valueOf(row.previousState()), row.epoch(), row.checkedAt()
+						.toInstant(), row.blockedAt().toInstant()));
 	}
 
 	/**
@@ -162,8 +164,10 @@ public class ClockSafetyRepository implements ClockSafetyPort
 	public void resume(String tenant, String target, ClockIncident incident, Instant resumed, long millis)
 	{
 		validate(tenant);
-		if(mapper.audit(UUID.randomUUID().toString(), tenant, target, incident.id().toString(), Timestamp.from(incident.checkedAt()), Timestamp.from(incident.blockedAt()), Timestamp.from(resumed), incident.previousState().name(), millis)
-				!= 1 || mapper.resume(tenant, target, incident.id().toString(), Timestamp.from(resumed)) != 1)
+		if(mapper.audit(UUID.randomUUID().toString(), tenant, target, incident.id()
+				.toString(), Timestamp.from(incident.checkedAt()), Timestamp.from(incident.blockedAt()), Timestamp.from(resumed), incident.previousState()
+				                .name(), millis) != 1 || mapper.resume(tenant, target, incident.id()
+				.toString(), Timestamp.from(resumed)) != 1)
 		{
 			throw new IllegalStateException("clock recovery unavailable");
 		}

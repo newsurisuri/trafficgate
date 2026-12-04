@@ -78,7 +78,8 @@ class QueueWorkerTransientFailureTest
 																	  {
 																		  assertThat(TenantContext.requireTenantId()).isEqualTo("worker-tenant");
 																		  return List.of();
-																	  }).thenThrow(new IllegalStateException("synthetic"));
+																	  })
+				.thenThrow(new IllegalStateException("synthetic"));
 		TenantContext.set("caller-tenant");
 		try
 		{

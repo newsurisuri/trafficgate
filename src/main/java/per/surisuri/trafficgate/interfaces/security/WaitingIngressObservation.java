@@ -87,7 +87,9 @@ public class WaitingIngressObservation
 	 * @param adminEnabled 로컬 관리자 활성 여부
 	 * @param tenant       로컬 관리자의 테넌트 식별자
 	 */
-	public WaitingIngressObservation(WaitingIngressGuard guard, @Value("${trafficgate.admin.enabled:false}") boolean adminEnabled, @Value("${trafficgate.admin.tenant:}") String tenant)
+	public WaitingIngressObservation(WaitingIngressGuard guard,
+									 @Value("${trafficgate.admin.enabled:false}") boolean adminEnabled,
+									 @Value("${trafficgate.admin.tenant:}") String tenant)
 	{
 		this.guard = guard;
 		this.adminEnabled = adminEnabled;

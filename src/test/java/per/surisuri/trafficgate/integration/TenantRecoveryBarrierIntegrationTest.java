@@ -111,7 +111,8 @@ class TenantRecoveryBarrierIntegrationTest
 	 */
 	private String activate()
 	{
-		return jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, CAST(? AS uuid))", String.class, tenant, UUID.randomUUID().toString());
+		return jdbc.queryForObject("SELECT activate_tenant_recovery_policy(?, CAST(? AS uuid))", String.class, tenant, UUID.randomUUID()
+				.toString());
 	}
 
 	/**

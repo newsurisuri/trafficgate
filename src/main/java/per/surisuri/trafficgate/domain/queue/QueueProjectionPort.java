@@ -79,7 +79,8 @@ public interface QueueProjectionPort
 	 * @param page            순번 다음 최대 512개 항목을 반환하는 조회 함수
 	 * @return 전체 비교와 변경 감시가 모두 성공하면 true
 	 */
-	boolean matchesPaged(String tenantId, String targetId, long epoch, long appliedSequence, java.util.function.LongFunction<List<QueueItem>> page);
+	boolean matchesPaged(String tenantId, String targetId, long epoch, long appliedSequence,
+						 java.util.function.LongFunction<List<QueueItem>> page);
 
 	/**
 	 * 순서가 정해진 동기화 작업을 멱등하게 반영한다.

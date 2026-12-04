@@ -67,7 +67,8 @@ public record QueueRedisKeys(String metadata,
 		try
 		{
 			String input = tenantId.length() + ":" + tenantId + targetId;
-			String slot = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
+			String slot = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                       .digest(input.getBytes(StandardCharsets.UTF_8)));
 			String prefix = "trafficgate:{" + slot + "}:epoch:" + epoch + ":";
 			return new QueueRedisKeys(prefix + "metadata", prefix + "waiting");
 		}

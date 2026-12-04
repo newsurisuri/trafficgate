@@ -176,7 +176,15 @@ public class QueueHealthMonitor
 	 * @throws IllegalArgumentException 설정이 허용 범위를 벗어난 경우
 	 */
 	@Autowired
-	public QueueHealthMonitor(QueueRecoveryService recovery, @Value("${trafficgate.worker.tenants:}") String tenantSetting, @Value("${trafficgate.health-monitor.enabled:true}") boolean enabled, @Value("${trafficgate.health-monitor.parallelism:4}") int parallelism, @Value("${trafficgate.health-monitor.max-pending:128}") int maxPending, @Value("${trafficgate.health-monitor.batch-size:64}") int batchSize, @Value("${trafficgate.health-monitor.lead-ms:2000}") int leadMillis, @Value("${trafficgate.health-monitor.delay-ms:200}") long delayMillis, @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveOnRedisUnavailable)
+	public QueueHealthMonitor(QueueRecoveryService recovery,
+							  @Value("${trafficgate.worker.tenants:}") String tenantSetting,
+							  @Value("${trafficgate.health-monitor.enabled:true}") boolean enabled,
+							  @Value("${trafficgate.health-monitor.parallelism:4}") int parallelism,
+							  @Value("${trafficgate.health-monitor.max-pending:128}") int maxPending,
+							  @Value("${trafficgate.health-monitor.batch-size:64}") int batchSize,
+							  @Value("${trafficgate.health-monitor.lead-ms:2000}") int leadMillis,
+							  @Value("${trafficgate.health-monitor.delay-ms:200}") long delayMillis,
+							  @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveOnRedisUnavailable)
 	{
 		if(parallelism < 1 || parallelism > 8 || maxPending < parallelism || maxPending > 1024 || batchSize < 1
 				|| batchSize > 256 || leadMillis < 0 || leadMillis > 10000 || delayMillis < 50 || delayMillis > 5000)
@@ -188,7 +196,8 @@ public class QueueHealthMonitor
 		this.batchSize = batchSize;
 		this.leadMillis = leadMillis;
 		this.delayMillis = delayMillis;
-		this.tenants = Arrays.stream(tenantSetting.split(",")).map(String::trim).filter(value -> !value.isEmpty()).distinct().toList();
+		this.tenants = Arrays.stream(tenantSetting.split(",")).map(String::trim).filter(value -> !value.isEmpty())
+				.distinct().toList();
 		if(tenants.stream().anyMatch(value -> value.length() > 128))
 		{
 			throw new IllegalArgumentException("invalid tenant");
@@ -221,7 +230,8 @@ public class QueueHealthMonitor
 	 * @param leadMillis    건강 기한 전에 후보로 조회할 시간(밀리초)
 	 * @param delayMillis   주기 실행 사이의 지연 시간(밀리초)
 	 */
-	public QueueHealthMonitor(QueueRecoveryService recovery, String tenantSetting, boolean enabled, int parallelism, int maxPending, int batchSize, int leadMillis, long delayMillis)
+	public QueueHealthMonitor(QueueRecoveryService recovery, String tenantSetting, boolean enabled, int parallelism,
+							  int maxPending, int batchSize, int leadMillis, long delayMillis)
 	{
 		this(recovery, tenantSetting, enabled, parallelism, maxPending, batchSize, leadMillis, delayMillis, false);
 	}
@@ -412,7 +422,8 @@ public class QueueHealthMonitor
 		long now = System.nanoTime(), previous = lastWarning.get();
 		if(now - previous >= TimeUnit.SECONDS.toNanos(5) && lastWarning.compareAndSet(previous, now))
 		{
-			LOG.warn("Health monitor check failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+			LOG.warn("Health monitor check failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName());
 		}
 	}
 

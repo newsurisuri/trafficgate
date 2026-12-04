@@ -134,7 +134,8 @@ public class TargetServiceAuthenticationFilter extends OncePerRequestFilter
 		}
 		catch(RuntimeException exception)
 		{
-			LOG.warn("Target authentication unavailable: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+			LOG.warn("Target authentication unavailable: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName());
 			failures.write(response, 503, "서비스를 사용할 수 없습니다.");
 			return;
 		}

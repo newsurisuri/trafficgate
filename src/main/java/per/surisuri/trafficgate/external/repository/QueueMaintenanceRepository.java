@@ -176,7 +176,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public List<String> workerCandidates(String tenant, String afterTarget, int limit, int leadMillis, boolean autoPromote)
+	public List<String> workerCandidates(String tenant, String afterTarget, int limit, int leadMillis,
+										 boolean autoPromote)
 	{
 		validate(tenant);
 		return mapper.workerCandidates(tenant, afterTarget, limit, leadMillis, autoPromote);
@@ -189,7 +190,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	public Optional<RecoverySnapshot> lock(String tenant, String target)
 	{
 		validate(tenant);
-		return Optional.ofNullable(mapper.lock(tenant, target)).map(r -> new RecoverySnapshot(ETargetGuardState.valueOf(r.state()), r.epoch(), r.recoveryId(), r.initializationStarted()));
+		return Optional.ofNullable(mapper.lock(tenant, target))
+				.map(r -> new RecoverySnapshot(ETargetGuardState.valueOf(r.state()), r.epoch(), r.recoveryId(), r.initializationStarted()));
 	}
 
 	/**
@@ -205,7 +207,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public Optional<RecoverySnapshot> checkClockSnapshot(String tenant, String target, String incidentId, boolean protectRecovery)
+	public Optional<RecoverySnapshot> checkClockSnapshot(String tenant, String target, String incidentId,
+														 boolean protectRecovery)
 	{
 		validate(tenant);
 		RecoveryRow row = mapper.checkClock(tenant, target, incidentId, protectRecovery);
@@ -244,7 +247,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 		{
 			if("TIME_BLOCKED".equals(row.state()))
 			{
-				LOG.warn("Target clock safety blocked: eventId={}", request.stream().filter(item -> item.targetId().equals(row.targetId())).findFirst().orElseThrow().incidentId());
+				LOG.warn("Target clock safety blocked: eventId={}", request.stream().filter(item -> item.targetId()
+						.equals(row.targetId())).findFirst().orElseThrow().incidentId());
 				continue;
 			}
 			result.add(new QueueWorkerSnapshot(row.targetId(), new RecoverySnapshot(ETargetGuardState.valueOf(row.state()), row.epoch(), row.recoveryId(), row.initializationStarted()), row.outboxPending()));
@@ -266,7 +270,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void resumeRedis(String tenant, String target, long epoch, long sequence, Timestamp started, long validitySeconds)
+	public void resumeRedis(String tenant, String target, long epoch, long sequence, Timestamp started,
+							long validitySeconds)
 	{
 		validate(tenant);
 		one(mapper.resumeRedis(tenant, target, epoch, sequence, started, validitySeconds));
@@ -309,7 +314,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void finish(String tenant, String target, long epoch, String recoveryId, Timestamp started, long validitySeconds)
+	public void finish(String tenant, String target, long epoch, String recoveryId, Timestamp started,
+					   long validitySeconds)
 	{
 		validate(tenant);
 		one(mapper.finish(tenant, target, epoch, recoveryId, started, validitySeconds));
@@ -329,7 +335,8 @@ public class QueueMaintenanceRepository implements QueueMaintenancePort
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void refresh(String tenant, String target, long epoch, long sequence, Timestamp started, long validitySeconds)
+	public void refresh(String tenant, String target, long epoch, long sequence, Timestamp started,
+						long validitySeconds)
 	{
 		validate(tenant);
 		one(mapper.refresh(tenant, target, epoch, sequence, started, validitySeconds));

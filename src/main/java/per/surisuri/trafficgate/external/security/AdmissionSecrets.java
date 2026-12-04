@@ -116,7 +116,8 @@ public class AdmissionSecrets implements AdmissionSecretPort
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(GeneralSecurityException exception)
 		{
@@ -149,8 +150,8 @@ public class AdmissionSecrets implements AdmissionSecretPort
 		{
 			Cipher cipher = cipher(Cipher.ENCRYPT_MODE, nonce, tenant, target, epoch, entryId);
 			byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
-			return Base64.getEncoder().encodeToString(ByteBuffer.allocate(
-					nonce.length + encrypted.length).put(nonce).put(encrypted).array());
+			return Base64.getEncoder().encodeToString(ByteBuffer.allocate(nonce.length + encrypted.length).put(nonce)
+					                                          .put(encrypted).array());
 		}
 		catch(GeneralSecurityException exception)
 		{

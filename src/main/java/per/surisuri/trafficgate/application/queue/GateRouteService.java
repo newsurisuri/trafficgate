@@ -64,7 +64,8 @@ public class GateRouteService
 	 * @param routes         대상 경로 저장소
 	 * @param allowLocalHttp 로컬 시험용 루프백 HTTP 주소 허용 여부
 	 */
-	public GateRouteService(GateRoutePort routes, @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp)
+	public GateRouteService(GateRoutePort routes,
+							@Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp)
 	{
 		this.routes = routes;
 		this.allowLocalHttp = allowLocalHttp;

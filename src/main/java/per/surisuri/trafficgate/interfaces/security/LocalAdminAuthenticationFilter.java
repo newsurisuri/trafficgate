@@ -100,7 +100,8 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 	 * @param failures  오류 응답 작성기
 	 * @throws IllegalArgumentException 사용 설정이 유효하지 않은 경우
 	 */
-	public LocalAdminAuthenticationFilter(boolean enabled, String tenant, String tokenHash, String origin, AdminRateLimiter limiter, ApiFailureWriter failures)
+	public LocalAdminAuthenticationFilter(boolean enabled, String tenant, String tokenHash, String origin,
+										  AdminRateLimiter limiter, ApiFailureWriter failures)
 	{
 		if(enabled && (!tenant.matches("[A-Za-z0-9._~-]{1,128}") || !tokenHash.matches("[0-9a-f]{64}")
 				|| !localOrigin(origin)))
@@ -210,7 +211,8 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 		try
 		{
 			byte[] expected = HexFormat.of().parseHex(tokenHash);
-			return MessageDigest.isEqual(expected, MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII)));
+			return MessageDigest.isEqual(expected, MessageDigest.getInstance("SHA-256")
+					.digest(token.getBytes(StandardCharsets.US_ASCII)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{
@@ -230,8 +232,8 @@ public class LocalAdminAuthenticationFilter extends OncePerRequestFilter
 		{
 			var url = java.net.URI.create(value);
 			return "http".equals(url.getScheme()) && LOCAL.contains(url.getHost()) && url.getUserInfo() == null
-					&& url.getQuery() == null && url.getFragment() == null && (url.getPath() == null
-					|| url.getPath().isEmpty());
+					&& url.getQuery() == null && url.getFragment() == null && (url.getPath() == null || url.getPath()
+					.isEmpty());
 		}
 		catch(IllegalArgumentException exception)
 		{

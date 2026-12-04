@@ -146,7 +146,8 @@ class QueueLoadIntegrationTest
 		{
 			throw new IllegalStateException("load tests require a local Redis port");
 		}
-		registry.add("spring.datasource.url", () -> System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"));
+		registry.add("spring.datasource.url", () -> System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"));
 		registry.add("spring.data.redis.host", () -> "127.0.0.1");
 		registry.add("spring.data.redis.port", () -> redisPort);
 		registry.add("spring.data.redis.url", () -> "redis://127.0.0.1:" + redisPort);
@@ -291,28 +292,20 @@ class QueueLoadIntegrationTest
 	@Test
 	void measureBurstWebSocketsAndTargetVerificationAcrossTwoGates() throws Exception
 	{
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-																																				   "--spring.datasource.url="
-																																						   + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-																																				   "--spring.data.redis.port="
-																																						   + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-																																				   "--spring.datasource.hikari.data-source-properties.ApplicationName="
-																																						   + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false",
-																																				   "--trafficgate.websocket.waiting-leases-enabled="
-																																						   + waitingLeasesEnabled(),
-																																				   "--trafficgate.waiting-cleanup.enabled="
-																																						   + waitingCleanupEnabled(),
-																																				   "--trafficgate.waiting-cleanup.delay-ms="
-																																						   + (
-																																						   waitingCleanupEnabled()
-																																						   ? 1000
-																																						   : 60000),
-																																				   "--trafficgate.public.registration-max-attempts="
-																																						   + loadAttempts(),
-																																				   "--trafficgate.public.registration-serialization-enabled="
-																																						   + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-																																				   "--trafficgate.worker.tenants="
-																																						   + TENANT))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
+				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+					 "--spring.datasource.url=" + System.getenv()
+						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
+					 "--spring.data.redis.port=" + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+					 "--spring.datasource.hikari.data-source-properties.ApplicationName="
+							 + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false",
+					 "--trafficgate.websocket.waiting-leases-enabled=" + waitingLeasesEnabled(),
+					 "--trafficgate.waiting-cleanup.enabled=" + waitingCleanupEnabled(),
+					 "--trafficgate.waiting-cleanup.delay-ms=" + (waitingCleanupEnabled() ? 1000 : 60000),
+					 "--trafficgate.public.registration-max-attempts=" + loadAttempts(),
+					 "--trafficgate.public.registration-serialization-enabled="
+							 + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
+					 "--trafficgate.worker.tenants=" + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var visitors = new ArrayList<Visitor>();
@@ -432,8 +425,10 @@ class QueueLoadIntegrationTest
 					int gatePort = i % 2 == 0 ? port : otherPort;
 					SocketProbe probe = new SocketProbe(entries.get(i), waiting, reserved, errors, firstEventMs);
 					probes.add(probe);
-					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(URI.create(
-							"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
+					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test")
+							                .header("Cookie", socketVisitors.get(i).visitorCookie())
+							                .buildAsync(URI.create("ws://127.0.0.1:" + gatePort + gatePath(socketRoute)
+									                                       + "/ws"), probe));
 				}
 				for(var connection : connections)
 				{
@@ -451,9 +446,10 @@ class QueueLoadIntegrationTest
 						CountDownLatch connected = new CountDownLatch(1);
 						SocketProbe extra = new SocketProbe(entries.get(i), connected, new CountDownLatch(1), refreshClosures, new ArrayList<>());
 						int gatePort = i % 2 == 0 ? port : otherPort;
-						WebSocket reconnect = client.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(URI.create(
-								"ws://127.0.0.1:" + gatePort + gatePath(socketRoute)
-										+ "/ws"), extra).get(10, TimeUnit.SECONDS);
+						WebSocket reconnect = client.newWebSocketBuilder().header("Origin", "https://gate.test")
+								.header("Cookie", socketVisitors.get(i).visitorCookie()).buildAsync(URI.create(
+										"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), extra)
+								.get(10, TimeUnit.SECONDS);
 						assertThat(connected.await(10, TimeUnit.SECONDS)).isTrue();
 						reconnect.sendClose(WebSocket.NORMAL_CLOSURE, "refresh").get(5, TimeUnit.SECONDS);
 					}
@@ -464,7 +460,8 @@ class QueueLoadIntegrationTest
 																								 });
 					org.awaitility.Awaitility.await().atMost(5, TimeUnit.SECONDS).untilAsserted(() ->
 																								{
-																									assertThat(refreshClosures).hasSize(10).allMatch(close -> close.equals("websocket closed: 1000 refresh"));
+																									assertThat(refreshClosures).hasSize(10)
+								                                                                            .allMatch(close -> close.equals("websocket closed: 1000 refresh"));
 																								});
 				}
 				long promotionStart = System.nanoTime();
@@ -538,19 +535,17 @@ class QueueLoadIntegrationTest
 	void measureSustainedArrivalsWithLiveWebSockets() throws Exception
 	{
 		final int requests = 300, intervalMs = 50, maxInFlight = 20;
-		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-																																				   "--spring.datasource.url="
-																																						   + System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
-																																				   "--spring.data.redis.port="
-																																						   + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
-																																				   "--spring.datasource.hikari.data-source-properties.ApplicationName="
-																																						   + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false",
-																																				   "--trafficgate.public.registration-max-attempts="
-																																						   + loadAttempts(),
-																																				   "--trafficgate.public.registration-serialization-enabled="
-																																						   + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
-																																				   "--trafficgate.worker.tenants="
-																																						   + TENANT))
+		try(ConfigurableApplicationContext second = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
+				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+					 "--spring.datasource.url=" + System.getenv()
+						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1",
+					 "--spring.data.redis.port=" + System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"),
+					 "--spring.datasource.hikari.data-source-properties.ApplicationName="
+							 + DB_APPLICATION, "--trafficgate.public.route-key-id=load-key", "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.security.code-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.rate-limit-per-client=20000", "--trafficgate.public.rate-limit-per-tenant=20000", "--trafficgate.target.require-https=false", "--trafficgate.worker.auto-promote=false", "--trafficgate.websocket.waiting-leases-enabled=false",
+					 "--trafficgate.public.registration-max-attempts=" + loadAttempts(),
+					 "--trafficgate.public.registration-serialization-enabled="
+							 + loadSerializationEnabled(), "--trafficgate.worker.health-validity-seconds=30",
+					 "--trafficgate.worker.tenants=" + TENANT))
 		{
 			int otherPort = ((ServletWebServerApplicationContext) second).getWebServer().getPort();
 			var users = new ArrayList<Visitor>();
@@ -588,8 +583,9 @@ class QueueLoadIntegrationTest
 					int gatePort = i % 2 == 0 ? port : otherPort;
 					var probe = new SocketProbe(seeded.get(i), waiting, reserved, errors, firstEventMs);
 					probes.add(probe);
-					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test").header("Cookie", users.get(i).visitorCookie()).buildAsync(URI.create(
-							"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
+					connections.add(client.newWebSocketBuilder().header("Origin", "https://gate.test")
+							                .header("Cookie", users.get(i).visitorCookie()).buildAsync(URI.create(
+									"ws://127.0.0.1:" + gatePort + gatePath(socketRoute) + "/ws"), probe));
 				}
 				for(var connection : connections)
 				{
@@ -619,7 +615,9 @@ class QueueLoadIntegrationTest
 				int confirmed = (int) result.statuses().getOrDefault(200, 0L).longValue();
 				assertThat(databaseQueue.size()).isBetween(
 						VISITORS + confirmed, VISITORS + confirmed + result.transportFailures());
-				assertThat(databaseQueue.subList(0, VISITORS)).containsExactlyElementsOf(seeded.stream().map(UUID::toString).toList());
+				assertThat(databaseQueue.subList(0, VISITORS)).containsExactlyElementsOf(seeded.stream()
+						                                                                         .map(UUID::toString)
+						                                                                         .toList());
 				long waitingKeyBytes = redisKeyMemory(keys.waiting());
 				long unavailableMessages = probes.stream().mapToLong(p -> p.unavailableEvents.get()).sum();
 				long closed = sockets.stream().filter(WebSocket::isInputClosed).count();
@@ -643,9 +641,10 @@ class QueueLoadIntegrationTest
 				boolean reservationsObserved = reserved.await(15, TimeUnit.SECONDS);
 				if(!reservationsObserved)
 				{
-					var diagnostic = Map.of("reservedRows", jdbc.queryForList("SELECT id::text,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='RESERVED' ORDER BY queue_sequence", TENANT, socketTarget), "socketReservations", probes.stream().map(p -> p.expected
-							+ "="
-							+ p.reservedSeen).toList(), "errors", List.copyOf(errors), "unavailableEvents", probes.stream().mapToInt(p -> p.unavailableEvents.get()).sum());
+					var diagnostic = Map.of("reservedRows", jdbc.queryForList("SELECT id::text,status FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='RESERVED' ORDER BY queue_sequence", TENANT, socketTarget), "socketReservations", probes.stream()
+							.map(p -> p.expected + "=" + p.reservedSeen)
+							.toList(), "errors", List.copyOf(errors), "unavailableEvents", probes.stream()
+							                        .mapToInt(p -> p.unavailableEvents.get()).sum());
 					System.out.println(
 							"TRAFFICGATE_SUSTAINED_RESERVATION_DIAGNOSTIC " + json.writeValueAsString(diagnostic));
 				}
@@ -653,7 +652,8 @@ class QueueLoadIntegrationTest
 				var reservationStatuses = probes.subList(0, CAPACITY).stream().map(p -> p.expected + "="
 						+ p.reservedSeen).toList();
 				assertThat(errors).as("WebSocket errors after queue reservations").isEmpty();
-				assertThat(probes.subList(0, CAPACITY)).as("FIFO visitor reservations %s", reservationStatuses).allMatch(p -> p.reservedSeen);
+				assertThat(probes.subList(0, CAPACITY)).as("FIFO visitor reservations %s", reservationStatuses)
+						.allMatch(p -> p.reservedSeen);
 				var report = new java.util.LinkedHashMap<String, Object>();
 				report.put("scenario", "local-sustained-20-rps-15s-100-websockets");
 				report.put("registration_serialization_enabled", loadSerializationEnabled());
@@ -749,8 +749,8 @@ class QueueLoadIntegrationTest
 	 * @return 지속 부하 결과
 	 * @throws Exception 시험 실행 또는 종료에 실패했을 때
 	 */
-	private SustainedResult runSustained(List<Visitor> visitors, int otherPort, int count, int intervalMs, int maxInFlight, ResourceSamples metrics)
-			throws Exception
+	private SustainedResult runSustained(List<Visitor> visitors, int otherPort, int count, int intervalMs,
+										 int maxInFlight, ResourceSamples metrics) throws Exception
 	{
 		var scheduler = Executors.newScheduledThreadPool(1);
 		var executor = Executors.newFixedThreadPool(maxInFlight);
@@ -823,7 +823,8 @@ class QueueLoadIntegrationTest
 	 */
 	private long redisMemory()
 	{
-		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands().info("memory"));
+		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands()
+				.info("memory"));
 		if(info == null || info.getProperty("used_memory") == null)
 		{
 			throw new IllegalStateException("Redis memory statistics unavailable");
@@ -838,7 +839,8 @@ class QueueLoadIntegrationTest
 	 */
 	private long redisCommandCount()
 	{
-		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands().info("stats"));
+		var info = redis.execute((RedisCallback<java.util.Properties>) connection -> connection.serverCommands()
+				.info("stats"));
 		if(info == null || info.getProperty("total_commands_processed") == null)
 		{
 			throw new IllegalStateException("Redis command statistics unavailable");
@@ -1186,11 +1188,12 @@ class QueueLoadIntegrationTest
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, ?)", RATE_TENANT, rateTarget, CAPACITY);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", RATE_TENANT, rateTarget, routeId);
 		String route = signer.issue(RATE_TENANT, rateTarget, routeId, Instant.now().plusSeconds(600));
-		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET).run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
-																																					"--spring.datasource.url="
-																																							+ System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1", "--trafficgate.public.route-key-id=load-key",
-																																					"--spring.data.redis.port="
-																																							+ System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"), "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=100", "--trafficgate.public.rate-limit-per-tenant=1000", "--trafficgate.worker.tenants="))
+		try(ConfigurableApplicationContext limited = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.SERVLET)
+				.run("--server.port=0", "--trafficgate.public.origin=https://gate.test",
+					 "--spring.datasource.url=" + System.getenv()
+						     .getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"), "--spring.data.redis.host=127.0.0.1", "--trafficgate.public.route-key-id=load-key",
+					 "--spring.data.redis.port=" + System.getenv()
+						     .getOrDefault("TRAFFICGATE_REDIS_PORT", "6379"), "--trafficgate.public.route-signing-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--trafficgate.public.visitor-hmac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "--trafficgate.public.rate-limit-per-client=100", "--trafficgate.public.rate-limit-per-tenant=1000", "--trafficgate.worker.tenants="))
 		{
 			int limitedPort = ((ServletWebServerApplicationContext) limited).getWebServer().getPort();
 			List<TimedResponse> responses = new ArrayList<>();
@@ -1214,10 +1217,15 @@ class QueueLoadIntegrationTest
 	 */
 	private Visitor visitor(int gatePort, String route) throws Exception
 	{
-		HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri(gatePort, route, "/visitor")).GET().build(), HttpResponse.BodyHandlers.ofString());
+		HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri(gatePort, route, "/visitor")).GET()
+				                                            .build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
-		String visitor = response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow().split(";", 2)[0];
-		String csrfCookie = response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith("__Host-trafficgate-csrf=")).findFirst().orElseThrow().split(";", 2)[0];
+		String visitor = response.headers().allValues("Set-Cookie").stream()
+				.filter(value -> value.startsWith("__Host-trafficgate-visitor=")).findFirst().orElseThrow()
+				.split(";", 2)[0];
+		String csrfCookie = response.headers().allValues("Set-Cookie").stream()
+				.filter(value -> value.startsWith("__Host-trafficgate-csrf=")).findFirst().orElseThrow()
+				.split(";", 2)[0];
 		return new Visitor(visitor, csrfCookie, json.readTree(response.body()).path("data").path("csrfToken").asText());
 	}
 
@@ -1232,10 +1240,9 @@ class QueueLoadIntegrationTest
 	 */
 	private TimedResponse register(int gatePort, String route, Visitor visitor) throws Exception
 	{
-		var request = HttpRequest.newBuilder(uri(gatePort, route, "/entries")).header("Origin", "https://gate.test").header("Cookie",
-																															visitor.visitorCookie()
-																																	+ "; "
-																																	+ visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
+		var request = HttpRequest.newBuilder(uri(gatePort, route, "/entries")).header("Origin", "https://gate.test")
+				.header("Cookie", visitor.visitorCookie() + "; " + visitor.csrfCookie())
+				.header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build();
 		return timed(request);
 	}
 
@@ -1250,17 +1257,19 @@ class QueueLoadIntegrationTest
 	 */
 	private void claimAndExchange(int gatePort, String route, Visitor visitor, UUID entry) throws Exception
 	{
-		var claim = HttpRequest.newBuilder(uri(gatePort, route, "/admissions/" + entry
-				+ "/claim")).header("Origin", "https://gate.test").header("Cookie", visitor.visitorCookie() + "; "
-				+ visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", "auto-"
-				+ entry).POST(HttpRequest.BodyPublishers.noBody()).build();
+		var claim = HttpRequest.newBuilder(uri(gatePort, route, "/admissions/" + entry + "/claim"))
+				.header("Origin", "https://gate.test").header("Cookie",
+				                                              visitor.visitorCookie() + "; " + visitor.csrfCookie())
+				.header("X-XSRF-TOKEN", visitor.csrf()).header("Idempotency-Key", "auto-" + entry)
+				.POST(HttpRequest.BodyPublishers.noBody()).build();
 		var claimed = client.send(claim, HttpResponse.BodyHandlers.ofString());
 		assertThat(claimed.statusCode()).isEqualTo(200);
 		String code = json.readTree(claimed.body()).path("data").path("code").asText();
 		String body = json.writeValueAsString(Map.of("code", code));
 		var exchange = serviceHeaders(HttpRequest.newBuilder(uri(gatePort, route, "/target/codes/exchange"))).header("Idempotency-Key",
 																													 "exchange-"
-																															 + entry).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
+																															 + entry)
+				.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
 		assertThat(client.send(exchange, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
 	}
 
@@ -1287,8 +1296,8 @@ class QueueLoadIntegrationTest
 	 */
 	private HttpRequest.Builder serviceHeaders(HttpRequest.Builder builder)
 	{
-		return builder.header("Authorization", "Bearer "
-				+ SECRET).header("X-TrafficGate-Service", "load-service").header("X-TrafficGate-Key-Id", "load-key");
+		return builder.header("Authorization", "Bearer " + SECRET).header("X-TrafficGate-Service", "load-service")
+				.header("X-TrafficGate-Key-Id", "load-key");
 	}
 
 	/**
@@ -1452,7 +1461,8 @@ class QueueLoadIntegrationTest
 	 */
 	private static Map<Integer, Long> statusCounts(List<TimedResponse> values)
 	{
-		return values.stream().collect(java.util.stream.Collectors.groupingBy(TimedResponse::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+		return values.stream()
+				.collect(java.util.stream.Collectors.groupingBy(TimedResponse::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
 	}
 
 	/**
@@ -1464,7 +1474,8 @@ class QueueLoadIntegrationTest
 	 */
 	private static String digest(String text) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                .digest(text.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	/**
@@ -1472,7 +1483,8 @@ class QueueLoadIntegrationTest
 	 */
 	private static void assertLocalDependencies()
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redisHost.equals("127.0.0.1"))
 		{
@@ -1664,7 +1676,8 @@ class QueueLoadIntegrationTest
 		 * @param errors      관찰된 오류 목록
 		 * @param firstEvents 최초 이벤트 시각 목록
 		 */
-		SocketProbe(UUID expected, CountDownLatch waiting, CountDownLatch reserved, List<String> errors, List<Long> firstEvents)
+		SocketProbe(UUID expected, CountDownLatch waiting, CountDownLatch reserved, List<String> errors,
+					List<Long> firstEvents)
 		{
 			this.expected = expected;
 			this.waiting = waiting;

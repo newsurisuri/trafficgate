@@ -105,7 +105,10 @@ public class WaitingIngressGuard
 	 * @param alternateHash        교체 중 허용할 보조 자격 해시; 미사용 시 빈 문자열
 	 * @throws IllegalArgumentException 활성 설정에서 추적 또는 자격 해시가 유효하지 않은 경우
 	 */
-	public WaitingIngressGuard(@Value("${trafficgate.waiting-ingress.enabled:false}") boolean enabled, @Value("${trafficgate.waiting-ingress.token-hash:}") String tokenHash, @Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled, @Value("${trafficgate.waiting-ingress.alternate-token-hash:}") String alternateHash)
+	public WaitingIngressGuard(@Value("${trafficgate.waiting-ingress.enabled:false}") boolean enabled,
+							   @Value("${trafficgate.waiting-ingress.token-hash:}") String tokenHash,
+							   @Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled,
+							   @Value("${trafficgate.waiting-ingress.alternate-token-hash:}") String alternateHash)
 	{
 		if(enabled && (!waitingLeasesEnabled || tokenHash == null || !tokenHash.matches("[0-9a-f]{64}")))
 		{

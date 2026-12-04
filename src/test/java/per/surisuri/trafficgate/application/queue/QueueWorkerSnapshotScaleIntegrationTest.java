@@ -119,7 +119,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 		public Object intercept(Invocation invocation) throws Throwable
 		{
 			QUERIES.incrementAndGet();
-			String id = org.apache.ibatis.reflection.SystemMetaObject.forObject(invocation.getTarget()).getValue("delegate.mappedStatement.id").toString();
+			String id = org.apache.ibatis.reflection.SystemMetaObject.forObject(invocation.getTarget())
+					.getValue("delegate.mappedStatement.id").toString();
 			QUERY_IDS.computeIfAbsent(id, ignored -> new AtomicLong()).incrementAndGet();
 			return invocation.proceed();
 		}
@@ -187,7 +188,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 					String target = String.format(java.util.Locale.ROOT, "t%04d", i);
 					jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1)", tenant, target);
 					var keys = QueueRedisKeys.of(tenant, target, 1);
-					redis.opsForHash().putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
+					redis.opsForHash()
+							.putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
 				}
 				jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=NULL WHERE tenant_id=?", tenant);
 				QUERIES.set(0);
@@ -196,7 +198,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 				worker.runTenantOnce(tenant);
 				long elapsed = (System.nanoTime() - started) / 1_000_000;
 				long count = QUERIES.get();
-				Map<String, Long> byStatement = QUERY_IDS.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().get()));
+				Map<String, Long> byStatement = QUERY_IDS.entrySet().stream()
+						.collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().get()));
 				Integer expired = jdbc.queryForObject("SELECT count(*) FROM target_guard WHERE tenant_id=? AND (health_valid_until IS NULL OR health_valid_until <= clock_timestamp())", Integer.class, tenant);
 				int missedDue = countRemainingCandidates(tenant);
 				System.out.println("SNAPSHOT_SCALE n=" + n + " mybatis_prepares=" + count + " elapsed_ms=" + elapsed
@@ -267,7 +270,8 @@ class QueueWorkerSnapshotScaleIntegrationTest
 			jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, target, foreignTenant, target);
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()+interval '5 seconds' WHERE tenant_id=?", tenant);
 			jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(),health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", foreignTenant);
-			redis.opsForHash().putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
+			redis.opsForHash()
+					.putAll(keys.metadata(), Map.of("epoch", "1", "applied_sequence", "0", "initialized", "1"));
 
 			TenantContext.set(tenant);
 			UUID first = coordinator.register(target, "visitor-first");

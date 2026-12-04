@@ -72,7 +72,8 @@ public interface LocalAdminGateInventoryConfigApi
 	 */
 	@Operation(summary = "예상 Gate 구성 이력 조회", description = "현재 테넌트의 구성 변경 이력을 버전 내림차순으로 최대 20건 조회합니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"events\":[],\"truncated\":false,\"nextBeforeVersion\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<GateInventoryConfigService.AuditPage> audit(@Parameter(name = "beforeVersion", description = "이 버전보다 이전의 이력을 조회", required = false, example = "10") String cursor);
+	ApiResult<GateInventoryConfigService.AuditPage> audit(
+			@Parameter(name = "beforeVersion", description = "이 버전보다 이전의 이력을 조회", required = false, example = "10") String cursor);
 
 	/**
 	 * 예상 버전을 확인하고 Gate 예상 슬롯을 변경한다.

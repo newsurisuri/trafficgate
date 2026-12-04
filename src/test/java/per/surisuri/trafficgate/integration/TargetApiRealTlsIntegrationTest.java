@@ -173,7 +173,8 @@ class TargetApiRealTlsIntegrationTest
 	@DynamicPropertySource
 	static void configure(DynamicPropertyRegistry registry) throws Exception
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redisHost = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redisHost.equals("127.0.0.1"))
 		{
@@ -182,7 +183,8 @@ class TargetApiRealTlsIntegrationTest
 		certificateDirectory = Files.createTempDirectory("trafficgate-tls-test-");
 		keyStorePath = certificateDirectory.resolve("server.p12");
 		Path keytool = Path.of(System.getProperty("java.home"), "bin", "keytool");
-		Process process = new ProcessBuilder(keytool.toString(), "-genkeypair", "-alias", "gate", "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "1", "-dname", "CN=localhost", "-ext", "SAN=dns:localhost", "-storetype", "PKCS12", "-keystore", keyStorePath.toString(), "-storepass", new String(KEY_PASSWORD), "-keypass", new String(KEY_PASSWORD), "-noprompt").redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		Process process = new ProcessBuilder(keytool.toString(), "-genkeypair", "-alias", "gate", "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "1", "-dname", "CN=localhost", "-ext", "SAN=dns:localhost", "-storetype", "PKCS12", "-keystore", keyStorePath.toString(), "-storepass", new String(KEY_PASSWORD), "-keypass", new String(KEY_PASSWORD), "-noprompt").redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
 		if(!process.waitFor(20, TimeUnit.SECONDS))
 		{
 			process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
@@ -210,7 +212,8 @@ class TargetApiRealTlsIntegrationTest
 		UUID route = UUID.randomUUID();
 		jdbc.update("INSERT INTO target_guard (tenant_id, target_id, capacity) VALUES (?, ?, 1)", tenant, target);
 		jdbc.update("INSERT INTO public_gate_route (tenant_id, target_id, route_id) VALUES (?, ?, ?)", tenant, target, route);
-		String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8)));
+		String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                         .digest(SERVICE_SECRET.getBytes(StandardCharsets.UTF_8)));
 		jdbc.update("INSERT INTO target_service_key (tenant_id, target_id, service_id, key_id, secret_hash) VALUES (?, ?, ?, ?, ?)", tenant, target, "shop", "key-1", digest);
 		worker.runTenantOnce(tenant);
 		TenantContext.set(tenant);
@@ -281,15 +284,19 @@ class TargetApiRealTlsIntegrationTest
 	{
 		HttpClient trusted = trustedClient();
 		URI wrongHost = URI.create("https://127.0.0.1:" + port + targetPath + "/codes/exchange");
-		HttpRequest wrongHostRequest = HttpRequest.newBuilder(wrongHost).timeout(Duration.ofSeconds(5)).POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+		HttpRequest wrongHostRequest = HttpRequest.newBuilder(wrongHost).timeout(Duration.ofSeconds(5))
+				.POST(HttpRequest.BodyPublishers.ofString("{}")).build();
 		assertThatThrownBy(() -> trusted.send(wrongHostRequest, HttpResponse.BodyHandlers.discarding())).isInstanceOf(SSLHandshakeException.class);
 		URI validHost = URI.create("https://localhost:" + port + targetPath + "/codes/exchange");
-		HttpRequest untrustedRequest = HttpRequest.newBuilder(validHost).timeout(Duration.ofSeconds(5)).POST(HttpRequest.BodyPublishers.ofString("{}")).build();
-		assertThatThrownBy(() -> HttpClient.newHttpClient().send(untrustedRequest, HttpResponse.BodyHandlers.discarding())).isInstanceOf(SSLHandshakeException.class);
+		HttpRequest untrustedRequest = HttpRequest.newBuilder(validHost).timeout(Duration.ofSeconds(5))
+				.POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+		assertThatThrownBy(() -> HttpClient.newHttpClient()
+				.send(untrustedRequest, HttpResponse.BodyHandlers.discarding())).isInstanceOf(SSLHandshakeException.class);
 
 		HttpResponse<String> exchanged = post(trusted, "/codes/exchange", "{\"code\":\"" + code + "\"}", true);
 		assertThat(exchanged.statusCode()).isEqualTo(200);
-		assertThat(json.readTree(exchanged.body()).path("data").path("admissionId").asText()).isEqualTo(entry.toString());
+		assertThat(json.readTree(exchanged.body()).path("data").path("admissionId")
+				           .asText()).isEqualTo(entry.toString());
 		assertThat(post(trusted, "/admissions/" + entry + "/verify", "", false).statusCode()).isEqualTo(200);
 		assertThat(post(trusted, "/admissions/" + entry + "/release", "", false).statusCode()).isEqualTo(200);
 		assertThat(post(trusted, "/admissions/" + entry + "/verify", "", false).statusCode()).isEqualTo(403);
@@ -330,14 +337,15 @@ class TargetApiRealTlsIntegrationTest
 	 */
 	private HttpResponse<String> post(HttpClient client, String suffix, String body, boolean exchange) throws Exception
 	{
-		var request = HttpRequest.newBuilder(URI.create("https://localhost:" + port + targetPath
-																+ suffix)).timeout(Duration.ofSeconds(5)).header("Authorization",
-																												 "Bearer "
-																														 + SERVICE_SECRET).header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1").header("Content-Type", "application/json");
+		var request = HttpRequest.newBuilder(URI.create("https://localhost:" + port + targetPath + suffix))
+				.timeout(Duration.ofSeconds(5)).header("Authorization", "Bearer " + SERVICE_SECRET)
+				.header("X-TrafficGate-Service", "shop").header("X-TrafficGate-Key-Id", "key-1")
+				.header("Content-Type", "application/json");
 		if(exchange)
 		{
 			request.header("Idempotency-Key", "tls-exchange-key");
 		}
-		return client.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+		return client.send(request.POST(HttpRequest.BodyPublishers.ofString(body))
+				                   .build(), HttpResponse.BodyHandlers.ofString());
 	}
 }

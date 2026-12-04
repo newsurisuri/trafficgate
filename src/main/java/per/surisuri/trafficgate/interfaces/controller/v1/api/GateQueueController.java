@@ -98,7 +98,8 @@ public class GateQueueController implements GateQueueApi
 	 * @param routes        공개 경로 서비스
 	 * @param registrations 대기 등록 서비스
 	 */
-	public GateQueueController(QueueCoordinator queue, VisitorIdentity visitor, AdmissionService admissions, GateRouteService routes, QueueRegistrationService registrations)
+	public GateQueueController(QueueCoordinator queue, VisitorIdentity visitor, AdmissionService admissions,
+							   GateRouteService routes, QueueRegistrationService registrations)
 	{
 		this.queue = queue;
 		this.visitor = visitor;
@@ -119,7 +120,8 @@ public class GateQueueController implements GateQueueApi
 		{
 			token = visitor.create();
 			visitor.identify(token, route.tenantId(), route.targetId());
-			response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(VisitorIdentity.COOKIE, token).httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(Duration.ofDays(30)).build().toString());
+			response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(VisitorIdentity.COOKIE, token).httpOnly(true)
+					.secure(true).sameSite("Strict").path("/").maxAge(Duration.ofDays(30)).build().toString());
 		}
 		else
 		{
@@ -145,7 +147,8 @@ public class GateQueueController implements GateQueueApi
 	public ApiResult<QueueStatus> status(HttpServletRequest request)
 	{
 		GateRoute route = route(request);
-		return ApiResult.success(queue.status(route.targetId(), identity(request)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+		return ApiResult.success(queue.status(route.targetId(), identity(request))
+				                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
 	}
 
 	/**
@@ -160,7 +163,8 @@ public class GateQueueController implements GateQueueApi
 		}
 		GateRoute route = route(request);
 		String visitorId = identity(request);
-		QueueStatus current = queue.status(route.targetId(), visitorId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		QueueStatus current = queue.status(route.targetId(), visitorId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		if(!current.entryId().equals(admissionId))
 		{
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);

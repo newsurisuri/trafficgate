@@ -124,7 +124,8 @@ class QueueWorkerIntegrityCursorTest
 			org.assertj.core.api.Assertions.assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 			// This models the replacement after the 30-second lease expires while the old page is slow.
 			org.assertj.core.api.Assertions.assertThat(recovery.claimIntegrityScanCursor(ownerB, 30_000)).contains("");
-			org.assertj.core.api.Assertions.assertThat(recovery.completeIntegrityScanCursor(ownerB, "takeover-cursor")).isTrue();
+			org.assertj.core.api.Assertions.assertThat(recovery.completeIntegrityScanCursor(ownerB, "takeover-cursor"))
+					.isTrue();
 			resume.countDown();
 			assertThatThrownBy(firstOwner::get).hasCauseInstanceOf(IllegalStateException.class);
 			ArgumentCaptor<String> staleOwner = ArgumentCaptor.forClass(String.class);
@@ -159,7 +160,8 @@ class QueueWorkerIntegrityCursorTest
 		assertThat(failure).isInstanceOf(IllegalStateException.class);
 		var targetsMethod = failure.getClass().getDeclaredMethod("targets");
 		targetsMethod.setAccessible(true);
-		assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString).toList()).containsExactly("broken-target");
+		assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString)
+				           .toList()).containsExactly("broken-target");
 		verify(recovery, never()).completeIntegrityScanCursor(anyString(), anyString());
 		verify(recovery, never()).reconcileRedisBlock("healthy-target", 1);
 		verify(recovery).releaseIntegrityScanCursor(anyString());
@@ -181,7 +183,9 @@ class QueueWorkerIntegrityCursorTest
 			targetIds.add("queued-%02d".formatted(index));
 		}
 		when(recovery.targetPage("", 16)).thenReturn(targetIds);
-		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(targetIds.stream().map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false)).toList());
+		when(recovery.checkClockSnapshots(any(), eq(true))).thenReturn(targetIds.stream()
+				                                                               .map(target -> new QueueWorkerSnapshot(target, new RecoverySnapshot(ETargetGuardState.REDIS_BLOCKED, 1, null, false), false))
+				                                                               .toList());
 		var brokenStarted = new CountDownLatch(1);
 		var started = new CountDownLatch(1);
 		var releaseBroken = new CountDownLatch(1);
@@ -233,7 +237,8 @@ class QueueWorkerIntegrityCursorTest
 			assertThat(failure).isInstanceOf(IllegalStateException.class);
 			var targetsMethod = failure.getClass().getDeclaredMethod("targets");
 			targetsMethod.setAccessible(true);
-			assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString).toList()).containsExactlyInAnyOrder("broken-target", "started-target");
+			assertThat(((java.util.Set<?>) targetsMethod.invoke(failure)).stream().map(Object::toString)
+					           .toList()).containsExactlyInAnyOrder("broken-target", "started-target");
 			assertThat(queuedStarted.getCount()).isEqualTo(8);
 			verify(recovery, never()).completeIntegrityScanCursor(anyString(), anyString());
 			verify(recovery).releaseIntegrityScanCursor(anyString());

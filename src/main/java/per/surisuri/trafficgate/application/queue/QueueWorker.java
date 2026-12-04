@@ -155,7 +155,12 @@ public class QueueWorker
 	 * @throws IllegalArgumentException 병렬도 또는 건강 확인 선행 시간이 허용 범위를 벗어난 경우
 	 */
 	@Autowired
-	public QueueWorker(QueueRecoveryService recovery, QueueCoordinator coordinator, AdmissionService admissions, @Value("${trafficgate.worker.tenants:}") String tenants, @Value("${trafficgate.worker.auto-promote:true}") boolean autoPromote, @Value("${trafficgate.worker.parallelism:2}") int parallelism, @Value("${trafficgate.health-monitor.lead-ms:2000}") int healthRefreshLeadMillis, @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveOnRedisUnavailable)
+	public QueueWorker(QueueRecoveryService recovery, QueueCoordinator coordinator, AdmissionService admissions,
+					   @Value("${trafficgate.worker.tenants:}") String tenants,
+					   @Value("${trafficgate.worker.auto-promote:true}") boolean autoPromote,
+					   @Value("${trafficgate.worker.parallelism:2}") int parallelism,
+					   @Value("${trafficgate.health-monitor.lead-ms:2000}") int healthRefreshLeadMillis,
+					   @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveOnRedisUnavailable)
 	{
 		if(parallelism < 1 || parallelism > 8)
 		{
@@ -193,7 +198,8 @@ public class QueueWorker
 	 * @param preserveOnRedisUnavailable 이전 설정과의 호환 값
 	 * @throws IllegalArgumentException 병렬도가 1부터 8까지가 아닌 경우
 	 */
-	public QueueWorker(QueueRecoveryService recovery, QueueCoordinator coordinator, AdmissionService admissions, String tenants, boolean autoPromote, int parallelism, boolean preserveOnRedisUnavailable)
+	public QueueWorker(QueueRecoveryService recovery, QueueCoordinator coordinator, AdmissionService admissions,
+					   String tenants, boolean autoPromote, int parallelism, boolean preserveOnRedisUnavailable)
 	{
 		this(recovery, coordinator, admissions, tenants, autoPromote, parallelism, 0, preserveOnRedisUnavailable);
 	}
@@ -291,7 +297,8 @@ public class QueueWorker
 				{
 					return;
 				}
-				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause().getClass().getSimpleName());
+				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause()
+						.getClass().getSimpleName());
 				scanned = new HashSet<>(exception.targets());
 			}
 			catch(RuntimeException exception)
@@ -302,7 +309,8 @@ public class QueueWorker
 				}
 				// 순환 검사 실패는 커서를 전진시키지 않고 다음 작업자 회차에서 재시도한다.
 				// 별도 DB due-work 경로는 Redis 스캔 장애 때문에 중단하지 않는다.
-				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+				log.warn("Queue integrity scan page deferred: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName());
 				scanned = new HashSet<>();
 			}
 			String afterTarget = "";
@@ -430,7 +438,8 @@ public class QueueWorker
 			{
 				throw new IntegrityScanPageDeferredException(Set.of(), batchFailure);
 			}
-			log.warn("Queue worker batch snapshot failed; falling back to target checks: eventId={}, failureType={}", UUID.randomUUID(), batchFailure.getClass().getSimpleName());
+			log.warn("Queue worker batch snapshot failed; falling back to target checks: eventId={}, failureType={}", UUID.randomUUID(), batchFailure.getClass()
+					.getSimpleName());
 			processTargetsIndividually(tenant, targets, failOnError);
 			return;
 		}
@@ -685,7 +694,8 @@ public class QueueWorker
 		}
 		catch(RuntimeException exception)
 		{
-			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName());
 		}
 	}
 
@@ -703,7 +713,8 @@ public class QueueWorker
 		}
 		catch(RuntimeException exception)
 		{
-			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+			log.warn("Queue worker target processing failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName());
 		}
 	}
 
@@ -740,7 +751,8 @@ public class QueueWorker
 		}
 		catch(ExecutionException exception)
 		{
-			log.warn("Queue worker task failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause().getClass().getSimpleName());
+			log.warn("Queue worker task failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getCause()
+					.getClass().getSimpleName());
 			if(failOnError)
 			{
 				throw new IllegalStateException("integrity scan target failed", exception.getCause());
@@ -1052,7 +1064,8 @@ public class QueueWorker
 	{
 		if(recovery.blockRedis(target, snapshot.epoch()))
 		{
-			log.warn("Queue target blocked after uncertain failure: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+			log.warn("Queue target blocked after uncertain failure: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+					.getSimpleName());
 		}
 	}
 

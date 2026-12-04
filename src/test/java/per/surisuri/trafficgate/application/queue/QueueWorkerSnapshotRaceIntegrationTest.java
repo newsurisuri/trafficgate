@@ -109,7 +109,8 @@ class QueueWorkerSnapshotRaceIntegrationTest
 					 var snapshots = recovery.checkClockSnapshots(targets, true);
 					 if(targets.contains(target) && blocked.compareAndSet(false, true))
 					 {
-						 var snapshot = snapshots.stream().filter(value -> value.targetId().equals(target)).findFirst().orElseThrow();
+						 var snapshot = snapshots.stream().filter(value -> value.targetId().equals(target)).findFirst()
+						         .orElseThrow();
 						 assertThat(snapshot.recovery().state().name()).isEqualTo("RUNNING");
 						 assertThat(recovery.blockRedis(target, snapshot.recovery().epoch())).isTrue();
 					 }
@@ -148,7 +149,8 @@ class QueueWorkerSnapshotRaceIntegrationTest
 		jdbc.update("INSERT INTO target_guard (tenant_id,target_id,capacity) VALUES (?,?,1),(?,?,1)", tenant, locked, tenant, other);
 		for(var keys : java.util.List.of(lockedKeys, otherKeys))
 		{
-			redis.opsForHash().putAll(keys.metadata(), java.util.Map.of("initialized", "1", "epoch", "1", "applied_sequence", "0"));
+			redis.opsForHash()
+					.putAll(keys.metadata(), java.util.Map.of("initialized", "1", "epoch", "1", "applied_sequence", "0"));
 		}
 		jdbc.update("UPDATE target_guard SET clock_checked_at=clock_timestamp(), health_valid_until=clock_timestamp()-interval '1 second' WHERE tenant_id=?", tenant);
 		var worker = new QueueWorker(recovery, coordinator, admissions, "", false, 1, false);

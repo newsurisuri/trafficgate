@@ -57,7 +57,8 @@ public interface PresenceLeaseMapper
 	 * @param seconds    리스 유효 시간(초)
 	 * @return 삽입된 행 수
 	 */
-	int open(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission, @Param("epoch") long epoch, @Param("connection") String connection, @Param("seconds") int seconds);
+	int open(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission,
+			 @Param("epoch") long epoch, @Param("connection") String connection, @Param("seconds") int seconds);
 
 	/**
 	 * 유효한 입장에 속한 연결의 리스 기한을 갱신한다.
@@ -70,7 +71,8 @@ public interface PresenceLeaseMapper
 	 * @param seconds    리스 유효 시간(초)
 	 * @return 갱신된 행 수
 	 */
-	int renew(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission, @Param("epoch") long epoch, @Param("connection") String connection, @Param("seconds") int seconds);
+	int renew(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission,
+			  @Param("epoch") long epoch, @Param("connection") String connection, @Param("seconds") int seconds);
 
 	/**
 	 * 기한이 지나지 않은 지정 연결 리스를 제거한다.
@@ -82,7 +84,8 @@ public interface PresenceLeaseMapper
 	 * @param connection UUID 형식의 연결 식별자
 	 * @return 삭제된 행 수
 	 */
-	int close(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission, @Param("epoch") long epoch, @Param("connection") String connection);
+	int close(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission,
+			  @Param("epoch") long epoch, @Param("connection") String connection);
 
 	/**
 	 * 연결 중단 유예가 설정된 활성 입장의 마지막 관측 시각을 갱신한다.
@@ -93,5 +96,6 @@ public interface PresenceLeaseMapper
 	 * @param epoch     입장 세대
 	 * @return 갱신된 행 수
 	 */
-	int touch(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission, @Param("epoch") long epoch);
+	int touch(@Param("tenant") String tenant, @Param("target") String target, @Param("admission") String admission,
+			  @Param("epoch") long epoch);
 }

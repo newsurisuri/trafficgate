@@ -136,7 +136,12 @@ public class GateInstanceReporter
 	 * @param deploymentSlot       배포 슬롯, 빈 값이면 미설정
 	 * @param waitingLeasesEnabled 대기 연결 리스 사용 여부
 	 */
-	public GateInstanceReporter(GateInstanceReportPort reports, QueueWorker worker, @Value("${trafficgate.instance-report.enabled:false}") boolean enabled, @Value("${trafficgate.instance-report.tenant:}") String tenant, @Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveEnabled, @Value("${trafficgate.instance-report.slot:}") String deploymentSlot, @Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled)
+	public GateInstanceReporter(GateInstanceReportPort reports, QueueWorker worker,
+								@Value("${trafficgate.instance-report.enabled:false}") boolean enabled,
+								@Value("${trafficgate.instance-report.tenant:}") String tenant,
+								@Value("${trafficgate.worker.preserve-on-redis-unavailable:false}") boolean preserveEnabled,
+								@Value("${trafficgate.instance-report.slot:}") String deploymentSlot,
+								@Value("${trafficgate.websocket.waiting-leases-enabled:false}") boolean waitingLeasesEnabled)
 	{
 		if(enabled && !tenant.matches("[A-Za-z0-9._~-]{1,128}"))
 		{
@@ -214,7 +219,8 @@ public class GateInstanceReporter
 			if(now - lastWarningNanos >= TimeUnit.SECONDS.toNanos(30))
 			{
 				lastWarningNanos = now;
-				LOG.warn("Gate instance report failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+				LOG.warn("Gate instance report failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName());
 			}
 		}
 	}

@@ -78,7 +78,9 @@ public class WaitingWebSocketConfiguration implements WebSocketConfigurer
 	 * @param origin         허용할 공개 origin
 	 * @param allowLocalHttp 로컬 HTTP 대상 허용 여부
 	 */
-	public WaitingWebSocketConfiguration(WaitingWebSocketHandler handler, WaitingHandshakeInterceptor handshake, @Value("${trafficgate.public.origin:}") String origin, @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp)
+	public WaitingWebSocketConfiguration(WaitingWebSocketHandler handler, WaitingHandshakeInterceptor handshake,
+										 @Value("${trafficgate.public.origin:}") String origin,
+										 @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp)
 	{
 		this.handler = handler;
 		this.handshake = handshake;
@@ -92,6 +94,7 @@ public class WaitingWebSocketConfiguration implements WebSocketConfigurer
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry)
 	{
-		registry.addHandler(handler, "/api/v1/gates/*/ws").addInterceptors(handshake).setAllowedOrigins(PublicOriginPolicy.allowedOrigins(origin, allowLocalHttp));
+		registry.addHandler(handler, "/api/v1/gates/*/ws").addInterceptors(handshake)
+				.setAllowedOrigins(PublicOriginPolicy.allowedOrigins(origin, allowLocalHttp));
 	}
 }

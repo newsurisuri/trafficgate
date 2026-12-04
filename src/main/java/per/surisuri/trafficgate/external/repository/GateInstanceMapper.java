@@ -57,7 +57,8 @@ public interface GateInstanceMapper
 	 * @param instance UUID 형식의 인스턴스 식별자
 	 * @return 변경된 행 수
 	 */
-	int publish(@Param("tenant") String tenant, @Param("report") GateInstanceReport report, @Param("instance") String instance);
+	int publish(@Param("tenant") String tenant, @Param("report") GateInstanceReport report,
+				@Param("instance") String instance);
 
 	/**
 	 * 24시간이 지난 보고 중 잠그지 못한 행을 제외하고 최대 100건을 제거한다.

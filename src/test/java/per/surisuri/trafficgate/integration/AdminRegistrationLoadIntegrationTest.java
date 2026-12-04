@@ -114,8 +114,8 @@ class AdminRegistrationLoadIntegrationTest
 	/**
 	 * 시험에 사용할 대상 목록.
 	 */
-	private final List<String> targets = java.util.stream.IntStream.range(0, TARGETS).mapToObj(i -> "load-target-"
-			+ i).toList();
+	private final List<String> targets = java.util.stream.IntStream.range(0, TARGETS).mapToObj(i -> "load-target-" + i)
+			.toList();
 	/**
 	 * 시험용 HTTP 및 WebSocket 클라이언트.
 	 */
@@ -154,7 +154,8 @@ class AdminRegistrationLoadIntegrationTest
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry)
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
 		String redis = System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1");
 		String redisPort = System.getenv().getOrDefault("TRAFFICGATE_REDIS_PORT", "6379");
 		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !redis.equals("127.0.0.1"))
@@ -218,9 +219,11 @@ class AdminRegistrationLoadIntegrationTest
 			if(i < 4)
 			{
 				var keys = QueueRedisKeys.of(TENANT, target, 2);
-				redis.opsForHash().putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "2", "applied_sequence", "0"));
+				redis.opsForHash()
+						.putAll(keys.metadata(), Map.of("initialized", "1", "epoch", "2", "applied_sequence", "0"));
 				List<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> entries = jdbc.query("SELECT id::text,queue_sequence FROM queue_entry WHERE tenant_id=? AND target_id=? AND status='WAITING' ORDER BY queue_sequence", (rs, row) -> new org.springframework.data.redis.core.DefaultTypedTuple<>(rs.getString(1), rs.getDouble(2)), TENANT, target);
-				assertThat(redis.opsForZSet().add(keys.waiting(), new java.util.LinkedHashSet<>(entries))).isEqualTo(WAITING);
+				assertThat(redis.opsForZSet()
+						           .add(keys.waiting(), new java.util.LinkedHashSet<>(entries))).isEqualTo(WAITING);
 				routes.add(signer.issue(TENANT, target, route, Instant.now().plusSeconds(600)));
 			}
 		}
@@ -334,12 +337,9 @@ class AdminRegistrationLoadIntegrationTest
 				assertThat(adminReads).allSatisfy(result -> assertThat(result.status()).isEqualTo(200));
 			}
 			synchronizeAndCheck(targets.get(targetIndex), accepted);
-			long overlapping = adminReads.stream().filter(read -> responses.stream().anyMatch(registration ->
-																									  read.start()
-																											  < registration.end()
-																											  &&
-																											  registration.start()
-																													  < read.end())).count();
+			long overlapping = adminReads.stream().filter(read -> responses.stream()
+							.anyMatch(registration -> read.start() < registration.end() && registration.start() < read.end()))
+					.count();
 			if(withAdmin)
 			{
 				assertThat(overlapping).isPositive();
@@ -404,7 +404,8 @@ class AdminRegistrationLoadIntegrationTest
 	 */
 	private Visitor visitor(String route) throws Exception
 	{
-		var response = client.send(HttpRequest.newBuilder(uri(route, "/visitor")).GET().build(), HttpResponse.BodyHandlers.ofString());
+		var response = client.send(HttpRequest.newBuilder(uri(route, "/visitor")).GET()
+				                           .build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(response.statusCode()).isEqualTo(200);
 		String visitor = cookie(response, "__Host-trafficgate-visitor="), csrf = cookie(response, "__Host-trafficgate-csrf=");
 		return new Visitor(visitor, csrf, json.readTree(response.body()).path("data").path("csrfToken").asText());
@@ -419,7 +420,8 @@ class AdminRegistrationLoadIntegrationTest
 	 */
 	private static String cookie(HttpResponse<?> response, String prefix)
 	{
-		return response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith(prefix)).findFirst().orElseThrow().split(";", 2)[0];
+		return response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith(prefix)).findFirst()
+				.orElseThrow().split(";", 2)[0];
 	}
 
 	/**
@@ -435,7 +437,8 @@ class AdminRegistrationLoadIntegrationTest
 		return timed(HttpRequest.newBuilder(uri(route, "/entries")).header("Origin", ORIGIN).header("Cookie",
 																									visitor.visitor()
 																											+ "; "
-																											+ visitor.csrfCookie()).header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
+																											+ visitor.csrfCookie())
+				             .header("X-XSRF-TOKEN", visitor.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build());
 	}
 
 	/**
@@ -447,9 +450,8 @@ class AdminRegistrationLoadIntegrationTest
 	private Timed adminStatus() throws Exception
 	{
 		String query = String.join("&", targets.stream().map(target -> "targetId=" + target).toList());
-		var request = HttpRequest.newBuilder(URI.create(
-				ORIGIN + "/api/v1/admin/queue-status?" + query)).header("Authorization",
-																		"Bearer " + TOKEN).GET().build();
+		var request = HttpRequest.newBuilder(URI.create(ORIGIN + "/api/v1/admin/queue-status?" + query))
+				.header("Authorization", "Bearer " + TOKEN).GET().build();
 		long start = System.nanoTime();
 		var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 		long end = System.nanoTime();
@@ -492,7 +494,8 @@ class AdminRegistrationLoadIntegrationTest
 	 */
 	private static Map<Integer, Long> statusCounts(List<Timed> rows)
 	{
-		return rows.stream().collect(java.util.stream.Collectors.groupingBy(Timed::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+		return rows.stream()
+				.collect(java.util.stream.Collectors.groupingBy(Timed::status, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
 	}
 
 	/**
@@ -530,7 +533,8 @@ class AdminRegistrationLoadIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{

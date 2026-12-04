@@ -83,7 +83,8 @@ public interface TargetAdmissionApi
 	@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "방문자에게 전달된 일회용 입장 코드", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "입장 코드", value = "{\"code\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}"), @ExampleObject(name = "다른 입장 코드", value = "{\"code\":\"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\"}")}))
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "교환된 입장 정보", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"admissionId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"activeUntil\":\"2030-01-01T00:30:00Z\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "서비스 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "403", description = "입장 코드가 허용되지 않음")})
 	@PostMapping(value = "/api/v1/gates/{routeToken}/target/codes/exchange", consumes = MediaType.APPLICATION_JSON_VALUE)
-	ApiResult<AdmissionResult> exchange(HttpServletRequest request, @Valid @RequestBody ExchangeRequest body, @Parameter(description = "동일한 교환 요청의 재시도를 식별하는 키", required = true, example = "exchange-example-1") @RequestHeader("Idempotency-Key") String idempotencyKey);
+	ApiResult<AdmissionResult> exchange(HttpServletRequest request, @Valid @RequestBody ExchangeRequest body,
+										@Parameter(description = "동일한 교환 요청의 재시도를 식별하는 키", required = true, example = "exchange-example-1") @RequestHeader("Idempotency-Key") String idempotencyKey);
 
 	/**
 	 * 대상 서버가 기존 입장 항목의 유효 상태를 확인한다.
@@ -95,7 +96,8 @@ public interface TargetAdmissionApi
 	@Operation(summary = "입장 유효성 확인", description = "대상 서버의 보호 요청에 앞서 현재 입장 상태와 기한을 확인합니다. 실패하거나 응답할 수 없으면 접근을 허용하지 않아야 합니다.", parameters = {@Parameter(name = "routeToken", in = ParameterIn.PATH, required = true, description = "대상에 등록된 서명 경로", example = "v1.demo.payload.signature"), @Parameter(name = "X-TrafficGate-Service", in = ParameterIn.HEADER, required = true, description = "대상 서비스 식별자", example = "shop"), @Parameter(name = "X-TrafficGate-Key-Id", in = ParameterIn.HEADER, required = true, description = "발급된 서비스 키 식별자", example = "key-1")})
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "유효한 입장", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"admissionId\":\"a64f9330-14de-483d-935a-ed976bc6ee21\",\"activeUntil\":\"2030-01-01T00:30:00Z\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "403", description = "유효하지 않은 입장", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"입장이 허용되지 않습니다.\",\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "503", description = "입장 상태 또는 저장소 확인 불가")})
 	@PostMapping("/api/v1/gates/{routeToken}/target/admissions/{admissionId}/verify")
-	ApiResult<AdmissionResult> verify(HttpServletRequest request, @Parameter(description = "확인할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
+	ApiResult<AdmissionResult> verify(HttpServletRequest request,
+									  @Parameter(description = "확인할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
 
 	/**
 	 * 유효한 입장의 연결 상태를 확인하는 WebSocket 자격을 발급한다.
@@ -107,7 +109,8 @@ public interface TargetAdmissionApi
 	@Operation(summary = "입장 연결 자격 발급", description = "유효한 입장에 대해 대상 페이지의 WebSocket 연결에 사용할 단기 자격을 발급합니다.", parameters = {@Parameter(name = "routeToken", in = ParameterIn.PATH, required = true, description = "대상에 등록된 서명 경로", example = "v1.demo.payload.signature"), @Parameter(name = "X-TrafficGate-Service", in = ParameterIn.HEADER, required = true, description = "대상 서비스 식별자", example = "shop"), @Parameter(name = "X-TrafficGate-Key-Id", in = ParameterIn.HEADER, required = true, description = "발급된 서비스 키 식별자", example = "key-1")})
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "단기 연결 자격 발급; 예시는 실제 서명이 아닙니다.", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"credential\":\"v1.example.payload.signature\",\"expiresAt\":\"2030-01-01T00:00:30Z\"},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "403", description = "유효하지 않은 입장", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"입장이 허용되지 않습니다.\",\"details\":null,\"total\":null}")))})
 	@PostMapping("/api/v1/gates/{routeToken}/target/admissions/{admissionId}/presence-credential")
-	ApiResult<PresenceCredentialPort.Issued> presenceCredential(HttpServletRequest request, @Parameter(description = "자격을 발급할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
+	ApiResult<PresenceCredentialPort.Issued> presenceCredential(HttpServletRequest request,
+																@Parameter(description = "자격을 발급할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
 
 	/**
 	 * 대상 서버가 지정한 입장의 이용을 종료한다.
@@ -119,7 +122,8 @@ public interface TargetAdmissionApi
 	@Operation(summary = "입장 종료", description = "대상 서버가 입장을 종료해 정원을 반환합니다. 같은 입장에 대한 종료 재시도는 멱등하게 처리합니다.", parameters = {@Parameter(name = "routeToken", in = ParameterIn.PATH, required = true, description = "대상에 등록된 서명 경로", example = "v1.demo.payload.signature"), @Parameter(name = "X-TrafficGate-Service", in = ParameterIn.HEADER, required = true, description = "대상 서비스 식별자", example = "shop"), @Parameter(name = "X-TrafficGate-Key-Id", in = ParameterIn.HEADER, required = true, description = "발급된 서비스 키 식별자", example = "key-1")})
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "종료 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":null,\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "서비스 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
 	@PostMapping("/api/v1/gates/{routeToken}/target/admissions/{admissionId}/release")
-	ApiResult<Void> release(HttpServletRequest request, @Parameter(description = "종료할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
+	ApiResult<Void> release(HttpServletRequest request,
+							@Parameter(description = "종료할 입장 식별자", required = true, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @PathVariable("admissionId") UUID admissionId);
 
 	/**
 	 * 대상 서버가 제출하는 입장 코드이다. 문자열 표현에는 코드가 포함되지 않는다.

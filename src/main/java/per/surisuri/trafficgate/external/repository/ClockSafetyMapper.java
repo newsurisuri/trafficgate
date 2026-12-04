@@ -75,7 +75,8 @@ public interface ClockSafetyMapper
 	 * @param millis  추가할 시간(밀리초)
 	 * @return UPDATE 조건에 일치한 예약·입장 행 수
 	 */
-	int shiftEntries(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("checked") Timestamp checked, @Param("millis") long millis);
+	int shiftEntries(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+					 @Param("checked") Timestamp checked, @Param("millis") long millis);
 
 	/**
 	 * 마지막 확인 시점에 유예 시간이 남아 있던 입장 연결의 리스 기한을 보정한다.
@@ -87,7 +88,8 @@ public interface ClockSafetyMapper
 	 * @param millis  추가할 시간(밀리초)
 	 * @return 변경된 입장 연결 리스 행 수
 	 */
-	int shiftConnections(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("checked") Timestamp checked, @Param("millis") long millis);
+	int shiftConnections(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+						 @Param("checked") Timestamp checked, @Param("millis") long millis);
 
 	/**
 	 * 현재 대기 항목의 연결 리스 기한을 보정한다.
@@ -98,7 +100,8 @@ public interface ClockSafetyMapper
 	 * @param millis 추가할 시간(밀리초)
 	 * @return 변경된 대기 연결 리스 행 수
 	 */
-	int shiftWaitingConnections(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("millis") long millis);
+	int shiftWaitingConnections(@Param("tenant") String tenant, @Param("target") String target,
+								@Param("epoch") long epoch, @Param("millis") long millis);
 
 	/**
 	 * 현재 대기 항목의 압축된 연결 종료 기준을 보정한다.
@@ -109,7 +112,8 @@ public interface ClockSafetyMapper
 	 * @param millis 추가할 시간(밀리초)
 	 * @return 변경된 압축 기준 행 수
 	 */
-	int shiftWaitingCheckpoints(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("millis") long millis);
+	int shiftWaitingCheckpoints(@Param("tenant") String tenant, @Param("target") String target,
+								@Param("epoch") long epoch, @Param("millis") long millis);
 
 	/**
 	 * 현재 대기 항목에 기록된 최초 연결 전 기준 시각을 보정한다.
@@ -120,7 +124,8 @@ public interface ClockSafetyMapper
 	 * @param millis 추가할 시간(밀리초)
 	 * @return 기준 시각이 있어 변경된 대기 항목 행 수
 	 */
-	int shiftWaitingAnchors(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch, @Param("millis") long millis);
+	int shiftWaitingAnchors(@Param("tenant") String tenant, @Param("target") String target, @Param("epoch") long epoch,
+							@Param("millis") long millis);
 
 	/**
 	 * 시각 이상 복구의 감사 기록을 저장한다.
@@ -136,7 +141,10 @@ public interface ClockSafetyMapper
 	 * @param millis   보정한 시간(밀리초)
 	 * @return 생성된 감사 기록 행 수
 	 */
-	int audit(@Param("id") String id, @Param("tenant") String tenant, @Param("target") String target, @Param("incident") String incident, @Param("checked") Timestamp checked, @Param("blocked") Timestamp blocked, @Param("resumed") Timestamp resumed, @Param("previous") String previous, @Param("millis") long millis);
+	int audit(@Param("id") String id, @Param("tenant") String tenant, @Param("target") String target,
+			  @Param("incident") String incident, @Param("checked") Timestamp checked,
+			  @Param("blocked") Timestamp blocked, @Param("resumed") Timestamp resumed,
+			  @Param("previous") String previous, @Param("millis") long millis);
 
 	/**
 	 * 사건과 시각 조건이 일치하는 대상을 차단 전 상태로 되돌린다. 건강 기한은 초기화한다.
@@ -147,5 +155,6 @@ public interface ClockSafetyMapper
 	 * @param resumed  복구 기준 DB 시각
 	 * @return 이전 상태로 변경된 대상 행 수
 	 */
-	int resume(@Param("tenant") String tenant, @Param("target") String target, @Param("incident") String incident, @Param("resumed") Timestamp resumed);
+	int resume(@Param("tenant") String tenant, @Param("target") String target, @Param("incident") String incident,
+			   @Param("resumed") Timestamp resumed);
 }

@@ -90,7 +90,8 @@ public class WaitingHandshakeInterceptor implements HandshakeInterceptor
 	 * {@inheritDoc}
 	 */
 	@Override
-	public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler, Map<String, Object> attributes)
+	public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
+								   Map<String, Object> attributes)
 	{
 		if(!(request instanceof ServletServerHttpRequest servlet))
 		{
@@ -138,7 +139,8 @@ public class WaitingHandshakeInterceptor implements HandshakeInterceptor
 	 * {@inheritDoc}
 	 */
 	@Override
-	public void afterHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler, Exception exception)
+	public void afterHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
+							   Exception exception)
 	{
 	}
 

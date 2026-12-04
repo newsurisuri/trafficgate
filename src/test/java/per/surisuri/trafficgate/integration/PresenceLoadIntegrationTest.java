@@ -131,7 +131,8 @@ class PresenceLoadIntegrationTest
 	static void properties(DynamicPropertyRegistry registry)
 	{
 		assertLocalDependencies();
-		registry.add("spring.datasource.url", () -> System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"));
+		registry.add("spring.datasource.url", () -> System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate"));
 		registry.add("spring.data.redis.host", () -> "127.0.0.1");
 		registry.add("spring.datasource.hikari.data-source-properties.ApplicationName", () -> DB_APPLICATION);
 		registry.add("trafficgate.worker.tenants", () -> TENANT);
@@ -293,7 +294,8 @@ class PresenceLoadIntegrationTest
 		long epoch = jdbc.queryForObject("SELECT epoch FROM target_guard WHERE tenant_id=? AND target_id=?", Long.class, TENANT, TARGET);
 		report.put("initial_target_state", jdbc.queryForObject("SELECT state FROM target_guard WHERE tenant_id=? AND target_id=?", String.class, TENANT, TARGET));
 		report.put("initial_health_valid", jdbc.queryForObject("SELECT COALESCE(health_valid_until>clock_timestamp(),false) FROM target_guard WHERE tenant_id=? AND target_id=?", Boolean.class, TENANT, TARGET));
-		report.put("initial_redis_metadata", Boolean.TRUE.equals(redis.hasKey(QueueRedisKeys.of(TENANT, TARGET, epoch).metadata())));
+		report.put("initial_redis_metadata", Boolean.TRUE.equals(redis.hasKey(QueueRedisKeys.of(TENANT, TARGET, epoch)
+				                                                                      .metadata())));
 		List<UUID> entries = new ArrayList<>();
 		for(int i = 0; i < COUNT; i++)
 		{
@@ -324,24 +326,25 @@ class PresenceLoadIntegrationTest
 			Probe probe = new Probe();
 			probes.add(probe);
 			long started = System.nanoTime();
-			String credential = credentials.issue(route, entry, epoch, "https://shop.example", Instant.now().plusSeconds(
-					OBSERVE_SECONDS + 600)).credential();
+			String credential = credentials.issue(route, entry, epoch, "https://shop.example", Instant.now()
+					.plusSeconds(OBSERVE_SECONDS + 600)).credential();
 			String auth = json.writeValueAsString(Map.of("type", "AUTH", "credential", credential));
 			int index = i;
-			CompletableFuture<OpenResult> opening = client.newWebSocketBuilder().header("Origin", "https://shop.example").buildAsync(uri, probe).thenCompose(socket ->
-																																							 {
-																																								 sockets.set(index, socket);
-																																								 if(!accepting.get())
-																																								 {
-																																									 socket.abort();
-																																									 return CompletableFuture.failedFuture(new IllegalStateException("test ended"));
-																																								 }
-																																								 return socket.sendText(auth, true).thenCompose(sent -> probe.ready);
-																																							 }).orTimeout(30, TimeUnit.SECONDS).handle((ready, failure) -> new OpenResult(elapsed(started),
-																																																										  failure
-																																																												  == null
-																																																										  ? "ready"
-																																																										  : failureCategory(failure, probe)));
+			CompletableFuture<OpenResult> opening = client.newWebSocketBuilder()
+					.header("Origin", "https://shop.example").buildAsync(uri, probe).thenCompose(socket ->
+																								 {
+																									 sockets.set(index, socket);
+																									 if(!accepting.get())
+																									 {
+																										 socket.abort();
+																										 return CompletableFuture.failedFuture(new IllegalStateException("test ended"));
+																									 }
+																									 return socket.sendText(auth, true)
+								                                                                             .thenCompose(sent -> probe.ready);
+																								 })
+					.orTimeout(30, TimeUnit.SECONDS).handle((ready, failure) -> new OpenResult(elapsed(started),
+																							   failure == null ? "ready"
+																											   : failureCategory(failure, probe)));
 			opens.add(opening);
 			if("sequential".equals(MODE))
 			{
@@ -356,12 +359,14 @@ class PresenceLoadIntegrationTest
 		}
 		CompletableFuture.allOf(opens.toArray(CompletableFuture[]::new)).get(35, TimeUnit.SECONDS);
 		var openResults = opens.stream().map(CompletableFuture::join).toList();
-		readyMillis.addAll(openResults.stream().filter(result -> "ready".equals(result.outcome())).map(OpenResult::millis).toList());
+		readyMillis.addAll(openResults.stream().filter(result -> "ready".equals(result.outcome()))
+				                   .map(OpenResult::millis).toList());
 		long openTotalMs = elapsed(openStarted);
 		report.put("open_total_ms", openTotalMs);
 		report.put("ready_connections", readyMillis.size());
 		report.put("ready_p95_ms", percentile(readyMillis, .95));
-		report.put("opening_outcomes", openResults.stream().collect(java.util.stream.Collectors.groupingBy(OpenResult::outcome, java.util.TreeMap::new, java.util.stream.Collectors.counting())));
+		report.put("opening_outcomes", openResults.stream()
+				.collect(java.util.stream.Collectors.groupingBy(OpenResult::outcome, java.util.TreeMap::new, java.util.stream.Collectors.counting())));
 		assertThat(readyMillis).hasSize(COUNT);
 		jdbc.update("UPDATE queue_entry SET presence_grace_seconds=8 WHERE tenant_id=? AND target_id=?", TENANT, TARGET);
 		phase = "registering_waiters";
@@ -396,7 +401,8 @@ class PresenceLoadIntegrationTest
 		phase = "observing";
 		do
 		{
-			var rows = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()), TENANT, TARGET);
+			var rows = jdbc.query("SELECT connection_id,lease_until FROM presence_connection WHERE tenant_id=? AND target_id=? AND lease_until>clock_timestamp()", (rs, row) -> Map.entry(rs.getObject(1, UUID.class), rs.getTimestamp(2)
+					.toInstant()), TENANT, TARGET);
 			minLive = Math.min(minLive, rows.size());
 			for(var row : rows)
 			{
@@ -530,10 +536,13 @@ class PresenceLoadIntegrationTest
 		report.put("active_after_disconnect", activeAfterClose);
 		report.put("expired_after_disconnect", expired);
 		report.put("remaining_connections_closed", remainingClosed);
-		report.put("remaining_close_codes", probes.subList(WAITERS, probes.size()).stream().filter(p -> p.closed.isDone()
-				&& !p.closed.isCompletedExceptionally()).collect(java.util.stream.Collectors.groupingBy(p -> p.closed.join().toString(), java.util.TreeMap::new, java.util.stream.Collectors.counting())));
+		report.put("remaining_close_codes", probes.subList(WAITERS, probes.size()).stream()
+				.filter(p -> p.closed.isDone() && !p.closed.isCompletedExceptionally())
+				.collect(java.util.stream.Collectors.groupingBy(p -> p.closed.join()
+						.toString(), java.util.TreeMap::new, java.util.stream.Collectors.counting())));
 		phase = "assertions";
-		assertThat(clockDiscontinuities).as("database and monotonic time must be comparable during measurement").isEmpty();
+		assertThat(clockDiscontinuities).as("database and monotonic time must be comparable during measurement")
+				.isEmpty();
 		assertThat(renewalGaps).isNotEmpty();
 		assertThat(renewedConnections).hasSize(COUNT);
 		assertThat(minLive).isEqualTo(COUNT);
@@ -604,7 +613,8 @@ class PresenceLoadIntegrationTest
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(java.security.NoSuchAlgorithmException exception)
 		{
@@ -754,9 +764,10 @@ class PresenceLoadIntegrationTest
 	 */
 	private static void assertLocalDependencies()
 	{
-		String db = System.getenv().getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
-		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+")
-				|| !System.getenv().getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1").equals("127.0.0.1"))
+		String db = System.getenv()
+				.getOrDefault("TRAFFICGATE_POSTGRES_URL", "jdbc:postgresql://127.0.0.1:5432/trafficgate");
+		if(!db.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/[A-Za-z0-9_-]+") || !System.getenv()
+				.getOrDefault("TRAFFICGATE_REDIS_HOST", "127.0.0.1").equals("127.0.0.1"))
 		{
 			throw new IllegalStateException("load tests require local dependencies");
 		}

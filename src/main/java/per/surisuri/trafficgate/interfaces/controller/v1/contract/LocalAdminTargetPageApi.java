@@ -68,5 +68,8 @@ public interface LocalAdminTargetPageApi
 	@GetMapping("/api/v1/admin/target-pages")
 	@Operation(summary = "대상 페이지 조회", description = "활성 경로의 대상 목록을 조건과 커서에 따라 페이지 단위로 조회합니다.")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "요청 처리 완료", useReturnTypeSchema = true, content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":true,\"data\":{\"targets\":[],\"nextCursor\":null},\"message\":null,\"details\":null,\"total\":null}"))), @ApiResponse(responseCode = "401", description = "관리자 인증 실패", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"success\":false,\"data\":null,\"message\":\"인증이 필요합니다.\",\"details\":null,\"total\":null}")))})
-	ApiResult<AdminTargetService.TargetPage> list(@Parameter(description = "이전 페이지의 마지막 대상 식별자", required = false, example = "shop") @RequestParam(value = "afterTarget", required = false) String afterTarget, @Parameter(description = "이전 페이지의 마지막 경로 식별자", required = false, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @RequestParam(value = "afterRoute", required = false) String afterRoute, @Parameter(description = "대상 식별자 접두어", required = false, example = "shop") @RequestParam(value = "targetPrefix", required = false) String targetPrefix);
+	ApiResult<AdminTargetService.TargetPage> list(
+			@Parameter(description = "이전 페이지의 마지막 대상 식별자", required = false, example = "shop") @RequestParam(value = "afterTarget", required = false) String afterTarget,
+			@Parameter(description = "이전 페이지의 마지막 경로 식별자", required = false, example = "a64f9330-14de-483d-935a-ed976bc6ee21") @RequestParam(value = "afterRoute", required = false) String afterRoute,
+			@Parameter(description = "대상 식별자 접두어", required = false, example = "shop") @RequestParam(value = "targetPrefix", required = false) String targetPrefix);
 }

@@ -87,7 +87,10 @@ public class GateRouteSigner implements per.surisuri.trafficgate.domain.queue.Ga
 	 * @param previousKeyId 이전 키 식별자
 	 * @param previousKey   이전 Base64 서명 키
 	 */
-	public GateRouteSigner(@Value("${trafficgate.public.route-key-id:}") String keyId, @Value("${trafficgate.public.route-signing-key:}") String key, @Value("${trafficgate.public.previous-route-key-id:}") String previousKeyId, @Value("${trafficgate.public.previous-route-signing-key:}") String previousKey)
+	public GateRouteSigner(@Value("${trafficgate.public.route-key-id:}") String keyId,
+						   @Value("${trafficgate.public.route-signing-key:}") String key,
+						   @Value("${trafficgate.public.previous-route-key-id:}") String previousKeyId,
+						   @Value("${trafficgate.public.previous-route-signing-key:}") String previousKey)
 	{
 		this.keyId = keyId;
 		this.key = decodeKey(key);

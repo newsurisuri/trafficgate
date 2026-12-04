@@ -107,7 +107,10 @@ public class AdminTargetService
 	 * @param publicOrigin          대기 화면 주소를 만들 때 사용할 Gate 출처
 	 * @param allowLocalDestination 로컬 시험용 대상 주소의 허용 여부
 	 */
-	public AdminTargetService(AdminTargetPort targets, TargetGuardRepository guards, AdmissionSecretPort secrets, GateRouteIssuer signer, PresenceCredentialPort presenceCredentials, @Value("${trafficgate.public.origin:}") String publicOrigin, @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalDestination)
+	public AdminTargetService(AdminTargetPort targets, TargetGuardRepository guards, AdmissionSecretPort secrets,
+							  GateRouteIssuer signer, PresenceCredentialPort presenceCredentials,
+							  @Value("${trafficgate.public.origin:}") String publicOrigin,
+							  @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalDestination)
 	{
 		this.targets = targets;
 		this.guards = guards;
@@ -469,7 +472,8 @@ public class AdminTargetService
 	 * @throws AdminRequestException 입력이 유효하지 않거나 대상이 없거나 비교 기준과 현재 상태가 충돌하는 경우
 	 */
 	@Transactional(readOnly = true, timeout = 5)
-	public AdminSessionDeadlineStatus getSessionDeadlines(String targetId, UUID routeId, Long baselineEpoch, Long baselineSequence)
+	public AdminSessionDeadlineStatus getSessionDeadlines(String targetId, UUID routeId, Long baselineEpoch,
+														  Long baselineSequence)
 	{
 		identifier(targetId);
 		boolean baseline = routeId != null || baselineEpoch != null || baselineSequence != null;
@@ -759,7 +763,8 @@ public class AdminTargetService
 		String waitingUrl = target.expiresAt() == null || !target.expiresAt().isAfter(Instant.now()) ? null
 																									 : publicOrigin
 									+ "/" + target.targetId();
-		return new TargetView(target.targetId(), target.capacity(), target.maxWaiting(), target.waitingLimitEnabled(), target.useSeconds(), target.configVersion(), target.state().name(), target.healthy(), target.landingUrl(), target.routeId(), target.expiresAt(), waitingUrl, target.presenceDisconnectEnabled(), target.presenceGraceSeconds(), target.connectedAdmissions(), target.connectedConnections(), target.clockIncidentId(), target.clockCheckedAt(), target.clockBlockedAt(), target.clockCheckAgeMillis(), target.recoveryRecheckRequired());
+		return new TargetView(target.targetId(), target.capacity(), target.maxWaiting(), target.waitingLimitEnabled(), target.useSeconds(), target.configVersion(), target.state()
+				.name(), target.healthy(), target.landingUrl(), target.routeId(), target.expiresAt(), waitingUrl, target.presenceDisconnectEnabled(), target.presenceGraceSeconds(), target.connectedAdmissions(), target.connectedConnections(), target.clockIncidentId(), target.clockCheckedAt(), target.clockBlockedAt(), target.clockCheckAgeMillis(), target.recoveryRecheckRequired());
 	}
 
 	/**

@@ -317,8 +317,8 @@ class QueueRecoveryIntegrationTest
 	@Test
 	void configuredSchedulerAutomaticallyInitializesTheTarget()
 	{
-		try(ConfigurableApplicationContext scheduled = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run(
-				"--trafficgate.worker.tenants=" + tenantId, "--trafficgate.worker.delay-ms=100"))
+		try(ConfigurableApplicationContext scheduled = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--trafficgate.worker.tenants=" + tenantId, "--trafficgate.worker.delay-ms=100"))
 		{
 			await().atMost(8, TimeUnit.SECONDS).untilAsserted(() ->
 															  {
@@ -339,7 +339,8 @@ class QueueRecoveryIntegrationTest
 	@Test
 	void twoApplicationContextsConvergeOnOneRunningRecovery() throws Exception
 	{
-		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run())
+		try(ConfigurableApplicationContext secondContext = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run())
 		{
 			QueueWorker second = secondContext.getBean(QueueWorker.class);
 			CountDownLatch start = new CountDownLatch(1);
@@ -367,7 +368,8 @@ class QueueRecoveryIntegrationTest
 				UUID entry = coordinator.register(targetId, "visitor-a");
 				TenantContext.clear();
 				worker.runTenantOnce(tenantId);
-				assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenantId, targetId, epoch()).waiting(), 0, -1)).containsExactly(entry.toString());
+				assertThat(redis.opsForZSet().range(QueueRedisKeys.of(tenantId, targetId, epoch())
+						                                    .waiting(), 0, -1)).containsExactly(entry.toString());
 			}
 			finally
 			{
@@ -385,7 +387,8 @@ class QueueRecoveryIntegrationTest
 	{
 		worker.runTenantOnce(tenantId);
 		long originalEpoch = epoch();
-		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE).run("--spring.data.redis.port=1"))
+		try(ConfigurableApplicationContext disconnected = new SpringApplicationBuilder(TrafficGateApplication.class).web(WebApplicationType.NONE)
+				.run("--spring.data.redis.port=1"))
 		{
 			disconnected.getBean(QueueWorker.class).runTenantOnce(tenantId);
 			assertThat(state()).isEqualTo("REDIS_BLOCKED");

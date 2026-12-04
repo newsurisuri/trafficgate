@@ -75,7 +75,8 @@ class WaitingStatusServiceTest
 	{
 		var people = List.of("visitor-a");
 		var status = new QueueStatus(UUID.randomUUID(), EQueueStatus.WAITING, 1L, 0L, null);
-		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException()).thenReturn(Map.of("visitor-a", status));
+		when(queue.statuses("target", people)).thenThrow(new QueueSynchronizationPendingException())
+				.thenReturn(Map.of("visitor-a", status));
 		when(queue.dispatchNext("target")).thenReturn(true);
 		assertThat(new WaitingStatusService(queue).statuses("target", people)).containsEntry("visitor-a", status);
 		var order = inOrder(queue);

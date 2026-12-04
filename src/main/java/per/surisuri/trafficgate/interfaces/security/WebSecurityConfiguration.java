@@ -85,16 +85,39 @@ public class WebSecurityConfiguration
 	 * @throws Exception 필터 체인 구성에 실패했을 때
 	 */
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, GateRouteSigner signer, GateRouteService routes, PublicRateLimiter limiter, TargetRateLimiter targetLimiter, TargetAuthenticationService authentication, AdminRateLimiter adminLimiter, @Value("${trafficgate.admin.enabled:false}") boolean adminEnabled, @Value("${trafficgate.admin.tenant:}") String adminTenant, @Value("${trafficgate.admin.token-hash:}") String adminTokenHash, ApiFailureWriter failures, WaitingIngressGuard ingress, WaitingIngressObservation ingressObservation, @Value("${trafficgate.public.origin:}") String origin, @Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp, @Value("${trafficgate.target.require-https:true}") boolean targetRequireHttps)
+	SecurityFilterChain securityFilterChain(HttpSecurity http, GateRouteSigner signer, GateRouteService routes,
+											PublicRateLimiter limiter, TargetRateLimiter targetLimiter,
+											TargetAuthenticationService authentication, AdminRateLimiter adminLimiter,
+											@Value("${trafficgate.admin.enabled:false}") boolean adminEnabled,
+											@Value("${trafficgate.admin.tenant:}") String adminTenant,
+											@Value("${trafficgate.admin.token-hash:}") String adminTokenHash,
+											ApiFailureWriter failures, WaitingIngressGuard ingress,
+											WaitingIngressObservation ingressObservation,
+											@Value("${trafficgate.public.origin:}") String origin,
+											@Value("${trafficgate.public.allow-local-destination:false}") boolean allowLocalHttp,
+											@Value("${trafficgate.target.require-https:true}") boolean targetRequireHttps)
 			throws Exception
 	{
 		CookieCsrfTokenRepository csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
 		csrf.setCookieName("__Host-trafficgate-csrf");
 		csrf.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Strict").path("/"));
 		CsrfTokenRequestAttributeHandler handler = new CsrfTokenRequestAttributeHandler();
-		http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).csrf(config -> config.csrfTokenRepository(csrf).csrfTokenRequestHandler(handler).ignoringRequestMatchers(TargetApiPaths::matches, request -> request.getRequestURI().startsWith(
-				request.getContextPath()
-						+ "/api/v1/admin/"))).authorizeHttpRequests(auth -> auth.requestMatchers(TargetApiPaths::matches).hasAuthority("TARGET_SERVICE").requestMatchers("/api/v1/admin/**").hasAuthority("LOCAL_ADMIN").requestMatchers("/api/v1/public-routes/**", "/{targetId}").permitAll().requestMatchers("/admin/index.html", "/admin/admin.mjs", "/admin/admin.css").permitAll().requestMatchers("/api/v1/gates/**", "/waiting/", "/waiting/index.html", "/waiting/waiting.css", "/waiting/main.mjs", "/waiting/waiting-app.mjs", "/waiting/waiting-socket.mjs", "/waiting/auto-claim.mjs").permitAll().anyRequest().denyAll()).exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> failures.write(response, 401, "인증이 필요합니다.")).accessDeniedHandler((request, response, exception) -> failures.write(response, 403, "요청을 허용할 수 없습니다."))).headers(Customizer.withDefaults()).addFilterAfter(new GateRouteFilter(signer, routes, limiter, targetLimiter, failures, origin, allowLocalHttp, targetRequireHttps, ingress, ingressObservation), CsrfFilter.class).addFilterAfter(new TargetServiceAuthenticationFilter(authentication, failures), GateRouteFilter.class).addFilterAfter(new LocalAdminAuthenticationFilter(adminEnabled, adminTenant, adminTokenHash, origin, adminLimiter, failures), TargetServiceAuthenticationFilter.class);
+		http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.csrf(config -> config.csrfTokenRepository(csrf).csrfTokenRequestHandler(handler)
+						.ignoringRequestMatchers(TargetApiPaths::matches, request -> request.getRequestURI()
+								.startsWith(request.getContextPath() + "/api/v1/admin/")))
+				.authorizeHttpRequests(auth -> auth.requestMatchers(TargetApiPaths::matches)
+						.hasAuthority("TARGET_SERVICE").requestMatchers("/api/v1/admin/**").hasAuthority("LOCAL_ADMIN")
+						.requestMatchers("/api/v1/public-routes/**", "/{targetId}").permitAll()
+						.requestMatchers("/admin/index.html", "/admin/admin.mjs", "/admin/admin.css").permitAll()
+						.requestMatchers("/api/v1/gates/**", "/waiting/", "/waiting/index.html", "/waiting/waiting.css", "/waiting/main.mjs", "/waiting/waiting-app.mjs", "/waiting/waiting-socket.mjs", "/waiting/auto-claim.mjs")
+						.permitAll().anyRequest().denyAll())
+				.exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> failures.write(response, 401, "인증이 필요합니다."))
+						.accessDeniedHandler((request, response, exception) -> failures.write(response, 403, "요청을 허용할 수 없습니다.")))
+				.headers(Customizer.withDefaults())
+				.addFilterAfter(new GateRouteFilter(signer, routes, limiter, targetLimiter, failures, origin, allowLocalHttp, targetRequireHttps, ingress, ingressObservation), CsrfFilter.class)
+				.addFilterAfter(new TargetServiceAuthenticationFilter(authentication, failures), GateRouteFilter.class)
+				.addFilterAfter(new LocalAdminAuthenticationFilter(adminEnabled, adminTenant, adminTokenHash, origin, adminLimiter, failures), TargetServiceAuthenticationFilter.class);
 		return http.build();
 	}
 }

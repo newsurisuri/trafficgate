@@ -102,7 +102,8 @@ class GateInventoryIntegrationTest
 	 */
 	private static String digest(String text) throws Exception
 	{
-		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.US_ASCII)));
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+				                                .digest(text.getBytes(StandardCharsets.US_ASCII)));
 	}
 
 	/**
@@ -159,8 +160,16 @@ class GateInventoryIntegrationTest
 			insert(TENANT, "GATE-A", true, true, "-1 second");
 			insert(foreign, "gate-b", true, true, "-1 second");
 			mvc.perform(get(URL)).andExpect(status().isUnauthorized());
-			mvc.perform(get(URL).header("Authorization", "Bearer "
-					+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.configured").value(true)).andExpect(jsonPath("$.data.slots[0].slot").value("gate-a")).andExpect(jsonPath("$.data.slots[0].recentReports").value(2)).andExpect(jsonPath("$.data.slots[0].recentPreserveDisabled").value(1)).andExpect(jsonPath("$.data.slots[0].recentWorkerConfigured").value(1)).andExpect(jsonPath("$.data.slots[1].slot").value("gate-b")).andExpect(jsonPath("$.data.slots[1].recentReports").value(0)).andExpect(jsonPath("$.data.slots[1].totalReports").value(2)).andExpect(jsonPath("$.data.unexpectedRecentReports").value(3));
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+					.andExpect(jsonPath("$.data.configured").value(true))
+					.andExpect(jsonPath("$.data.slots[0].slot").value("gate-a"))
+					.andExpect(jsonPath("$.data.slots[0].recentReports").value(2))
+					.andExpect(jsonPath("$.data.slots[0].recentPreserveDisabled").value(1))
+					.andExpect(jsonPath("$.data.slots[0].recentWorkerConfigured").value(1))
+					.andExpect(jsonPath("$.data.slots[1].slot").value("gate-b"))
+					.andExpect(jsonPath("$.data.slots[1].recentReports").value(0))
+					.andExpect(jsonPath("$.data.slots[1].totalReports").value(2))
+					.andExpect(jsonPath("$.data.unexpectedRecentReports").value(3));
 		}
 		finally
 		{
@@ -178,8 +187,9 @@ class GateInventoryIntegrationTest
 	{
 		insert(TENANT, "gate-a", true, true, "-20 seconds");
 		jdbc.update("INSERT INTO gate_instance_report (tenant_id,instance_id,application_version,recovery_protocol,preserve_enabled,worker_configured,deployment_slot) SELECT ?,gen_random_uuid(),'test','blocked-recheck-v1',true,true,'other' FROM generate_series(1,51)", TENANT);
-		mvc.perform(get(URL).header("Authorization", "Bearer "
-				+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.slots[0].recentReports").value(1)).andExpect(jsonPath("$.data.unexpectedRecentReports").value(51));
+		mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.slots[0].recentReports").value(1))
+				.andExpect(jsonPath("$.data.unexpectedRecentReports").value(51));
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM gate_instance_report WHERE tenant_id=?", Integer.class, TENANT)).isEqualTo(52);
 	}
 
@@ -201,8 +211,13 @@ class GateInventoryIntegrationTest
 			jdbc.update("UPDATE gate_instance_report SET waiting_leases_enabled=false WHERE tenant_id=? AND instance_id=(SELECT instance_id FROM gate_instance_report WHERE tenant_id=? AND waiting_leases_enabled IS NULL LIMIT 1)", TENANT, TENANT);
 			insert(TENANT, "gate-b", true, true, "-31 seconds");
 			insert(foreign, "gate-b", true, true, "-1 second");
-			mvc.perform(get(URL).header("Authorization", "Bearer "
-					+ TOKEN)).andExpect(status().isOk()).andExpect(jsonPath("$.data.slots[0].recentReports").value(3)).andExpect(jsonPath("$.data.slots[0].recentWaitingLeasesDisabled").value(1)).andExpect(jsonPath("$.data.slots[0].recentWaitingLeasesUnknown").value(1)).andExpect(jsonPath("$.data.slots[1].recentReports").value(0)).andExpect(jsonPath("$.data.slots[1].recentWaitingLeasesDisabled").value(0)).andExpect(jsonPath("$.data.slots[1].recentWaitingLeasesUnknown").value(0));
+			mvc.perform(get(URL).header("Authorization", "Bearer " + TOKEN)).andExpect(status().isOk())
+					.andExpect(jsonPath("$.data.slots[0].recentReports").value(3))
+					.andExpect(jsonPath("$.data.slots[0].recentWaitingLeasesDisabled").value(1))
+					.andExpect(jsonPath("$.data.slots[0].recentWaitingLeasesUnknown").value(1))
+					.andExpect(jsonPath("$.data.slots[1].recentReports").value(0))
+					.andExpect(jsonPath("$.data.slots[1].recentWaitingLeasesDisabled").value(0))
+					.andExpect(jsonPath("$.data.slots[1].recentWaitingLeasesUnknown").value(0));
 		}
 		finally
 		{

@@ -132,7 +132,10 @@ public class GateRouteFilter extends OncePerRequestFilter
 	 * @param ingress            대기 진입 검증기
 	 * @param ingressObservation 대기 진입 관찰기
 	 */
-	public GateRouteFilter(GateRouteSigner signer, GateRouteService routes, PublicRateLimiter limiter, TargetRateLimiter targetLimiter, ApiFailureWriter failures, String origin, boolean allowLocalHttp, boolean targetRequireHttps, WaitingIngressGuard ingress, WaitingIngressObservation ingressObservation)
+	public GateRouteFilter(GateRouteSigner signer, GateRouteService routes, PublicRateLimiter limiter,
+						   TargetRateLimiter targetLimiter, ApiFailureWriter failures, String origin,
+						   boolean allowLocalHttp, boolean targetRequireHttps, WaitingIngressGuard ingress,
+						   WaitingIngressObservation ingressObservation)
 	{
 		this.signer = signer;
 		this.routes = routes;
@@ -252,7 +255,8 @@ public class GateRouteFilter extends OncePerRequestFilter
 			}
 			catch(RuntimeException exception)
 			{
-				LOG.warn("Public gate dependency failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+				LOG.warn("Public gate dependency failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+						.getSimpleName());
 				failures.write(response, 503, "서비스를 사용할 수 없습니다.");
 				return;
 			}

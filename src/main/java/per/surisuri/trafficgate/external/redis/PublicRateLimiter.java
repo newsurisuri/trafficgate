@@ -97,7 +97,9 @@ public class PublicRateLimiter
 	 * @param clientLimit 테넌트 내 클라이언트별 60초 허용 횟수
 	 * @throws IllegalArgumentException 한도 중 하나라도 1보다 작은 경우
 	 */
-	public PublicRateLimiter(StringRedisTemplate redis, @Value("${trafficgate.public.rate-limit-per-tenant:1000}") int tenantLimit, @Value("${trafficgate.public.rate-limit-per-client:100}") int clientLimit)
+	public PublicRateLimiter(StringRedisTemplate redis,
+							 @Value("${trafficgate.public.rate-limit-per-tenant:1000}") int tenantLimit,
+							 @Value("${trafficgate.public.rate-limit-per-client:100}") int clientLimit)
 	{
 		if(tenantLimit < 1 || clientLimit < 1)
 		{
@@ -154,7 +156,8 @@ public class PublicRateLimiter
 	{
 		try
 		{
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					                                .digest(value.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch(NoSuchAlgorithmException exception)
 		{

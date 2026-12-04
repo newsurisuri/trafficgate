@@ -81,7 +81,8 @@ public class PresenceCredentialService
 	 * @param routes      등록된 대상 경로 조회 서비스
 	 * @param credentials 연결 자격 발급 계약
 	 */
-	public PresenceCredentialService(AdmissionService admissions, QueueStatePort state, GateRouteService routes, PresenceCredentialPort credentials)
+	public PresenceCredentialService(AdmissionService admissions, QueueStatePort state, GateRouteService routes,
+									 PresenceCredentialPort credentials)
 	{
 		this.admissions = admissions;
 		this.state = state;
@@ -102,14 +103,16 @@ public class PresenceCredentialService
 	 * @throws IllegalStateException    대상 상태 또는 대상 주소를 확인할 수 없는 경우
 	 */
 	@Transactional(timeout = 5)
-	public PresenceCredentialPort.Issued issue(GateRoute route, UUID admissionId, String serviceId, String keyId, String secret)
+	public PresenceCredentialPort.Issued issue(GateRoute route, UUID admissionId, String serviceId, String keyId,
+											   String secret)
 	{
 		if(route == null || !TenantContext.requireTenantId().equals(route.tenantId()))
 		{
 			throw new IllegalArgumentException("tenant mismatch");
 		}
 		AdmissionResult admission = admissions.verify(route.targetId(), serviceId, keyId, secret, admissionId);
-		QueueGuard guard = state.share(route.tenantId(), route.targetId()).orElseThrow(() -> new IllegalStateException("target is unavailable"));
+		QueueGuard guard = state.share(route.tenantId(), route.targetId())
+				.orElseThrow(() -> new IllegalStateException("target is unavailable"));
 		String landing = routes.landingUrl(route);
 		if(landing == null)
 		{
@@ -137,7 +140,8 @@ public class PresenceCredentialService
 		}
 		try
 		{
-			return new URI(scheme, null, url.getHost().toLowerCase(Locale.ROOT), port, null, null, null).toASCIIString();
+			return new URI(scheme, null, url.getHost()
+					.toLowerCase(Locale.ROOT), port, null, null, null).toASCIIString();
 		}
 		catch(URISyntaxException exception)
 		{

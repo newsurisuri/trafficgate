@@ -100,7 +100,12 @@ public class WaitingConnectionCleanupWorker
 	 * @param batchSize   대상별 정리 기록 수 제한
 	 * @param delayMillis 정리 실행 간격(밀리초)
 	 */
-	public WaitingConnectionCleanupWorker(QueueRecoveryService recovery, WaitingConnectionLeaseService leases, @Value("${trafficgate.worker.tenants:}") String tenants, @Value("${trafficgate.waiting-cleanup.enabled:false}") boolean enabled, @Value("${trafficgate.waiting-cleanup.targets-per-pass:16}") int pageSize, @Value("${trafficgate.waiting-cleanup.records-per-target:100}") int batchSize, @Value("${trafficgate.waiting-cleanup.delay-ms:60000}") long delayMillis)
+	public WaitingConnectionCleanupWorker(QueueRecoveryService recovery, WaitingConnectionLeaseService leases,
+										  @Value("${trafficgate.worker.tenants:}") String tenants,
+										  @Value("${trafficgate.waiting-cleanup.enabled:false}") boolean enabled,
+										  @Value("${trafficgate.waiting-cleanup.targets-per-pass:16}") int pageSize,
+										  @Value("${trafficgate.waiting-cleanup.records-per-target:100}") int batchSize,
+										  @Value("${trafficgate.waiting-cleanup.delay-ms:60000}") long delayMillis)
 	{
 		if(pageSize < 1 || pageSize > 256 || batchSize < 2 || batchSize > 200 || delayMillis < 1000
 				|| delayMillis > 3600000)
@@ -125,17 +130,18 @@ public class WaitingConnectionCleanupWorker
 		{
 			return;
 		}
-		Arrays.stream(tenants.split(",")).map(String::trim).filter(tenant -> !tenant.isEmpty()).distinct().forEach(tenant ->
-																												   {
-																													   try
-																													   {
-																														   runTenantOnce(tenant);
-																													   }
-																													   catch(RuntimeException exception)
-																													   {
-																														   logFailure(exception);
-																													   }
-																												   });
+		Arrays.stream(tenants.split(",")).map(String::trim).filter(tenant -> !tenant.isEmpty()).distinct()
+				.forEach(tenant ->
+						 {
+							 try
+							 {
+								 runTenantOnce(tenant);
+							 }
+							 catch(RuntimeException exception)
+							 {
+								 logFailure(exception);
+							 }
+						 });
 	}
 
 	/**
@@ -200,6 +206,7 @@ public class WaitingConnectionCleanupWorker
 	 */
 	private static void logFailure(RuntimeException exception)
 	{
-		LOG.warn("Waiting connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass().getSimpleName());
+		LOG.warn("Waiting connection cleanup failed: eventId={}, failureType={}", UUID.randomUUID(), exception.getClass()
+				.getSimpleName());
 	}
 }
